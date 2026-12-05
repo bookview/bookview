@@ -668,6 +668,32 @@
     .sup-thread-row .sup-t-prev{max-width:38vw}
   }
 </style>
+<style>
+  /* ============ Product build (Stage 2, Dec 5 2026) ============
+     Email-code sign-in in the gate, first-run welcome, sample book. */
+  #authGate .gate-or{display:flex;align-items:center;gap:12px;margin:22px 0 2px;color:#8a8fa8;font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  #authGate .gate-or::before,#authGate .gate-or::after{content:"";flex:1;height:1px;background:#dfe3ee}
+  #authGate .gate-input{width:100%;box-sizing:border-box;height:50px;border:1px solid #d4d8e6;border-radius:8px;padding:0 14px;font:500 15.5px 'Figtree',system-ui,sans-serif;color:#1c1f3d;background:#fff;margin-top:14px}
+  #authGate .gate-input:focus{outline:2px solid #0073ea;outline-offset:1px;border-color:#0073ea}
+  #authGate .gate-input.code{font-size:20px;letter-spacing:.35em;text-align:center;font-weight:700}
+  #authGate .gate-err{color:#d92d20;font-size:13.5px;margin-top:10px}
+  #gateSignIn .gbtn.no-g::before{display:none}
+  #otpStepEmail .gbtn,#otpStepCode .gbtn{margin-top:12px}
+  .sample-tag{display:inline-block;vertical-align:2px;margin-left:7px;background:#fff3d6;color:#8a5a00;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid #f0d48a}
+  .bv-sample-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#fff8e6;border:1px solid #f0d48a;border-radius:14px;padding:12px 16px;margin-bottom:16px;font-size:14px;color:#5c4a12}
+  .bv-sample-bar.loaded{background:#eef4ff;border-color:#c3d7f8;color:#274069}
+  .bv-sample-bar .bv-sample-btns{display:inline-flex;gap:8px;flex-wrap:wrap}
+  #bvWelcomeBack .sheet{position:relative}
+  .bv-wx{position:absolute;top:10px;right:14px;background:none;border:0;font-size:24px;line-height:1;color:#8a8fa8;cursor:pointer;padding:4px}
+  .bv-wdots{display:flex;gap:7px;justify-content:center;margin:16px 0 4px}
+  .bv-wdot{width:8px;height:8px;border-radius:999px;background:#d8dce9}
+  .bv-wdot.on{background:#0073ea}
+  .bv-wbtns{display:flex;gap:8px;justify-content:space-between;margin-top:12px}
+  @media (max-width:860px){
+    #authGate .gate-input{height:52px}
+    .bv-sample-bar{font-size:13.5px}
+  }
+</style>
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
@@ -683,15 +709,28 @@
       <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p class="gate-h">Your whole book. One screen.</p>
-      <p class="gate-sub">Sign in with the Google account your invitation was sent to.</p>
+      <p class="gate-sub">Sign in with the account your invitation was sent to — Google, or a code emailed to any inbox.</p>
       <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
+      <div class="gate-or"><span>or</span></div>
+      <div id="otpStepEmail">
+        <input id="otpEmail" class="gate-input" type="email" placeholder="you@youragency.com" autocomplete="email" aria-label="Email address" onkeydown="if(event.key==='Enter')bvEmailOtpSend()">
+        <button class="gbtn no-g" onclick="bvEmailOtpSend()">Email me a sign-in code</button>
+        <p class="gate-err" id="otpEmailErr" style="display:none"></p>
+      </div>
+      <div id="otpStepCode" style="display:none">
+        <p class="gate-sub" id="otpCodeMsg">We emailed a 6-digit code to you.</p>
+        <input id="otpCode" class="gate-input code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit sign-in code" onkeydown="if(event.key==='Enter')bvEmailOtpVerify()">
+        <button class="gbtn no-g" onclick="bvEmailOtpVerify()">Verify code</button>
+        <p class="gate-err" id="otpCodeErr" style="display:none"></p>
+        <p style="font-size:12.5px">You can also click the link in the same email — it signs you in the same way. Wrong inbox? <a href="#" onclick="bvOtpBack();return false">Use a different email</a></p>
+      </div>
       <p style="font-size:12.5px">BookView never stores client identifiers — cases are labels only.</p>
       <p style="font-size:12.5px;margin-top:8px">Need help signing in? <a href="mailto:support@bookview.llc">support@bookview.llc</a></p>
     </div>
     <div id="gateInvite" style="display:none">
       <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
-      <p><b>BookView is invite-only.</b><br>This Google account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>. Think this is a mistake? Email us at <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
+      <p><b>BookView is invite-only.</b><br>This account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>. Think this is a mistake? Email us at <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
       <button class="gbtn ghost" onclick="bvSignOut()">Sign out</button>
     </div>
     <div id="gateError" style="display:none">
@@ -750,7 +789,7 @@
         <div class="card casescard">
           <h2>Pipeline</h2>
           <div class="filters" id="filters"></div>
-          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import a CSV</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download a Template</button><span>Load your existing book — identifiers are stripped on your device, never saved.</span></div>
+          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import a CSV</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download a Template</button><button class="btn" onclick="downloadBook()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download my book (CSV)</button><span>Load your existing book — identifiers are stripped on your device, never saved.</span></div>
           <table>
             <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
             <tbody id="caseRows"></tbody>
@@ -938,6 +977,33 @@
   </div>
 </div>
 
+<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.js -->
+<div class="sheet-back" id="bvWelcomeBack" onclick="if(event.target===this)bvWelcomeClose()">
+  <div class="sheet fr-sheet">
+    <button class="bv-wx" onclick="bvWelcomeClose()" aria-label="Skip the welcome">&times;</button>
+    <div class="fr-logo">Book<span>View</span></div>
+    <div class="bv-wstep" data-step="1">
+      <h3>1 · Your board</h3>
+      <p class="dim">Every case, every carrier, one screen. The four numbers up top — Cases, Stuck, Pending, Produced — are your whole book at a glance. Cases are labels only (a first name, initials, and a number): BookView never stores client identifiers.</p>
+    </div>
+    <div class="bv-wstep" data-step="2" style="display:none">
+      <h3>2 · Meet Vera</h3>
+      <p class="dim">Vera is your assistant — ask her what's stuck, or tell her to add a case, and she drafts the change for your OK before anything is saved. Cloud Vera isn't switched on yet — for now she answers with the built-in assistant while setup finishes.</p>
+    </div>
+    <div class="bv-wstep" data-step="3" style="display:none">
+      <h3>3 · Import your cases</h3>
+      <p class="dim">Already have a book? Bring it in from a CSV — carrier exports work. Identifiers are stripped on your device and never saved; cases land as labels only.</p>
+      <p><button class="btn" onclick="bvWelcomeClose();openImport()">Open the importer</button></p>
+    </div>
+    <div class="bv-wdots"><span class="bv-wdot on"></span><span class="bv-wdot"></span><span class="bv-wdot"></span></div>
+    <div class="bv-wbtns">
+      <button class="btn plain" id="bvWelcomeBackBtn" style="visibility:hidden" onclick="bvWelcomeNav(-1)">Back</button>
+      <button class="btn plain" onclick="bvWelcomeClose()">Skip</button>
+      <button class="btn" id="bvWelcomeNextBtn" onclick="bvWelcomeNav(1)">Next</button>
+    </div>
+  </div>
+</div>
+
 <!-- CASE SHEET -->
 <div class="sheet-back" id="sheetBack" onclick="if(event.target===this)closeSheet()">
   <div class="sheet" id="sheet"></div>
@@ -1120,7 +1186,7 @@ function renderCases(){
   };
   const tableRow = c => {
     return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '" onclick="openCase(' + c.id + ')">' +
-      '<td><span class="who">' + c.who + '</span>' + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
+      '<td><span class="who">' + c.who + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
       '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + c.company + '</span>' : '') + '</td>' +
       '<td data-label="Stage" class="stagec">' + (c.detail || c.status) + '</td>' +
       '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(c.status) ? "hot" : "") + '">' + c.age + 'd</td>' +
@@ -1134,7 +1200,7 @@ function renderCases(){
     else if (c.stuck) flag = ' \u00B7 <span class="flag">\u25CF stuck</span>';
     else if (ot) flag = ' \u00B7 <span class="dim">' + ot + " open task" + (ot > 1 ? "s" : "") + '</span>';
     return '<div class="crow" onclick="openCase(' + c.id + ')">' +
-      '<div class="crow-top"><span class="who">' + c.who + '</span>' +
+      '<div class="crow-top"><span class="who">' + c.who + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') +
       '<span class="cmoney">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</span></div>' +
       '<div class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? c.company + ' \u00B7 ' : '') + (c.product ? c.product + ' \u00B7 ' : '') + (c.detail || c.status) + ' \u00B7 </span>' +
       '<span class="age' + (c.age > 7 && INFLIGHT.includes(c.status) ? " hot" : "") + '">' + c.age + 'd</span>' + flag + '</div></div>';
@@ -1731,6 +1797,23 @@ function downloadTemplate(){
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
   a.download = "bookview-template.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/* Export (Stage 2 product build, Dec 5 2026): the whole book as CSV,
+   in the same de-identified format as the import template above —
+   labels only, because labels are all BookView ever stores. Runs
+   entirely on the device, from the board already loaded. */
+function downloadBook(){
+  if (!S.cases.length){ botMsg("Your board is empty — there's nothing to download yet. Import a CSV, load the sample book, or tell Vera to add a case first."); return; }
+  const esc = v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lines = ["Client Name,Status,Type,Company,Product,FYC,Premium/Investment Amount,Agent Share,App Date,Notes"];
+  S.cases.slice().sort((a, b) => a.id - b.id).forEach(c => {
+    lines.push([c.who, statusOf(c), c.type || "", c.company || "", c.product || "", c.fyc || 0, c.size || 0, c.share == null ? 1 : c.share, appDateOf(c), c.detail || ""].map(esc).join(","));
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/csv"}));
+  a.download = "bookview-my-book.csv";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
