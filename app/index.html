@@ -474,6 +474,9 @@
   .seg button.active{background:#0073ea;color:#fff;box-shadow:0 2px 8px rgba(0,115,234,.35)}
   .seg button.va-tab{background:linear-gradient(90deg,#a25ddc,#0073ea);color:#fff}
   .seg button.va-tab.active{background:linear-gradient(90deg,#a25ddc,#0073ea);color:#fff;box-shadow:0 2px 10px rgba(162,93,220,.45)}
+  /* AJ (Dec 5): top nav labels read ALL CAPS — CSS only; the DOM text
+     and accessible names stay as written ("Dashboard", "Vera", …). */
+  .seg button{text-transform:uppercase}
   .kpi{border:1px solid #d0d4e4;box-shadow:0 4px 14px rgba(50,51,56,.07)}
   .kpi:nth-child(1){border-top:5px solid #0073ea}
   .kpi:nth-child(2){border-top:5px solid #e2445c}
@@ -566,16 +569,8 @@
   #authGate .gate-visual{flex:1;position:relative;overflow:hidden;background:linear-gradient(155deg,#e9f2fe 0%,#f1ecfe 52%,#e7f8ef 115%)}
   #authGate .gv-glow{position:absolute;width:560px;height:560px;border-radius:50%;right:-140px;top:-160px;background:radial-gradient(circle at 35% 35%,rgba(124,92,214,.5),rgba(0,115,234,.28) 55%,rgba(0,115,234,0) 72%);filter:blur(6px)}
   #authGate .gv-glow.two{width:340px;height:340px;right:auto;left:-110px;top:auto;bottom:-130px;background:radial-gradient(circle at 40% 40%,rgba(0,200,117,.32),rgba(0,200,117,0) 70%)}
-  #authGate .gv-board{position:absolute;left:9%;top:50%;transform:translateY(-50%);width:72%;max-width:520px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.9);border-radius:20px;box-shadow:0 34px 70px rgba(28,31,61,.16);padding:22px 24px;backdrop-filter:blur(4px)}
-  #authGate .gv-bar{display:flex;gap:6px;margin-bottom:18px}
-  #authGate .gv-bar i{width:10px;height:10px;border-radius:50%;display:block}
-  #authGate .gv-kpis{display:flex;gap:12px;margin-bottom:16px}
-  #authGate .gv-kpi{flex:1;background:#fff;border:1px solid #eceef5;border-radius:12px;padding:12px 14px;box-shadow:0 4px 12px rgba(28,31,61,.05)}
-  #authGate .gv-kpi b{display:block;font-size:21px;font-weight:800;color:#1c1f3d;letter-spacing:-.5px}
-  #authGate .gv-kpi span{font-size:11.5px;color:#8a8ea3;font-weight:600}
-  #authGate .gv-row{height:13px;border-radius:7px;background:#e8eaf3;margin:11px 0}
-  #authGate .gv-row.short{width:58%}
-  #authGate .gv-row.mid{width:76%}
+  #authGate .gv-film{position:absolute;left:9%;top:50%;transform:translateY(-50%);width:72%;max-width:520px;border-radius:20px;overflow:hidden;box-shadow:0 34px 70px rgba(28,31,61,.16);background:#eef0f8}
+  #authGate .gv-film video{display:block;width:100%;height:auto}
   #authGate .gv-chip{position:absolute;padding:9px 17px;border-radius:10px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 14px 30px rgba(28,31,61,.20);letter-spacing:.01em}
   #authGate .gv-chip.done{background:#00c875;right:6%;top:24%;transform:rotate(-4deg)}
   #authGate .gv-chip.stuck{background:#ff642e;left:4%;bottom:19%;transform:rotate(3deg)}
@@ -745,17 +740,11 @@
   <div class="gate-visual" aria-hidden="true">
     <div class="gv-glow"></div>
     <div class="gv-glow two"></div>
-    <div class="gv-board">
-      <div class="gv-bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
-      <div class="gv-kpis">
-        <div class="gv-kpi"><b>14</b><span>Cases</span></div>
-        <div class="gv-kpi"><b>$19,850</b><span>Pending</span></div>
-        <div class="gv-kpi"><b>$8,735</b><span>Produced</span></div>
-      </div>
-      <div class="gv-row"></div>
-      <div class="gv-row mid"></div>
-      <div class="gv-row short"></div>
-      <div class="gv-row mid"></div>
+    <div class="gv-film">
+      <video id="gateFilm" autoplay muted loop playsinline preload="metadata" poster="../assets/hero-poster-v3.jpg" aria-label="BookView in action: Vera's overnight triage, one ask from Alex, and the week's deliveries">
+        <source src="../assets/hero-loop-v3.webm" type="video/webm">
+        <source src="../assets/hero-loop-v3.mp4" type="video/mp4">
+      </video>
     </div>
     <div class="gv-chip done">&#10003; Delivered</div>
     <div class="gv-chip stuck">Stuck &middot; 9 days</div>
@@ -763,6 +752,35 @@
     <div class="gv-tag">Your whole book. One screen.</div>
   </div>
 </div>
+<script>
+  // Gate film: the hero loop runs in the sign-in panel too (AJ, Dec 5).
+  // Same 'ended' restart guard as the landing. Honors prefers-reduced-
+  // motion like the Vera orb (the app's pattern): poster only, no motion.
+  // Pauses whenever the panel is off screen (e.g. gate hidden after
+  // sign-in) so the signed-in app never pays for a hidden decode.
+  (function () {
+    var v = document.getElementById('gateFilm');
+    if (!v) return;
+    function play() { try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      v.removeAttribute('autoplay');
+      try { v.pause(); } catch (e) {}
+      return;
+    }
+    v.addEventListener('ended', function () {
+      try { v.currentTime = 0; } catch (e) {}
+      play();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) play();
+          else { try { v.pause(); } catch (e) {} }
+        });
+      }).observe(v);
+    }
+  })();
+</script>
 
 <div class="wrap">
   <header>
