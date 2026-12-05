@@ -569,13 +569,13 @@
   #authGate .gate-visual{flex:1;position:relative;overflow:hidden;background:linear-gradient(155deg,#e9f2fe 0%,#f1ecfe 52%,#e7f8ef 115%)}
   #authGate .gv-glow{position:absolute;width:560px;height:560px;border-radius:50%;right:-140px;top:-160px;background:radial-gradient(circle at 35% 35%,rgba(124,92,214,.5),rgba(0,115,234,.28) 55%,rgba(0,115,234,0) 72%);filter:blur(6px)}
   #authGate .gv-glow.two{width:340px;height:340px;right:auto;left:-110px;top:auto;bottom:-130px;background:radial-gradient(circle at 40% 40%,rgba(0,200,117,.32),rgba(0,200,117,0) 70%)}
-  #authGate .gv-film{position:absolute;left:9%;top:50%;transform:translateY(-50%);width:72%;max-width:520px;border-radius:20px;overflow:hidden;box-shadow:0 34px 70px rgba(28,31,61,.16);background:#eef0f8}
+  #authGate .gv-film{position:absolute;left:5%;top:50%;transform:translateY(-50%);width:90%;max-width:680px;border-radius:20px;overflow:hidden;box-shadow:0 34px 70px rgba(28,31,61,.16);background:#eef0f8}
   #authGate .gv-film video{display:block;width:100%;height:auto}
   #authGate .gv-chip{position:absolute;padding:9px 17px;border-radius:10px;font-weight:700;font-size:14px;color:#fff;box-shadow:0 14px 30px rgba(28,31,61,.20);letter-spacing:.01em}
-  #authGate .gv-chip.done{background:#00c875;right:6%;top:24%;transform:rotate(-4deg)}
-  #authGate .gv-chip.stuck{background:#ff642e;left:4%;bottom:19%;transform:rotate(3deg)}
-  #authGate .gv-chip.fyc{background:#1c1f3d;right:11%;bottom:11%;transform:rotate(-2deg)}
-  #authGate .gv-tag{position:absolute;left:9%;bottom:34px;font-size:14.5px;font-weight:600;color:#4a4e69}
+  #authGate .gv-chip.done{background:#00c875;right:5%;top:22%;transform:rotate(-4deg)}
+  #authGate .gv-chip.stuck{background:#ff642e;left:2%;bottom:24%;transform:rotate(3deg)}
+  #authGate .gv-chip.fyc{background:#1c1f3d;right:4%;bottom:23%;transform:rotate(-2deg)}
+  #authGate .gv-tag{position:absolute;left:5%;bottom:34px;font-size:14.5px;font-weight:600;color:#4a4e69}
   #bvSyncPill{position:fixed;left:14px;bottom:14px;z-index:1500;background:#1c1f3d;color:#dfe4ff;font-size:12px;padding:6px 12px;border-radius:999px;opacity:.94;box-shadow:0 8px 20px rgba(28,31,61,.22)}
   #bvSyncPill.err{background:#8c2233;color:#ffe1e6}
   #bvSignOut{position:fixed;right:14px;bottom:14px;z-index:1500;background:#fff;border:1px solid #d4d8e6;color:#3c4060;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:999px;cursor:pointer;box-shadow:0 4px 12px rgba(28,31,61,.08)}
@@ -687,6 +687,45 @@
   @media (max-width:860px){
     #authGate .gate-input{height:52px}
     .bv-sample-bar{font-size:13.5px}
+  }
+</style>
+<style>
+  /* ============ Sharing mode (Stage 2, migration 0007, Dec 5 2026) ============
+     Book bar, Share panel, History sheet, viewer read-only chrome.
+     All behavior lives in bookview-cloud.js; in demo mode none of
+     this ever becomes visible (the cloud layer never runs there). */
+  #bvBookBar{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin:-14px 0 18px;font-size:13.5px;color:#666a80}
+  #bvBookBar .bv-book-ctx b{color:#1c1f3d}
+  .bv-role-badge{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 9px;border-radius:999px;background:#eef0f6;color:#3c4260;margin-left:6px;vertical-align:1px}
+  .bv-role-badge.owner{background:#e5f6ec;color:#00754d}
+  .bv-role-badge.editor{background:#e8f1fe;color:#005fbe}
+  #bvBookBar .bv-book-btns{display:inline-flex;gap:8px}
+  .bv-member{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid #e8eaf3;border-radius:12px;padding:11px 14px;margin-bottom:9px;flex-wrap:wrap}
+  .bv-member .bv-m-who{min-width:0}
+  .bv-member .bv-m-name{font-weight:600;color:#1c1f3d;font-size:14.5px}
+  .bv-member .bv-m-sub{display:block;color:#666a80;font-size:13px;margin-top:1px}
+  .bv-member .bv-m-actions{display:inline-flex;gap:8px;align-items:center;flex:0 0 auto}
+  .bv-member select,.bv-invite-row select,.bv-invite-row input{border:1px solid #d4d8e6;border-radius:8px;padding:9px 11px;font-size:14px;font-family:inherit;background:#fff;color:#1c1f3d}
+  .bv-invite-row{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+  .bv-invite-row input{flex:1;min-width:200px}
+  .bv-share-note{font-size:13px;color:#666a80;margin-top:6px}
+  .bv-share-err{color:#d92d20;font-size:13.5px;margin-top:8px}
+  .bv-hist-row{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid #eef0f6;font-size:14px;align-items:baseline}
+  .bv-hist-row:last-child{border-bottom:0}
+  .bv-hist-actor{font-weight:600;color:#1c1f3d;white-space:nowrap}
+  .bv-hist-what{flex:1;min-width:0;color:#3c4260}
+  .bv-hist-when{color:#9a9db1;font-size:12.5px;white-space:nowrap}
+  /* Viewer read-only: hide or freeze every mutating control. This
+     is chrome — migration 0007's RLS refuses viewer writes at the
+     database even if a control slips through. */
+  body.bv-ro .qa,body.bv-ro .lic-form,body.bv-ro .add-task,
+  body.bv-ro #chips,body.bv-ro .ai-input,body.bv-ro #bvSampleBar,
+  body.bv-ro .import-row .import-red{display:none}
+  body.bv-ro .task input[type="checkbox"],
+  body.bv-ro #taskList input[type="checkbox"]{pointer-events:none;opacity:.55}
+  body.bv-ro .addrow td{pointer-events:none;opacity:.55}
+  @media (max-width:860px){
+    #bvBookBar{font-size:13px;margin:-8px 0 14px}
   }
 </style>
 </head>
@@ -803,6 +842,19 @@
            the sign-out path. -->
       <button id="tab-signout" onclick="bvSignOut()">Sign out</button>
     </div>
+  </div>
+
+  <!-- SHARING (Stage 2, migration 0007) — book context bar. Cloud mode
+       only: bookview-cloud.js fills and reveals it once the board
+       loads (whose book this is + your role in it + Share/History).
+       The app has no Settings view; this bar is the book's settings
+       surface. Stays hidden in demo mode. -->
+  <div id="bvBookBar" style="display:none">
+    <span class="bv-book-ctx" id="bvBookCtx"></span>
+    <span class="bv-book-btns">
+      <button class="btn plain" onclick="bvHistoryOpen()">History</button>
+      <button class="btn plain" onclick="bvShareOpen()">Share</button>
+    </span>
   </div>
 
   <div class="layout">
@@ -1025,6 +1077,29 @@
       <button class="btn plain" onclick="bvWelcomeClose()">Skip</button>
       <button class="btn" id="bvWelcomeNextBtn" onclick="bvWelcomeNav(1)">Next</button>
     </div>
+  </div>
+</div>
+
+<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.js).
+     Owner: invite by email + role, member list, role changes, revoke.
+     Members: the same list, read-only, with their own role marked. -->
+<div class="sheet-back" id="bvShareBack" onclick="if(event.target===this)bvShareClose()">
+  <div class="sheet">
+    <button class="sheet-close" onclick="bvShareClose()" aria-label="Close sharing panel">&times;</button>
+    <h3>Share this book</h3>
+    <p class="meta" id="bvShareSub">People with their own BookView sign-in, working in this book with you.</p>
+    <div id="bvShareBody"><p class="dim">Loading&hellip;</p></div>
+  </div>
+</div>
+
+<!-- SHARING — activity trail (Stage 2, migration 0007; behavior in bookview-cloud.js).
+     Reads public.case_history for the current book: who changed what. -->
+<div class="sheet-back" id="bvHistoryBack" onclick="if(event.target===this)bvHistoryClose()">
+  <div class="sheet">
+    <button class="sheet-close" onclick="bvHistoryClose()" aria-label="Close history">&times;</button>
+    <h3>History</h3>
+    <p class="meta">Who changed what in this book — newest first.</p>
+    <div id="bvHistoryBody"><p class="dim">Loading&hellip;</p></div>
   </div>
 </div>
 
