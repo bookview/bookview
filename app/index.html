@@ -796,7 +796,12 @@
       <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
       <button id="tab-lic" onclick="showTab('lic')">Licenses</button>
       <button id="tab-cal" onclick="showTab('cal')">Calendar</button>
-      <button id="tab-support" style="display:none" onclick="bvShowSupport()">Support inbox</button>
+      <button id="tab-support" style="display:none" onclick="bvShowSupport()">Support</button>
+      <!-- AJ (Dec 5): Sign out lives in the bar too, so everything sits
+           in one place — same bvSignOut() handler as the floating pill,
+           which stays: at phone widths the bar hides and the pill is
+           the sign-out path. -->
+      <button id="tab-signout" onclick="bvSignOut()">Sign out</button>
     </div>
   </div>
 
