@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>BookView</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="shortcut icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <style>
   :root{
     --bg:#f5f5f7; --surface:#ffffff; --ink:#1d1d1f; --sub:#6e6e73; --faint:#86868b;
@@ -24,6 +27,7 @@
   header{padding:44px 0 8px;text-align:center}
   .logo{font-size:30px;font-weight:700;letter-spacing:3px}
   .logo span{color:var(--blue)}
+  .logo-mark{height:.94em;width:auto;vertical-align:-.14em;margin-right:.22em}
   .tagline{color:var(--sub);font-size:15px;margin-top:4px;font-weight:400}
   .sample-note{color:var(--faint);font-size:12.5px;margin-top:8px;letter-spacing:.2px}
   /* segmented tabs */
@@ -545,6 +549,7 @@
   #authGate .gate-main{flex:0 0 46%;display:flex;align-items:center;justify-content:center;padding:48px 44px;background:#fff;position:relative;z-index:2}
   #authGate .gate-card{background:transparent;border:none;box-shadow:none;max-width:432px;width:100%;padding:0;text-align:center}
   #authGate .gate-logo{font-size:31px;font-weight:800;letter-spacing:-.03em;color:#1c1f3d;margin-bottom:30px}
+  #authGate .gate-mark{display:block;width:54px;height:auto;margin:0 auto 12px}
   #authGate .gate-logo span{color:#0073ea}
   #authGate p{color:#5a5e75;font-size:15px;line-height:1.6}
   #authGate a{color:#0073ea;font-weight:600;text-decoration:none}
@@ -602,6 +607,7 @@
     #authGate .gate-main::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#0073ea,#7c5cd6 55%,#00c875)}
     #authGate .gate-card{max-width:420px;margin-top:5vh;text-align:left}
     #authGate .gate-logo{font-size:30px;margin-bottom:32px}
+    #authGate .gate-mark{margin:0 0 12px}
     #authGate p{font-size:15.5px;line-height:1.65}
     /* headline is the sign-in paragraph's first line — sized so the whole
        line fits the column and never breaks word-by-word */
@@ -612,6 +618,55 @@
     #bvSyncPill{left:10px;bottom:10px}
     #bvSignOut{right:10px;bottom:10px}
   }
+
+  /* ============ Support chat (Stage 2, Dec 4 2026) ============
+     Human support, in-app. The button sits above the sign-out pill;
+     the panel is a right-hand drawer on desktop and a full sheet on
+     mobile. Vera's messages render here too (sender = 'vera') once
+     she is switched on — v1 is humans only. */
+  #bvSupportBtn{position:fixed;right:14px;bottom:58px;z-index:1500;display:inline-flex;align-items:center;gap:7px;background:#1c1f3d;color:#fff;border:0;font:600 13.5px 'Figtree',system-ui,sans-serif;padding:10px 16px;border-radius:999px;cursor:pointer;box-shadow:0 10px 24px rgba(28,31,61,.28)}
+  #bvSupportBtn:hover{background:#2a2e57}
+  #bvSupportBtn .sup-badge{position:absolute;top:-4px;right:-2px;min-width:19px;height:19px;border-radius:999px;background:#e2445c;color:#fff;font-size:11px;font-weight:700;line-height:19px;text-align:center;padding:0 5px;border:2px solid #fff}
+  #bvSupportPanel{position:fixed;top:0;right:0;bottom:0;width:min(384px,100vw);z-index:1600;background:#fff;box-shadow:-18px 0 50px rgba(28,31,61,.22);display:flex;flex-direction:column;font-family:'Figtree',system-ui,sans-serif}
+  .sup-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:20px 20px 14px;border-bottom:1px solid #eceef5}
+  .sup-title{font-size:19px;font-weight:700;color:#1c1f3d;letter-spacing:-.2px}
+  .sup-sub{font-size:13px;color:#666a80;line-height:1.45;margin-top:3px}
+  .sup-x{border:0;background:#f1f2f8;color:#3c4060;width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;flex:0 0 32px}
+  .sup-x:hover{background:#e4e6f2}
+  .sup-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:9px;background:#fafbfe}
+  .sup-empty{flex:1;padding:26px 22px;font-size:14px;line-height:1.55;color:#666a80;background:#fafbfe;text-align:center}
+  .sup-msg{max-width:86%;padding:10px 14px;border-radius:18px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+  .sup-msg.user{background:#0073ea;color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+  .sup-msg.support,.sup-msg.vera{background:#eef0f6;color:#1c1f3d;align-self:flex-start;border-bottom-left-radius:6px}
+  .sup-who{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a8ea3;margin:2px 4px -3px}
+  .sup-who.me{align-self:flex-end}
+  .sup-who.them{align-self:flex-start}
+  .sup-when{font-size:11px;color:#9a9db1;margin:-3px 4px 2px}
+  .sup-when.me{align-self:flex-end}
+  .sup-when.them{align-self:flex-start}
+  .sup-privacy{padding:9px 20px 0;font-size:12px;color:#666a80}
+  .sup-composer{display:flex;gap:8px;padding:12px 16px 16px;align-items:center}
+  .sup-composer input{flex:1;border:1px solid #d4d8e6;border-radius:999px;padding:11px 16px;font-size:14.5px;font-family:inherit;outline:none;min-width:0}
+  .sup-composer input:focus{border-color:#0073ea}
+  .sup-composer button{border:0;background:#0073ea;color:#fff;width:42px;height:42px;border-radius:50%;font-size:17px;cursor:pointer;flex:0 0 42px}
+  .sup-composer button:hover{background:#005fbe}
+  /* support inbox (inside the app views) */
+  .sup-thread-row{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:1px solid #e8eaf3;border-radius:12px;padding:13px 16px;margin-bottom:9px;cursor:pointer;font-family:inherit}
+  .sup-thread-row:hover{border-color:#0073ea}
+  .sup-thread-row .sup-t-email{font-weight:600;color:#1c1f3d;font-size:14.5px}
+  .sup-thread-row .sup-t-prev{display:block;color:#666a80;font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  .sup-thread-row .sup-t-meta{text-align:right;flex:0 0 auto}
+  .sup-thread-row .sup-t-when{font-size:12px;color:#9a9db1}
+  .sup-pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;margin-top:4px}
+  .sup-pill.open{background:#e5f6ec;color:#00754d}
+  .sup-pill.closed{background:#eef0f6;color:#666a80}
+  .sup-pill.unread{background:#e2445c;color:#fff}
+  #supThreadMsgs{flex:none;max-height:46vh;border:1px solid #e8eaf3;border-radius:12px;margin-bottom:4px}
+  @media (max-width:860px){
+    #bvSupportBtn{right:10px;bottom:124px}
+    #bvSupportPanel{width:100vw}
+    .sup-thread-row .sup-t-prev{max-width:38vw}
+  }
 </style>
 </head>
 <body>
@@ -620,22 +675,27 @@
   <div class="gate-main">
     <div class="gate-card">
     <div id="gateLoading">
+      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p>Loading your board…</p>
     </div>
     <div id="gateSignIn" style="display:none">
+      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p class="gate-h">Your whole book. One screen.</p>
       <p class="gate-sub">Sign in with the Google account your invitation was sent to.</p>
       <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
       <p style="font-size:12.5px">BookView never stores client identifiers — cases are labels only.</p>
+      <p style="font-size:12.5px;margin-top:8px">Need help signing in? <a href="mailto:support@bookview.llc">support@bookview.llc</a></p>
     </div>
     <div id="gateInvite" style="display:none">
+      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
-      <p><b>BookView is invite-only.</b><br>This Google account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>.</p>
+      <p><b>BookView is invite-only.</b><br>This Google account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>. Think this is a mistake? Email us at <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
       <button class="gbtn ghost" onclick="bvSignOut()">Sign out</button>
     </div>
     <div id="gateError" style="display:none">
+      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p>Something went wrong loading your board. Refresh to try again — your data is saved in the cloud, not in this tab.</p>
       <button class="gbtn ghost" onclick="location.reload()">Refresh</button>
@@ -666,7 +726,7 @@
 
 <div class="wrap">
   <header>
-    <div class="logo">Book<span>View</span></div>
+    <div class="logo"><img class="logo-mark" src="../assets/logo-mark.png" alt="">Book<span>View</span></div>
     <div class="tagline">Your whole book. One screen.</div>
     
   </header>
@@ -678,6 +738,7 @@
       <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
       <button id="tab-lic" onclick="showTab('lic')">Licenses</button>
       <button id="tab-cal" onclick="showTab('cal')">Calendar</button>
+      <button id="tab-support" style="display:none" onclick="bvShowSupport()">Support inbox</button>
     </div>
   </div>
 
@@ -754,6 +815,29 @@
           <div id="calendar"></div>
         </div>
       </section>
+
+      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.js) -->
+      <section id="view-support" style="display:none">
+        <div class="card">
+          <h2>Support inbox</h2>
+          <p class="card-sub">Every user's support thread, newest activity first. Replies go out as BookView Support.</p>
+          <div id="supInboxList"></div>
+          <div id="supThreadView" style="display:none">
+            <button class="btn plain" onclick="bvSupportInboxBack()">&larr; All threads</button>
+            <h3 id="supThreadTitle" style="margin:14px 0 4px"></h3>
+            <p class="card-sub" id="supThreadMeta" style="margin-bottom:12px"></p>
+            <div class="sup-msgs" id="supThreadMsgs"></div>
+            <div class="sup-privacy">Don&rsquo;t include client account numbers or full names.</div>
+            <div class="sup-composer">
+              <input id="supReplyText" type="text" placeholder="Reply as BookView Support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
+              <button onclick="bvSupportSendReply()" aria-label="Send reply">&uarr;</button>
+            </div>
+            <div style="margin-top:12px">
+              <button class="btn plain" id="supCloseBtn" onclick="bvSupportToggleClose()">Close thread</button>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- AI ASSISTANT -->
@@ -793,6 +877,28 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
     Calendar</button>
 </nav>
+
+<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.js) -->
+<button id="bvSupportBtn" style="display:none" onclick="bvSupportToggle()" aria-label="Open support chat">
+  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+  Support<span class="sup-badge" id="bvSupportBadge" style="display:none"></span>
+</button>
+<div id="bvSupportPanel" style="display:none" role="dialog" aria-label="Support chat">
+  <div class="sup-head">
+    <div>
+      <div class="sup-title">Support</div>
+      <div class="sup-sub">Message the BookView team — we usually reply within a day.</div>
+    </div>
+    <button class="sup-x" onclick="bvSupportToggle()" aria-label="Close support chat">&times;</button>
+  </div>
+  <div class="sup-msgs" id="bvSupportMsgs"></div>
+  <div class="sup-empty" id="bvSupportEmpty">No messages yet.<br>Message the BookView team — we usually reply within a day.</div>
+  <div class="sup-privacy">Don&rsquo;t include client account numbers or full names.</div>
+  <div class="sup-composer">
+    <input id="bvSupportText" type="text" placeholder="Message support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
+    <button onclick="bvSupportSend()" aria-label="Send support message">&uarr;</button>
+  </div>
+</div>
 
 <!-- IMPORT SHEET (v4.0) -->
 <div class="sheet-back" id="importBack" onclick="if(event.target===this)closeImport()">
@@ -927,6 +1033,10 @@ function showTab(name){
     document.getElementById("view-" + t).style.display = t === name ? "" : "none";
     document.getElementById("tab-" + t).classList.toggle("active", t === name);
   });
+  var supView = document.getElementById("view-support");
+  if (supView) supView.style.display = "none";
+  var supTab = document.getElementById("tab-support");
+  if (supTab) supTab.classList.remove("active");
   setTimeout(() => { if (typeof fitMonth === "function") fitMonth(); }, 0);
 }
 
