@@ -75,19 +75,23 @@
     });
   };
 
-  // ------------------------------------------------- email-code sign-in
-  // Beside Google (checklist §5, AJ Dec 4 2026): a 6-digit code to ANY
-  // email provider, via Supabase Auth OTP. signInWithOtp sends both a
-  // code and a magic link in the same email; the code is the primary
-  // path (typed into the gate), the link is the fallback (same email,
-  // same result — it lands back here with a session and boot() takes
-  // over). The invite allowlist still decides who gets a board: the
-  // signup trigger creates a profile only for allowlisted emails, so
-  // an uninvited address can authenticate and still lands on the
+  // -------------------------------------------------- email sign-in
+  // Beside Google (checklist §5, AJ Dec 4 2026): email sign-in to ANY
+  // inbox, via Supabase Auth OTP. signInWithOtp can put both a magic
+  // link and a 6-digit code in the same email; the LINK is the primary
+  // path (it lands back here with a session and boot() takes over),
+  // and the gate keeps a demoted code entry as the secondary path.
+  // The invite allowlist still decides who gets a board: the signup
+  // trigger creates a profile only for allowlisted emails, so an
+  // uninvited address can authenticate and still lands on the
   // invite-only screen — exactly the Google behavior.
-  // DEPLOY-TIME NOTE: the code only appears in the email if the
-  // Supabase "Magic Link" email template includes {{ .Token }}; see
-  // PRODUCT-BUILD.md before this ships.
+  // TEMPLATE STATUS (Dec 5 2026): the email currently carries ONLY
+  // the link — a code appears only if the Supabase "Magic Link"
+  // template includes {{ .Token }}, and template edits are blocked
+  // on the free tier until custom SMTP (Resend) is configured (see
+  // BUILD-STATUS.md). The gate copy therefore leads with the link;
+  // when the template gains the token, the code entry below already
+  // works — only the copy emphasis would change back.
   var otpEmail = "";
   function otpErr(id, msg) {
     var e = document.getElementById(id);
@@ -112,12 +116,11 @@
       document.getElementById("otpStepEmail").style.display = "none";
       document.getElementById("otpStepCode").style.display = "";
       document.getElementById("otpCodeMsg").textContent =
-        "We emailed a 6-digit code to " + email + " — it expires in an hour.";
-      var c = document.getElementById("otpCode");
-      if (c) c.focus();
+        "Check your inbox — tap the link in the email we sent to " + email +
+        " to finish signing in. It expires in an hour.";
     }).catch(function (e) {
       console.error("[BookView] OTP send failed", e);
-      otpErr("otpEmailErr", "Couldn't send the code — " + ((e && e.message) || "please try again") + ".");
+      otpErr("otpEmailErr", "Couldn't send the sign-in email — " + ((e && e.message) || "please try again") + ".");
     });
   };
   window.bvEmailOtpVerify = function () {
@@ -137,7 +140,7 @@
       })
       .catch(function (e) {
         console.error("[BookView] OTP verify failed", e);
-        otpErr("otpCodeErr", "That code didn't work — codes expire after an hour and only the newest one counts. Check the latest email, or go back and send a fresh code.");
+        otpErr("otpCodeErr", "That code didn't work — codes expire after an hour and only the newest one counts. Check the latest email, or go back and request a fresh sign-in link.");
       });
   };
   window.bvOtpBack = function () {

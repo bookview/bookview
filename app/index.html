@@ -709,20 +709,21 @@
       <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p class="gate-h">Your whole book. One screen.</p>
-      <p class="gate-sub">Sign in with the account your invitation was sent to — Google, or a code emailed to any inbox.</p>
+      <p class="gate-sub">Sign in with the account your invitation was sent to — Google, or a sign-in link emailed to any inbox.</p>
       <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
       <div class="gate-or"><span>or</span></div>
       <div id="otpStepEmail">
         <input id="otpEmail" class="gate-input" type="email" placeholder="you@youragency.com" autocomplete="email" aria-label="Email address" onkeydown="if(event.key==='Enter')bvEmailOtpSend()">
-        <button class="gbtn no-g" onclick="bvEmailOtpSend()">Email me a sign-in code</button>
+        <button class="gbtn no-g" onclick="bvEmailOtpSend()">Email me a sign-in link</button>
         <p class="gate-err" id="otpEmailErr" style="display:none"></p>
       </div>
       <div id="otpStepCode" style="display:none">
-        <p class="gate-sub" id="otpCodeMsg">We emailed a 6-digit code to you.</p>
+        <p class="gate-sub" id="otpCodeMsg">Check your inbox — tap the link in the email to finish signing in. It expires in an hour.</p>
+        <p style="font-size:12.5px">Got a 6-digit code in the email instead? Enter it here:</p>
         <input id="otpCode" class="gate-input code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit sign-in code" onkeydown="if(event.key==='Enter')bvEmailOtpVerify()">
         <button class="gbtn no-g" onclick="bvEmailOtpVerify()">Verify code</button>
         <p class="gate-err" id="otpCodeErr" style="display:none"></p>
-        <p style="font-size:12.5px">You can also click the link in the same email — it signs you in the same way. Wrong inbox? <a href="#" onclick="bvOtpBack();return false">Use a different email</a></p>
+        <p style="font-size:12.5px">Wrong inbox? <a href="#" onclick="bvOtpBack();return false">Use a different email</a></p>
       </div>
       <p style="font-size:12.5px">BookView never stores client identifiers — cases are labels only.</p>
       <p style="font-size:12.5px;margin-top:8px">Need help signing in? <a href="mailto:support@bookview.llc">support@bookview.llc</a></p>
