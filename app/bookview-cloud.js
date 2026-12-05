@@ -48,8 +48,26 @@
     sb: sb,
     user: null,
     boardId: null,
+    // Sharing (migration 0007): the book this session works in.
+    // bookOwnerId is the book owner's user id (== user.id when solo);
+    // role is MY role in that book: 'owner' | 'editor' | 'viewer'.
+    // Every load/save below addresses rows by bookOwnerId, which is
+    // what makes one shared board (and one shared Vera pool) work.
+    bookOwnerId: null,
+    role: "owner",
+    bookOwnerLabel: "",
+    members: [],
     syncTimer: null,
     syncError: false,
+    // Sync hardening (migration 0008): the base snapshot this session
+    // last agreed with the server — per-case payloads + updated_at
+    // guards, per-task rows, and the reconcile cursor. Built by
+    // buildBase() on every loadBoard; null until the first load.
+    base: null,
+    // Human-readable notes from the most recent sync (conflicts
+    // resolved, remote deletes adopted). Surfaced on the pill and
+    // kept on BV for inspection.
+    lastSyncNotes: [],
     // Access policy (see config.js): invite-only until AJ opens
     // sign-up. Read once here; boot() is the only consumer.
     INVITE_ONLY: CFG.INVITE_ONLY !== false
@@ -160,6 +178,61 @@
       "-" + String(d.getDate()).padStart(2, "0");
   }
 
+  // Per-row converters (server row -> app state object). rowsToState
+  // uses them for the full board; the sync engine (below) uses them
+  // to adopt a single remotely-changed row mid-session. Task /
+  // renewal / license / event state objects carry their server id
+  // (_id, and _ua = updated_at for tasks) so the per-row sync can
+  // address them; the prototype ignores the extra fields.
+  function taskRowToState(t) {
+    return { t: t.title, done: !!t.done, due: t.due_date || undefined, _id: t.id, _ua: t.updated_at || null };
+  }
+  function caseRowToState(r, taskRows, today) {
+    return {
+      _uuid: r.id,
+      who: r.label,
+      type: r.type || "",
+      company: r.company || "",
+      product: r.product || "",
+      status: r.status,
+      detail: r.detail || "",
+      age: Math.max(0, daysBetween(new Date(r.app_date + "T12:00:00"), today)),
+      fyc: Number(r.fyc) || 0,
+      credits: Number(r.carrier_credits) || 0,
+      size: Number(r.case_size) || 0,
+      share: r.my_share == null ? 1 : Number(r.my_share),
+      splits: Array.isArray(r.splits) ? r.splits : [],
+      exam: r.exam_date || undefined,
+      docs: !!r.docs_in_cloud,
+      postDocs: !!r.post_delivery_docs,
+      funding: r.funding_source || "",
+      waitingOn: r.waiting_on || "",
+      recurring: !!r.recurring,
+      stuck: !!r.stuck,
+      tasks: (taskRows || [])
+        .slice()
+        .sort(function (a, b) { return a.position - b.position; })
+        .map(taskRowToState)
+    };
+  }
+  function renewalRowToState(r) {
+    return { who: r.label, line: r.line || "", carrier: r.carrier || "", date: r.renewal_date, premium: Number(r.premium) || 0, _id: r.id };
+  }
+  function licenseRowToState(r) {
+    var appts = {};
+    Object.keys(r.appointments || {}).forEach(function (k) { appts[k] = r.appointments[k] ? 1 : 0; });
+    return { state: r.state, expires: r.expires_on, ce: r.ce_status || "", appts: appts, _id: r.id };
+  }
+  function eventRowToState(r, today) {
+    return {
+      off: daysBetween(today, new Date(r.event_date + "T12:00:00")),
+      time: r.time_text || "",
+      kind: r.kind || "",
+      title: r.title,
+      _id: r.id
+    };
+  }
+
   function rowsToState(board, cases, tasks, renewals, licenses, events, tasksLeft) {
     var byCase = {};
     tasks.forEach(function (t) {
@@ -170,51 +243,13 @@
       cases: cases.map(function (r, i) {
         BV.caseUuid = BV.caseUuid || {};
         BV.caseUuid[i + 1] = r.id;
-        return {
-          id: i + 1,
-          _uuid: r.id,
-          who: r.label,
-          type: r.type || "",
-          company: r.company || "",
-          product: r.product || "",
-          status: r.status,
-          detail: r.detail || "",
-          age: Math.max(0, daysBetween(new Date(r.app_date + "T12:00:00"), today)),
-          fyc: Number(r.fyc) || 0,
-          credits: Number(r.carrier_credits) || 0,
-          size: Number(r.case_size) || 0,
-          share: r.my_share == null ? 1 : Number(r.my_share),
-          splits: Array.isArray(r.splits) ? r.splits : [],
-          exam: r.exam_date || undefined,
-          docs: !!r.docs_in_cloud,
-          postDocs: !!r.post_delivery_docs,
-          funding: r.funding_source || "",
-          waitingOn: r.waiting_on || "",
-          recurring: !!r.recurring,
-          stuck: !!r.stuck,
-          tasks: (byCase[r.id] || [])
-            .sort(function (a, b) { return a.position - b.position; })
-            .map(function (t) {
-              return { t: t.title, done: !!t.done, due: t.due_date || undefined };
-            })
-        };
+        var c = caseRowToState(r, byCase[r.id] || [], today);
+        c.id = i + 1;
+        return c;
       }),
-      renewals: renewals.map(function (r) {
-        return { who: r.label, line: r.line || "", carrier: r.carrier || "", date: r.renewal_date, premium: Number(r.premium) || 0 };
-      }),
-      licenses: licenses.map(function (r) {
-        var appts = {};
-        Object.keys(r.appointments || {}).forEach(function (k) { appts[k] = r.appointments[k] ? 1 : 0; });
-        return { state: r.state, expires: r.expires_on, ce: r.ce_status || "", appts: appts };
-      }),
-      events: events.map(function (r) {
-        return {
-          off: daysBetween(today, new Date(r.event_date + "T12:00:00")),
-          time: r.time_text || "",
-          kind: r.kind || "",
-          title: r.title
-        };
-      }),
+      renewals: renewals.map(renewalRowToState),
+      licenses: licenses.map(licenseRowToState),
+      events: events.map(function (r) { return eventRowToState(r, today); }),
       onboarded: true,
       vaCredits: tasksLeft == null ? 1000 : tasksLeft
     };
@@ -232,8 +267,44 @@
     renderRenewals(); renderLicenses(); renderCalendar(); renderCredits();
   }
 
+  // Sharing: decide which book this session works in. If I belong
+  // to someone else's book (book_members), THAT book wins — it is
+  // the one I was invited to work in — even though signup also gave
+  // me my own empty book (which stays as my fallback if access is
+  // ever revoked). With no membership I work in my own book as its
+  // owner, exactly as before 0007. Pre-0007 backends have no
+  // book_members table: the query errors and we take the solo path,
+  // so this app keeps working against a backend that has not
+  // applied the migration yet.
+  function resolveBook() {
+    return sb.from("book_members")
+      .select("book_id, role")
+      .eq("member_user_id", BV.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .then(function (res) {
+        if (res.error) {
+          console.warn("[BookView] membership lookup unavailable — solo book", res.error);
+          return null;
+        }
+        return (res.data && res.data[0]) || null;
+      })
+      .catch(function () { return null; });
+  }
+
   function loadBoard() {
-    return sb.from("boards").select("*").eq("is_default", true).maybeSingle()
+    return resolveBook()
+      .then(function (membership) {
+        if (membership) {
+          BV.bookOwnerId = membership.book_id;
+          BV.role = membership.role || "viewer";
+        } else {
+          BV.bookOwnerId = BV.user.id;
+          BV.role = "owner";
+        }
+        return sb.from("boards").select("*")
+          .eq("owner_id", BV.bookOwnerId).eq("is_default", true).maybeSingle();
+      })
       .then(function (res) {
         if (res.error) throw res.error;
         if (!res.data) throw new Error("no_board");
@@ -241,143 +312,661 @@
         var b = BV.boardId;
         return Promise.all([
           sb.from("cases").select("*").eq("board_id", b).order("created_at", { ascending: true }),
-          sb.from("case_tasks").select("*").eq("owner_id", BV.user.id),
+          sb.from("case_tasks").select("*").eq("owner_id", BV.bookOwnerId),
           sb.from("renewals").select("*").eq("board_id", b),
           sb.from("licenses").select("*").eq("board_id", b),
           sb.from("events").select("*").eq("board_id", b),
-          sb.rpc("va_balance", { p_owner: BV.user.id })
+          sb.rpc("va_balance", { p_owner: BV.bookOwnerId })
         ]);
       })
       .then(function (rs) {
         rs.forEach(function (r) { if (r.error) throw r.error; });
         var bal = rs[5].data || {};
         S = rowsToState(BV.boardId, rs[0].data, rs[1].data, rs[2].data, rs[3].data, rs[4].data, bal.tasks_left);
+        buildBase(rs[0].data, rs[1].data, rs[2].data, rs[3].data, rs[4].data);
         var fr = document.getElementById("firstrunBack");
         if (fr) fr.classList.remove("open");
         renderAll();
         setPill("Cloud board loaded ✓", false);
+        // The member list feeds the book bar only — fire and
+        // forget, so first-run/sample timing never waits on it.
+        bvLoadMembers().then(function () {
+          bvBookBarRender();
+          bvInstallViewerGuards();
+        });
       });
   }
 
   // ------------------------------------------------------------ syncing
-  // Phase 1 sync strategy: full-board write-through on every save(),
-  // debounced. Board sizes are small (hundreds of cases); a diff-based
-  // sync is a Phase 2 optimization, noted in BUILD-STATUS.md.
-  function syncNow() {
-    if (!BV.boardId || !BV.user) return Promise.resolve();
-    setPill("Syncing…", false);
-    var owner = BV.user.id, board = BV.boardId, today = todayMidnight();
+  // SYNC HARDENING (Dec 5, 2026; migration 0008; design in
+  // SYNC-BUILD.md). Phase 1 sync was whole-board write-through:
+  // every save rewrote every row, last-writer-wins — under sharing
+  // (0007) two editors could silently clobber each other (the
+  // clobber map in SHARING-BUILD.md). This engine replaces it:
+  //
+  //   * THE CASE IS THE UNIT. A sync writes only the cases whose
+  //     payload differs from the base snapshot (what this session
+  //     last agreed with the server), and only the task rows that
+  //     differ within them. Untouched cases are never written, so
+  //     a stale editor's save can no longer snap a teammate's fresh
+  //     fields back or rewrite their task stacks.
+  //   * GUARDED WRITES. Every update of an existing row is
+  //     conditional on the row's updated_at still equalling the
+  //     base value (optimistic concurrency). A guard miss means a
+  //     teammate changed that row first: the case is re-read and
+  //     the LOCAL edit wins — last-writer-wins PER CASE, never
+  //     silently: the conflict lands in BV.lastSyncNotes, on the
+  //     pill, and in case_history (the trigger logs both writes
+  //     with their actors, so the overwritten change stays
+  //     auditable and can be re-applied from the trail).
+  //   * DELETES LEAVE TOMBSTONES. Deleting a case also inserts a
+  //     case_tombstones row (0008). Every sync starts with a
+  //     reconcile pull (rows + tombstones newer than the cursor):
+  //     a tombstoned case is dropped locally even if this session
+  //     had a pending edit to it — delete wins over edit, the edit
+  //     is dropped WITH a sync note, and the case can never be
+  //     resurrected by a stale upsert, because the stale session
+  //     removes it before its write phase runs.
+  //   * RENEWALS / LICENSES / EVENTS sync per row the same way
+  //     (0008 gave them updated_at). Task stacks refresh from the
+  //     server during reconcile for cases this session has not
+  //     touched; the small sets refresh on board reload — their
+  //     WRITES are fully guarded regardless.
+  //   * SOLO = ZERO CHANGE. One editor, no remote rows, no
+  //     tombstones: reconcile is a no-op and the diff writes
+  //     exactly the rows that changed — the same end state the
+  //     write-through produced, with fewer writes.
+  //   * DEPLOY-ORDER SAFETY. Against a pre-0008 backend the
+  //     tombstone/updated_at queries fail; reconcile then skips
+  //     (per-case diffing still applies) and a guarded write that
+  //     errors falls back to an unguarded one — the app keeps
+  //     working, exactly like resolveBook's pre-0007 fallback.
+  //   * OFFLINE-FIRST IS UNCHANGED: save() still writes the local
+  //     cache first; this engine only decides what reaches the
+  //     server, and a failed sync keeps the pill's retry promise.
+  //
+  // Known residue (documented, accepted): updated_at equality is
+  // the guard, so two writes inside the same server timestamp tick
+  // can slip past it (the history trail still records both); and
+  // app_date is derived from the case's age in days, so a case left
+  // open across midnight re-syncs once with the same app_date —
+  // the history trigger ignores app_date, so it stays invisible.
 
-    var caseRows = S.cases.map(function (c) {
-      if (!c._uuid) c._uuid = crypto.randomUUID();
-      var app = new Date(today); app.setDate(app.getDate() - (c.age || 0));
-      return {
-        id: c._uuid,
-        board_id: board,
-        owner_id: owner,
-        client_ref: String(c.id),
-        label: c.who,
-        label_number: labelNumberOf(c.who),
-        type: c.type || "",
-        company: c.company || "",
-        product: c.product || "",
-        status: c.status || "Pending",
-        detail: c.detail || "",
-        app_date: isoOf(app),
-        fyc: c.fyc || 0,
-        carrier_credits: c.credits || 0,
-        case_size: c.size || 0,
-        my_share: c.share == null ? 1 : c.share,
-        splits: c.splits || [],
-        exam_date: c.exam || null,
-        docs_in_cloud: !!c.docs,
-        post_delivery_docs: !!c.postDocs,
-        funding_source: c.funding || "",
-        waiting_on: c.waitingOn || "",
-        recurring: !!c.recurring,
-        stuck: !!c.stuck
-      };
+  function bumpCursor(ts) {
+    if (ts && (!BV.base.cursor || ts > BV.base.cursor)) BV.base.cursor = ts;
+  }
+
+  // -- payload builders: local state object -> server row shape.
+  //    The same builders produce the base snapshot's payloads (from
+  //    server rows, via the row->state converters), so a diff is
+  //    always apples-to-apples.
+  function casePayload(c, board, owner, today) {
+    var app = new Date(today); app.setDate(app.getDate() - (c.age || 0));
+    return {
+      id: c._uuid,
+      board_id: board,
+      owner_id: owner,
+      client_ref: String(c.id),
+      label: c.who,
+      label_number: labelNumberOf(c.who),
+      type: c.type || "",
+      company: c.company || "",
+      product: c.product || "",
+      status: c.status || "Pending",
+      detail: c.detail || "",
+      app_date: isoOf(app),
+      fyc: c.fyc || 0,
+      carrier_credits: c.credits || 0,
+      case_size: c.size || 0,
+      my_share: c.share == null ? 1 : c.share,
+      splits: c.splits || [],
+      exam_date: c.exam || null,
+      docs_in_cloud: !!c.docs,
+      post_delivery_docs: !!c.postDocs,
+      funding_source: c.funding || "",
+      waiting_on: c.waitingOn || "",
+      recurring: !!c.recurring,
+      stuck: !!c.stuck
+    };
+  }
+  function taskPayload(t, caseUuid, owner, pos) {
+    return { case_id: caseUuid, owner_id: owner, title: t.t, done: !!t.done, due_date: t.due || null, position: pos };
+  }
+  function taskBaseOf(row) {
+    return { id: row.id, ua: row.updated_at || null, title: row.title, done: !!row.done, due: row.due_date || null, pos: row.position || 0 };
+  }
+  // Base form of a whole task stack. pos is the row's index in the
+  // DISPLAYED stack (the position-sorted order rowsToState shows),
+  // not the raw server position: two editors inserting at the same
+  // index can leave duplicate server positions, and the base must
+  // describe "what the server holds for the display to be
+  // unchanged" — otherwise the next save would fire phantom
+  // position-fix writes for a stack nobody touched. A real reorder
+  // changes the indexes and normalizes the server positions then.
+  function stackBase(rows) {
+    return (rows || []).slice()
+      .sort(function (a, b) { return (a.position || 0) - (b.position || 0); })
+      .map(function (r, i) { var b = taskBaseOf(r); b.pos = i; return b; });
+  }
+  function renewalPayload(r, board, owner) {
+    return { board_id: board, owner_id: owner, label: r.who, line: r.line || "", carrier: r.carrier || "", renewal_date: r.date, premium: r.premium || 0 };
+  }
+  function licensePayload(r, board, owner) {
+    var appts = {};
+    Object.keys(r.appts || {}).forEach(function (k) { appts[k] = !!r.appts[k]; });
+    return { board_id: board, owner_id: owner, state: r.state, expires_on: r.expires, ce_status: r.ce || "", appointments: appts };
+  }
+  function eventPayload(e, board, owner, today) {
+    var d = new Date(today); d.setDate(d.getDate() + (e.off || 0));
+    return { board_id: board, owner_id: owner, event_date: isoOf(d), time_text: e.time || "", kind: e.kind || "", title: e.title };
+  }
+  function payloadEq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  // Build the base snapshot from the rows loadBoard just fetched.
+  function buildBase(caseRows, taskRows, renewalRows, licenseRows, eventRows) {
+    var today = todayMidnight();
+    var tasksByCase = {};
+    (taskRows || []).forEach(function (t) {
+      (tasksByCase[t.case_id] = tasksByCase[t.case_id] || []).push(t);
     });
-    var keepIds = caseRows.map(function (r) { return r.id; });
-    var maxLabel = caseRows.reduce(function (m, r) {
-      return r.label_number != null ? Math.max(m, r.label_number) : m;
-    }, 0);
-
-    var chain = Promise.resolve();
-    if (caseRows.length) {
-      chain = chain.then(function () {
-        return sb.from("cases").upsert(caseRows, { onConflict: "id" })
-          .then(function (r) { if (r.error) throw r.error; });
+    var localCases = {};
+    (S.cases || []).forEach(function (c) { if (c._uuid) localCases[c._uuid] = c; });
+    var base = { cursor: null, cases: {}, renewals: {}, licenses: {}, events: {} };
+    (caseRows || []).forEach(function (r) {
+      var lc = localCases[r.id];
+      var stack = stackBase(tasksByCase[r.id] || []);
+      base.cases[r.id] = {
+        ua: r.updated_at || null,
+        payload: lc ? casePayload(lc, r.board_id, r.owner_id, today) : null,
+        tasks: stack
+      };
+      if (r.updated_at) base.cursor = !base.cursor || r.updated_at > base.cursor ? r.updated_at : base.cursor;
+      stack.forEach(function (t) { if (t.ua) base.cursor = !base.cursor || t.ua > base.cursor ? t.ua : base.cursor; });
+    });
+    function fill(rows, stateList, keyOf, payloadOf) {
+      var byId = {};
+      (stateList || []).forEach(function (s) { if (s._id) byId[s._id] = s; });
+      (rows || []).forEach(function (r) {
+        var ls = byId[r.id];
+        base[keyOf][r.id] = { ua: r.updated_at || null, payload: ls ? payloadOf(ls) : null };
+        if (r.updated_at) base.cursor = !base.cursor || r.updated_at > base.cursor ? r.updated_at : base.cursor;
       });
     }
-    // Remove cases deleted on the board (their tasks cascade).
-    chain = chain.then(function () {
-      var q = sb.from("cases").delete().eq("board_id", board);
-      if (keepIds.length) q = q.not("id", "in", "(" + keepIds.join(",") + ")");
-      return q.then(function (r) { if (r.error) throw r.error; });
+    fill(renewalRows, S.renewals, "renewals", function (s) { return renewalPayload(s, BV.boardId, BV.bookOwnerId); });
+    fill(licenseRows, S.licenses, "licenses", function (s) { return licensePayload(s, BV.boardId, BV.bookOwnerId); });
+    fill(eventRows, S.events, "events", function (s) { return eventPayload(s, BV.boardId, BV.bookOwnerId, today); });
+    BV.base = base;
+  }
+
+  function localCase(uuid) {
+    return (S.cases || []).find(function (c) { return c._uuid === uuid; }) || null;
+  }
+  // Match local tasks to base tasks: by server id when the state
+  // object kept it, else by (title, position) among the unmatched —
+  // the prototype rebuilds task objects in a few flows, and losing
+  // the id must degrade to a re-match, never to a duplicate.
+  function matchTasks(c, baseTasks) {
+    var used = {}, pairs = [], fresh = [];
+    var baseById = {};
+    (baseTasks || []).forEach(function (bt) { baseById[bt.id] = bt; });
+    (c.tasks || []).forEach(function (t, i) {
+      var bt = (t._id && baseById[t._id] && !used[t._id]) ? baseById[t._id] : null;
+      if (!bt) {
+        bt = (baseTasks || []).find(function (x) {
+          return !used[x.id] && x.title === t.t && x.pos === i;
+        }) || null;
+      }
+      if (bt) { used[bt.id] = true; pairs.push({ local: t, base: bt, pos: i }); }
+      else fresh.push({ local: t, pos: i });
     });
-    // Tasks: rewrite the owner's stacks from state.
-    chain = chain.then(function () {
-      return sb.from("case_tasks").delete().eq("owner_id", owner)
-        .then(function (r) { if (r.error) throw r.error; });
-    }).then(function () {
-      var rows = [];
-      S.cases.forEach(function (c) {
-        (c.tasks || []).forEach(function (t, i) {
-          rows.push({
-            case_id: c._uuid, owner_id: owner, title: t.t,
-            done: !!t.done, due_date: t.due || null, position: i
-          });
+    var gone = (baseTasks || []).filter(function (bt) { return !used[bt.id]; });
+    return { pairs: pairs, fresh: fresh, gone: gone };
+  }
+  function caseFieldsDirty(c) {
+    var b = BV.base && BV.base.cases[c._uuid];
+    if (!b) return true;
+    return !payloadEq(casePayload(c, BV.boardId, BV.bookOwnerId, todayMidnight()), b.payload);
+  }
+  function caseTasksDirty(c) {
+    var b = BV.base && BV.base.cases[c._uuid];
+    if (!b) return true;
+    var m = matchTasks(c, b.tasks);
+    if (m.fresh.length || m.gone.length) return true;
+    return m.pairs.some(function (p) {
+      var want = taskPayload(p.local, c._uuid, BV.bookOwnerId, p.pos);
+      return want.title !== p.base.title || want.done !== p.base.done ||
+             want.due_date !== p.base.due || want.position !== p.base.pos;
+    });
+  }
+  function caseDirty(c) { return caseFieldsDirty(c) || caseTasksDirty(c); }
+
+  // Adopt a server case row into local state (reconcile): replace
+  // the local copy wholesale and re-base it. The caller guarantees
+  // the case is not locally dirty.
+  function adoptRemoteCase(row, taskRows) {
+    var today = todayMidnight();
+    var st = caseRowToState(row, taskRows || [], today);
+    var existing = localCase(row.id);
+    if (existing) {
+      st.id = existing.id;
+      S.cases[S.cases.indexOf(existing)] = st;
+    } else {
+      var maxId = (S.cases || []).reduce(function (m, c) { return Math.max(m, c.id || 0); }, 0);
+      st.id = maxId + 1;
+      S.cases.push(st);
+      BV.caseUuid = BV.caseUuid || {};
+      BV.caseUuid[st.id] = row.id;
+    }
+    var stack = stackBase(taskRows || []);
+    BV.base.cases[row.id] = {
+      ua: row.updated_at || null,
+      payload: casePayload(st, BV.boardId, BV.bookOwnerId, today),
+      tasks: stack
+    };
+  }
+  function removeLocalCase(uuid) {
+    var i = (S.cases || []).findIndex(function (c) { return c._uuid === uuid; });
+    if (i >= 0) S.cases.splice(i, 1);
+  }
+
+  // Reconcile pull: everything the server has that this session has
+  // not seen (rows + tombstones newer than the cursor). Returns
+  // {changed, notes} — changed=true means local state moved and the
+  // caller should persist + re-render. Any query error (pre-0008
+  // backend) skips reconcile for this cycle: the guarded write
+  // phase below still protects what it can.
+  function reconcile(owner, board) {
+    var notes = [];
+    var changed = false;
+    var cursor = BV.base.cursor || "1970-01-01T00:00:00Z";
+    return Promise.all([
+      sb.from("cases").select("*").eq("board_id", board).gt("updated_at", cursor),
+      sb.from("case_tasks").select("*").eq("owner_id", owner).gt("updated_at", cursor),
+      sb.from("case_tombstones").select("*").eq("board_id", board).gt("deleted_at", cursor)
+    ]).then(function (rs) {
+      if (rs[0].error || rs[1].error || rs[2].error) throw new Error("reconcile_unavailable");
+      var tombs = rs[2].data || [];
+      var remoteCases = rs[0].data || [];
+      var remoteTasks = rs[1].data || [];
+
+      // 1) Tombstones first: a delete beats any local state.
+      tombs.forEach(function (tb) {
+        bumpCursor(tb.deleted_at);
+        if (!BV.base.cases[tb.case_id]) return;
+        var lc = localCase(tb.case_id);
+        if (lc && caseDirty(lc)) {
+          notes.push((tb.case_label || "A case") + " was deleted by " +
+            (tb.deleted_by_label || "a teammate") +
+            " — your pending edit to it was dropped (deletes win; the deletion is in History).");
+        }
+        if (lc) { removeLocalCase(tb.case_id); changed = true; }
+        delete BV.base.cases[tb.case_id];
+      });
+
+      // 2) Remote case rows.
+      var adopt = [];
+      remoteCases.forEach(function (r) {
+        bumpCursor(r.updated_at);
+        var b = BV.base.cases[r.id];
+        if (b && r.updated_at === b.ua) return;      // my own echo
+        var lc = localCase(r.id);
+        if (b && !lc) return;                        // my pending delete wins (write phase)
+        if (lc && caseDirty(lc)) return;             // conflict: write phase resolves (LWW + note)
+        adopt.push(r);
+      });
+
+      // 3) Task stacks that moved under cases I have not touched.
+      //    Cases I HAVE touched keep their pending diff (it protects
+      //    the teammate's rows); their stacks are refreshed AFTER
+      //    my writes land (stackRefresh, applied by syncNow).
+      var taskCaseIds = {};
+      remoteTasks.forEach(function (t) { bumpCursor(t.updated_at); taskCaseIds[t.case_id] = true; });
+      var stackRefresh = Object.keys(taskCaseIds).filter(function (cid) {
+        if (!BV.base.cases[cid]) return false;
+        if (adopt.some(function (r) { return r.id === cid; })) return false;
+        var lc = localCase(cid);
+        return lc && caseDirty(lc);
+      });
+      var stackFetches = Object.keys(taskCaseIds).filter(function (cid) {
+        if (!BV.base.cases[cid]) return false;
+        if (adopt.some(function (r) { return r.id === cid; })) return false; // adopted wholesale below
+        var lc = localCase(cid);
+        return lc && !caseDirty(lc);
+      }).map(function (cid) {
+        return sb.from("case_tasks").select("*").eq("case_id", cid)
+          .then(function (res) { return { cid: cid, rows: res.data || [] }; });
+      });
+
+      var adoptFetches = adopt.map(function (r) {
+        return sb.from("case_tasks").select("*").eq("case_id", r.id)
+          .then(function (res) { return { row: r, rows: res.data || [] }; });
+      });
+
+      return Promise.all(adoptFetches.concat(stackFetches)).then(function (got) {
+        got.forEach(function (g) {
+          if (g.row) { adoptRemoteCase(g.row, g.rows); changed = true; return; }
+          var fresh = stackBase(g.rows);
+          var lc = localCase(g.cid);
+          if (lc && !payloadEq(fresh, BV.base.cases[g.cid].tasks)) {
+            lc.tasks = g.rows.slice()
+              .sort(function (a, b) { return a.position - b.position; }).map(taskRowToState);
+            BV.base.cases[g.cid].tasks = fresh;
+            changed = true;
+          }
+        });
+        return { changed: changed, notes: notes, stackRefresh: stackRefresh };
+      });
+    }).catch(function () {
+      return { changed: false, notes: [], stackRefresh: [] };
+    });
+  }
+
+  // Post-write stack refresh for cases that were dirty during
+  // reconcile: adopt ONLY the server task rows this session has
+  // never seen (a teammate's additions). Existing rows are left
+  // exactly as the write phase left them — content refresh for
+  // those waits for a board reload, and their guards stay honest.
+  function refreshStacks(caseIds) {
+    return Promise.all((caseIds || []).map(function (cid) {
+      return sb.from("case_tasks").select("*").eq("case_id", cid).then(function (res) {
+        if (res.error || !res.data) return;
+        var lc = localCase(cid);
+        var b = BV.base.cases[cid];
+        if (!lc || !b) return;
+        var known = {};
+        b.tasks.forEach(function (bt) { known[bt.id] = true; });
+        var fresh = stackBase(res.data);
+        fresh.forEach(function (fb) {
+          if (known[fb.id]) return;
+          var row = res.data.find(function (r) { return r.id === fb.id; });
+          lc.tasks.push(taskRowToState(row));
+          fb.pos = lc.tasks.length - 1; // base pos = display index (stackBase doctrine)
+          b.tasks.push(fb);
+          bumpCursor(fb.ua);
         });
       });
-      if (!rows.length) return null;
-      return sb.from("case_tasks").insert(rows)
-        .then(function (r) { if (r.error) throw r.error; });
+    })).then(function () { return null; });
+  }
+
+  // Guarded update of one existing row. Resolves 'ok' (with the new
+  // updated_at), 'conflict' (guard missed — someone wrote first),
+  // or 'error' (the guard itself failed, e.g. pre-0008 backend).
+  function guardedUpdate(table, id, ua, payload) {
+    var q = sb.from(table).update(payload).eq("id", id);
+    if (ua) q = q.eq("updated_at", ua);
+    return q.select("id, updated_at").then(function (r) {
+      if (r.error) return { status: "error", error: r.error };
+      if (r.data && r.data.length === 1) return { status: "ok", ua: r.data[0].updated_at || null };
+      return { status: "conflict" };
     });
-    // Renewals / licenses / events: same rewrite pattern (small sets).
-    chain = chain.then(function () {
-      return sb.from("renewals").delete().eq("board_id", board)
-        .then(function (r) { if (r.error) throw r.error; });
-    }).then(function () {
-      if (!S.renewals.length) return null;
-      return sb.from("renewals").insert(S.renewals.map(function (r) {
-        return { board_id: board, owner_id: owner, label: r.who, line: r.line || "", carrier: r.carrier || "", renewal_date: r.date, premium: r.premium || 0 };
-      })).then(function (r) { if (r.error) throw r.error; });
-    }).then(function () {
-      return sb.from("licenses").delete().eq("board_id", board)
-        .then(function (r) { if (r.error) throw r.error; });
-    }).then(function () {
-      if (!S.licenses.length) return null;
-      return sb.from("licenses").insert(S.licenses.map(function (r) {
-        var appts = {};
-        Object.keys(r.appts || {}).forEach(function (k) { appts[k] = !!r.appts[k]; });
-        return { board_id: board, owner_id: owner, state: r.state, expires_on: r.expires, ce_status: r.ce || "", appointments: appts };
-      })).then(function (r) { if (r.error) throw r.error; });
-    }).then(function () {
-      return sb.from("events").delete().eq("board_id", board)
-        .then(function (r) { if (r.error) throw r.error; });
-    }).then(function () {
-      if (!S.events.length) return null;
-      return sb.from("events").insert(S.events.map(function (e) {
-        var d = new Date(today); d.setDate(d.getDate() + (e.off || 0));
-        return { board_id: board, owner_id: owner, event_date: isoOf(d), time_text: e.time || "", kind: e.kind || "", title: e.title };
-      })).then(function (r) { if (r.error) throw r.error; });
-    });
-    // Keep the server-side label counter ahead of anything created here,
-    // so VA-created cases never collide on numbers.
-    if (maxLabel > 0) {
+  }
+  function unguardedUpdate(table, id, payload) {
+    return sb.from(table).update(payload).eq("id", id).select("id, updated_at")
+      .then(function (r) {
+        if (r.error) throw r.error;
+        return (r.data && r.data[0] && r.data[0].updated_at) || null;
+      });
+  }
+
+  // Per-case task sync: only this case's differing task rows are
+  // written — inserts for new tasks, guarded updates for changed
+  // ones, deletes for removed ones. A teammate's tasks on OTHER
+  // cases (or other rows of this one) are never touched.
+  function syncCaseTasks(c, owner, notes) {
+    var b = BV.base.cases[c._uuid];
+    if (!b) return Promise.resolve();
+    if (!caseTasksDirty(c)) return Promise.resolve();
+    var m = matchTasks(c, b.tasks);
+    var chain = Promise.resolve();
+    m.gone.forEach(function (bt) {
       chain = chain.then(function () {
-        return sb.from("boards")
-          .update({ label_counter: maxLabel })
-          .eq("id", board).lt("label_counter", maxLabel)
-          .then(function () { /* best effort */ });
+        return sb.from("case_tasks").delete().eq("id", bt.id)
+          .then(function (r) { if (r.error) throw r.error; });
+      });
+    });
+    m.pairs.forEach(function (p) {
+      var want = taskPayload(p.local, c._uuid, owner, p.pos);
+      if (want.title === p.base.title && want.done === p.base.done &&
+          want.due_date === p.base.due && want.position === p.base.pos) return;
+      chain = chain.then(function () {
+        return guardedUpdate("case_tasks", p.base.id, p.base.ua, want).then(function (g) {
+          if (g.status === "conflict") {
+            return unguardedUpdate("case_tasks", p.base.id, want).then(function (ua) {
+              p.base.ua = ua;
+              notes.push("A task on " + (c.who || "a case") + " had a newer change from a teammate — your edit was kept on top.");
+            });
+          }
+          if (g.status === "error") {
+            return unguardedUpdate("case_tasks", p.base.id, want)
+              .then(function (ua) { p.base.ua = ua; });
+          }
+          p.base.ua = g.ua; bumpCursor(g.ua);
+        }).then(function () {
+          p.base.title = want.title; p.base.done = want.done;
+          p.base.due = want.due_date; p.base.pos = want.position;
+        });
+      });
+    });
+    if (m.fresh.length) {
+      chain = chain.then(function () {
+        var rows = m.fresh.map(function (f) { return taskPayload(f.local, c._uuid, owner, f.pos); });
+        return sb.from("case_tasks").insert(rows).select("*")
+          .then(function (r) {
+            if (r.error) throw r.error;
+            (r.data || []).forEach(function (row) {
+              b.tasks.push(taskBaseOf(row));
+              var lc = (c.tasks || []).find(function (t) { return !t._id && t.t === row.title; });
+              if (lc) { lc._id = row.id; lc._ua = row.updated_at || null; }
+              bumpCursor(row.updated_at);
+            });
+          });
       });
     }
     return chain.then(function () {
+      if (m.gone.length) {
+        var goneIds = {};
+        m.gone.forEach(function (bt) { goneIds[bt.id] = true; });
+        b.tasks = b.tasks.filter(function (bt) { return !goneIds[bt.id]; });
+      }
+    });
+  }
+
+  function syncNow() {
+    if (!BV.boardId || !BV.user) return Promise.resolve();
+    if (BV.role === "viewer") return Promise.resolve(); // read-only; RLS refuses too
+    if (!BV.base) return Promise.resolve();              // no load yet — nothing to diff against
+    setPill("Syncing…", false);
+    // Rows are written under the BOOK OWNER's id (sharing, 0007):
+    // an editor's saves land in the owner's book, and the RLS
+    // WITH CHECK (book_role(owner_id) in owner/editor) validates
+    // exactly that.
+    var owner = BV.bookOwnerId, board = BV.boardId, today = todayMidnight();
+    var notes = [];
+    var pendingRefresh = [];
+
+    return reconcile(owner, board).then(function (rec) {
+      notes = notes.concat(rec.notes);
+      pendingRefresh = rec.stackRefresh || [];
+      if (rec.changed) {
+        try { localSave(); } catch (e) { /* cache is best-effort */ }
+        renderAll();
+      }
+      var chain = Promise.resolve();
+
+      // ------------------------------------------ case field writes
+      var labelNums = [];
+      (S.cases || []).forEach(function (c) {
+        if (!c._uuid) c._uuid = crypto.randomUUID();
+        var payload = casePayload(c, board, owner, today);
+        if (payload.label_number != null) labelNums.push(payload.label_number);
+        var b = BV.base.cases[c._uuid];
+        if (b && payloadEq(payload, b.payload)) return;   // untouched — never written
+        if (!b) {
+          // New case: insert (uuid is client-generated). Fall back
+          // to an upsert if the id somehow already exists.
+          chain = chain.then(function () {
+            return sb.from("cases").insert(payload).select("id, updated_at")
+              .then(function (r) {
+                if (r.error) {
+                  return sb.from("cases").upsert(payload, { onConflict: "id" }).select("id, updated_at")
+                    .then(function (r2) { if (r2.error) throw r2.error; return r2; });
+                }
+                return r;
+              })
+              .then(function (r) {
+                var ua = (r.data && r.data[0] && r.data[0].updated_at) || null;
+                BV.base.cases[c._uuid] = BV.base.cases[c._uuid] || { ua: null, payload: null, tasks: [] };
+                BV.base.cases[c._uuid].ua = ua;
+                BV.base.cases[c._uuid].payload = payload;
+                bumpCursor(ua);
+              });
+          });
+          return;
+        }
+        chain = chain.then(function () {
+          return guardedUpdate("cases", c._uuid, b.ua, payload).then(function (g) {
+            if (g.status === "ok") {
+              b.ua = g.ua; b.payload = payload; bumpCursor(g.ua);
+              return;
+            }
+            if (g.status === "error") {
+              // Guard unusable (pre-0008 backend): write plainly.
+              return unguardedUpdate("cases", c._uuid, payload).then(function (ua) {
+                b.ua = ua; b.payload = payload; bumpCursor(ua);
+              });
+            }
+            // Conflict: a teammate's write landed first. Per-case
+            // LWW — this edit wins, but never silently.
+            return sb.from("cases").select("id").eq("id", c._uuid).then(function (chk) {
+              if (chk.data && chk.data.length === 0) {
+                // Deleted remotely without a tombstone we saw
+                // (pre-0008 delete): drop the local copy.
+                removeLocalCase(c._uuid);
+                delete BV.base.cases[c._uuid];
+                notes.push((c.who || "A case") + " was deleted by a teammate — your pending edit to it was dropped.");
+                renderAll();
+                return;
+              }
+              return unguardedUpdate("cases", c._uuid, payload).then(function (ua) {
+                b.ua = ua; b.payload = payload; bumpCursor(ua);
+                notes.push((c.who || "A case") + " had a newer change from a teammate — your edit was kept on top (both are in History).");
+              });
+            });
+          });
+        });
+      });
+
+      // ------------------------------------------ case deletions
+      var localIds = {};
+      (S.cases || []).forEach(function (c) { localIds[c._uuid] = true; });
+      Object.keys(BV.base.cases).forEach(function (uuid) {
+        if (localIds[uuid]) return;
+        var gone = BV.base.cases[uuid];
+        chain = chain.then(function () {
+          // Tombstone first, so a co-editor's in-flight sync sees
+          // the delete before it can write the case back. Insert
+          // errors are ignored on purpose (pre-0008 backend, or a
+          // teammate deleted it first — same end state).
+          return sb.from("case_tombstones").insert({
+            board_id: board, owner_id: owner, case_id: uuid,
+            client_ref: gone.payload ? gone.payload.client_ref : null,
+            case_label: gone.payload ? gone.payload.label : "",
+            deleted_by: BV.user.id, deleted_by_label: BV.user.email || ""
+          }).then(function () { /* see above */ }, function () { /* see above */ })
+          .then(function () {
+            return sb.from("cases").delete().eq("id", uuid)
+              .then(function (r) { if (r.error) throw r.error; });
+          })
+          .then(function () { delete BV.base.cases[uuid]; });
+        });
+      });
+
+      // ------------------------------------------ task row writes
+      // One chain step per case, and the step reads the base at
+      // EXECUTION time — a brand-new case's base entry is seeded by
+      // its insert step earlier in this same chain.
+      (S.cases || []).forEach(function (c) {
+        chain = chain.then(function () { return syncCaseTasks(c, owner, notes); });
+      });
+
+      // --------------------------- renewals / licenses / events
+      function syncSet(stateList, baseMap, table, payloadOf) {
+        (stateList || []).forEach(function (s) {
+          var payload = payloadOf(s);
+          var b = s._id ? baseMap[s._id] : null;
+          if (b && payloadEq(payload, b.payload)) return;
+          if (!b) {
+            chain = chain.then(function () {
+              return sb.from(table).insert(payload).select("id, updated_at")
+                .then(function (r) {
+                  if (r.error) throw r.error;
+                  var row = r.data && r.data[0];
+                  if (row) {
+                    s._id = row.id;
+                    baseMap[row.id] = { ua: row.updated_at || null, payload: payload };
+                    bumpCursor(row.updated_at);
+                  }
+                });
+            });
+            return;
+          }
+          chain = chain.then(function () {
+            return guardedUpdate(table, s._id, b.ua, payload).then(function (g) {
+              if (g.status === "ok") { b.ua = g.ua; b.payload = payload; bumpCursor(g.ua); return; }
+              return unguardedUpdate(table, s._id, payload).then(function (ua) {
+                b.ua = ua; b.payload = payload; bumpCursor(ua);
+                if (g.status === "conflict") {
+                  notes.push("A " + table.slice(0, -1) + " entry had a newer change from a teammate — your edit was kept on top.");
+                }
+              });
+            });
+          });
+        });
+        var keep = {};
+        (stateList || []).forEach(function (s) { if (s._id) keep[s._id] = true; });
+        Object.keys(baseMap).forEach(function (id) {
+          if (keep[id]) return;
+          chain = chain.then(function () {
+            return sb.from(table).delete().eq("id", id)
+              .then(function (r) { if (r.error) throw r.error; })
+              .then(function () { delete baseMap[id]; });
+          });
+        });
+      }
+      syncSet(S.renewals, BV.base.renewals, "renewals", function (s) { return renewalPayload(s, board, owner); });
+      syncSet(S.licenses, BV.base.licenses, "licenses", function (s) { return licensePayload(s, board, owner); });
+      syncSet(S.events, BV.base.events, "events", function (s) { return eventPayload(s, board, owner, today); });
+
+      // Keep the server-side label counter ahead of anything
+      // created here, so VA-created cases never collide on numbers
+      // (forward-only — the one guarded spot Phase 1 already had).
+      var maxLabel = labelNums.reduce(function (m, n) { return Math.max(m, n); }, 0);
+      if (maxLabel > 0) {
+        chain = chain.then(function () {
+          return sb.from("boards")
+            .update({ label_counter: maxLabel })
+            .eq("id", board).lt("label_counter", maxLabel)
+            .then(function () { /* best effort */ });
+        });
+      }
+      return chain;
+    }).then(function () {
+      // Stacks that were dirty during reconcile get their
+      // post-write refresh (teammates' added tasks appear now).
+      if (pendingRefresh.length) {
+        return refreshStacks(pendingRefresh).then(function () {
+          try { localSave(); } catch (e) { /* best-effort */ }
+          renderAll();
+        });
+      }
+    }).then(function () {
       BV.syncError = false;
-      setPill("Saved to cloud ✓", false);
+      BV.lastSyncNotes = notes;
+      notes.forEach(function (n) { console.warn("[BookView] sync note:", n); });
+      setPill(notes.length ? ("Saved to cloud ✓ — " + notes.length + " sync note" + (notes.length > 1 ? "s" : "") + " (see History)") : "Saved to cloud ✓", false);
     }).catch(function (e) {
       BV.syncError = true;
+      BV.lastSyncNotes = notes;
       setPill("Sync error — working locally, will retry", true);
       console.error("[BookView] sync failed", e);
     });
@@ -389,6 +978,7 @@
     try { localSave(); } catch (e) { /* local cache is best-effort */ }
     bvSampleRefresh(); // keep the sample-book bar honest as cases change
     if (!BV.boardId) return;
+    if (BV.role === "viewer") return; // viewers never write (RLS is the backstop)
     clearTimeout(BV.syncTimer);
     BV.syncTimer = setTimeout(syncNow, 900);
   };
@@ -424,6 +1014,14 @@
     if (!v) return;
     inp.value = "";
     userMsg(v);
+
+    // Sharing: a viewer is read-only — Vera makes no changes and
+    // spends no tasks for them (the va function refuses server-side
+    // too; this is the friendly front door of the same rule).
+    if (BV.role === "viewer") {
+      botMsg("You have view-only access to this book, so I can't change it for you. If you need to make changes, ask the book's owner for editor access.");
+      return;
+    }
 
     // Same hard guardrail as the demo assistant (server re-checks too).
     if (/\d{3}-\d{2}-\d{4}/.test(v) || /\b(ssn|social security|date of birth|policy number|account number)\b/i.test(v)) {
@@ -478,8 +1076,13 @@
   // reach a human from inside the app. One thread per user
   // (support_threads), messages in support_messages; RLS does the
   // guarding — this layer only renders what the database allows.
-  // Vera's seat exists in the schema (sender 'vera', ai_enabled flag)
-  // but NOTHING here posts as Vera in v1: no auto-replies, no fake AI.
+  // Vera's seat exists in the schema (sender 'vera', ai_enabled flag).
+  // The support-ai wiring (AJ approved Dec 5 2026, built not
+  // deployed) only ASKS the support-ai function to consider a reply
+  // when this thread's ai_enabled is true; the function re-checks
+  // everything server-side and stays silent unless a model provider
+  // is live. With ai_enabled false (the default) nothing here changes
+  // and Vera never posts — no fake AI, ever.
   // Refresh is polling — the app has no realtime channel anywhere
   // (board sync is debounced write-through), so the chat polls its
   // thread every 15s (messages when open, badge state when closed).
@@ -585,6 +1188,21 @@
     } catch (e) { /* ignore */ }
   }
 
+  function supSupportAi(threadId, messageId) {
+    // Fire-and-forget, same slot as supNotify: ask Vera (support-ai)
+    // to front this thread. Called ONLY when the loaded thread row
+    // says ai_enabled — and that client check is a courtesy, not the
+    // gate: the function re-verifies the flag, the kill switch, and
+    // provider availability server-side, and posts nothing when any
+    // of them say no. No UI change rides on this call; her reply, if
+    // any, simply arrives in the thread on the next poll.
+    try {
+      sb.functions.invoke("support-ai", {
+        body: { thread_id: threadId, message_id: messageId }
+      }).catch(function () { /* Vera is best-effort; humans remain */ });
+    } catch (e) { /* ignore */ }
+  }
+
   window.bvSupportToggle = function () {
     var p = document.getElementById("bvSupportPanel");
     if (!p) return;
@@ -619,6 +1237,7 @@
               .then(function () { SUP.thread.status = "open"; });
           }
           supNotify(thread.id, msg.id);
+          if (thread.ai_enabled) supSupportAi(thread.id, msg.id);
           return supLoadMessages();
         });
     }).catch(function (e) {
@@ -837,6 +1456,14 @@
 
   function bvSampleRefresh() {
     if (!BV.user || typeof S === "undefined" || !S || !S.cases) return;
+    if (BV.bookOwnerId && BV.bookOwnerId !== BV.user.id) {
+      // A member on a shared book: the sample offer is the owner's
+      // first-run business, never theirs — and it must never offer
+      // to seed or strip someone else's real book.
+      var sbar0 = document.getElementById("bvSampleBar");
+      if (sbar0) sbar0.remove();
+      return;
+    }
     var dash = document.getElementById("view-dash");
     if (!dash) return;
     var bar = document.getElementById("bvSampleBar");
@@ -905,6 +1532,11 @@
   // Sample flag to any seeded cases (their uuids are the record),
   // prune uuids of cases deleted by hand, then offer/welcome.
   function bvAfterBoardLoad() {
+    if (BV.bookOwnerId && BV.bookOwnerId !== BV.user.id) {
+      // Members land on the shared book: no sample offer, no
+      // first-run welcome — both belong to an owner's own first run.
+      return;
+    }
     var stored = sampleUuids();
     if (stored.length) {
       var hit = false;
@@ -921,9 +1553,294 @@
     maybeShowWelcome();
   }
 
+  // ------------------------------------------------------------ sharing
+  // Sharing mode (migration 0007, Dec 5 2026): one book, several
+  // logins. The database model lives in the migration; this layer
+  // only renders what RLS allows and routes every write through the
+  // book owner's id (loadBoard/syncNow above). Member management
+  // goes through the book_invite / book_revoke / book_set_role RPCs
+  // — there is no client write path to book_members at all.
+  //
+  // Role gating here is CHROME, per the codebase doctrine: the
+  // viewer freeze (body.bv-ro CSS + the function guards below) and
+  // the owner-only invite controls make the UI honest, while
+  // migration 0007's RLS refuses out-of-role writes at the database
+  // even if this layer is bypassed entirely.
+  function bvLoadMembers() {
+    if (!BV.bookOwnerId) return Promise.resolve([]);
+    return sb.from("book_members").select("*")
+      .eq("book_id", BV.bookOwnerId)
+      .order("created_at", { ascending: true })
+      .then(function (res) {
+        if (res.error) { BV.members = []; return []; } // pre-0007 backend: nobody
+        var rows = res.data || [];
+        var ids = rows.map(function (r) { return r.member_user_id; })
+          .filter(function (x) { return !!x; });
+        if (BV.bookOwnerId !== BV.user.id) ids.push(BV.bookOwnerId);
+        if (!ids.length) { BV.members = rows; return rows; }
+        return sb.from("profiles").select("id, email, display_name")
+          .in("id", ids)
+          .then(function (pres) {
+            var byId = {};
+            (pres.data || []).forEach(function (p) { byId[p.id] = p; });
+            rows.forEach(function (r) {
+              r._profile = r.member_user_id ? (byId[r.member_user_id] || null) : null;
+            });
+            var op = byId[BV.bookOwnerId];
+            if (op) {
+              BV.bookOwnerLabel = (op.display_name || op.email || "The owner") + "’s book";
+            }
+            BV.members = rows;
+            return rows;
+          });
+      })
+      .catch(function () { BV.members = BV.members || []; return BV.members; });
+  }
+
+  function bvBookBarRender() {
+    var bar = document.getElementById("bvBookBar");
+    var ctx = document.getElementById("bvBookCtx");
+    if (!bar || !ctx || !BV.user) return;
+    var shared = BV.bookOwnerId && BV.bookOwnerId !== BV.user.id;
+    if (!shared) {
+      ctx.innerHTML = "<b>Your book</b>" + (BV.members.length
+        ? " · shared with " + BV.members.length + (BV.members.length === 1 ? " person" : " people")
+        : "");
+    } else {
+      ctx.innerHTML = "<b>" + supEsc(BV.bookOwnerLabel || "Shared book") + "</b>" +
+        '<span class="bv-role-badge ' + BV.role + '">' + BV.role + "</span>" +
+        (BV.role === "viewer" ? " · view-only" : "");
+    }
+    bar.style.display = "";
+    document.body.classList.toggle("bv-ro", BV.role === "viewer");
+  }
+
+  // Viewer guards: the prototype's mutating entry points are global
+  // functions (inline onclick handlers resolve them at click time),
+  // so a viewer session replaces them with a polite refusal. CSS
+  // (body.bv-ro in app.html) hides/freezes the controls themselves;
+  // this is the second layer, and RLS is the third.
+  var bvGuarded = false;
+  function bvReadOnlyNote() {
+    setPill("View-only access — you can't change this book", true);
+    clearTimeout(BV.roTimer);
+    BV.roTimer = setTimeout(function () {
+      if (!BV.syncError) setPill("Cloud board loaded ✓", false);
+    }, 2600);
+  }
+  function bvInstallViewerGuards() {
+    if (bvGuarded || BV.role !== "viewer") return;
+    bvGuarded = true;
+    ["quickAddTask", "toggleListTask", "toggleTask", "addTask",
+     "addLicenseForm", "doImport", "openImport"].forEach(function (name) {
+      if (typeof window[name] === "function") {
+        window[name] = function () { bvReadOnlyNote(); };
+      }
+    });
+  }
+
+  // ------------------------------------------------------ share panel
+  function bvMembersSig() {
+    return (BV.members || []).map(function (r) {
+      return r.invited_email + ":" + r.role + ":" + (r.member_user_id || "");
+    }).join("|");
+  }
+
+  window.bvShareOpen = function () {
+    var b = document.getElementById("bvShareBack");
+    if (b) b.classList.add("open");
+    bvShareRender();
+    var sig = bvMembersSig();
+    bvLoadMembers().then(function () {
+      // Refresh the list if it changed underneath us — but never
+      // re-render over an invite form the owner may already be
+      // typing in (a re-render rebuilds the panel's DOM).
+      if (bvMembersSig() !== sig) { bvShareRender(); bvBookBarRender(); }
+    });
+  };
+  window.bvShareClose = function () {
+    var b = document.getElementById("bvShareBack");
+    if (b) b.classList.remove("open");
+  };
+
+  function bvMemberName(r) {
+    if (r._profile) return r._profile.display_name || r._profile.email || r.invited_email;
+    return r.invited_email;
+  }
+
+  function bvShareRender() {
+    var body = document.getElementById("bvShareBody");
+    if (!body) return;
+    var isOwner = BV.role === "owner";
+    var html = "";
+    // The owner row: "You" for the owner; the owner's name for members.
+    html += '<div class="bv-member"><span class="bv-m-who">' +
+      '<span class="bv-m-name">' + (isOwner ? "You" : supEsc(BV.bookOwnerLabel.replace(/’s book$/, ""))) + "</span>" +
+      '<span class="bv-role-badge owner">Owner</span>' +
+      '<span class="bv-m-sub">' + (isOwner ? "Owns this book and pays for it" : "Owns this book") + "</span></span></div>";
+    if (!BV.members.length) {
+      html += '<p class="dim" style="padding:4px 2px 10px">Nobody else is in this book yet.</p>';
+    }
+    BV.members.forEach(function (r) {
+      var mine = r.member_user_id && BV.user && r.member_user_id === BV.user.id;
+      html += '<div class="bv-member"><span class="bv-m-who">' +
+        '<span class="bv-m-name">' + supEsc(bvMemberName(r)) + (mine ? " (you)" : "") + "</span>" +
+        '<span class="bv-role-badge ' + r.role + '">' + r.role + "</span>" +
+        '<span class="bv-m-sub">' + supEsc(r.invited_email) +
+        (r.member_user_id ? "" : " · invite pending — joins at their first sign-in") +
+        "</span></span>";
+      if (isOwner) {
+        html += '<span class="bv-m-actions">' +
+          '<select aria-label="Role for ' + supEsc(r.invited_email) + '" onchange="bvShareSetRole(\'' +
+            supEsc(r.invited_email) + '\', this.value)">' +
+            '<option value="editor"' + (r.role === "editor" ? " selected" : "") + ">Editor</option>" +
+            '<option value="viewer"' + (r.role === "viewer" ? " selected" : "") + ">Viewer</option>" +
+          "</select>" +
+          '<button class="btn plain" onclick="bvShareRevoke(\'' + supEsc(r.invited_email) + '\')">Revoke</button>' +
+          "</span>";
+      }
+      html += "</div>";
+    });
+    if (isOwner) {
+      html += '<div class="bv-invite-row">' +
+        '<input id="bvInviteEmail" type="email" placeholder="Teammate\u2019s email" autocomplete="off" aria-label="Email to invite" onkeydown="if(event.key===\'Enter\')bvShareInvite()">' +
+        '<select id="bvInviteRole" aria-label="Role for the invite">' +
+          '<option value="editor">Editor — can work the book</option>' +
+          '<option value="viewer">Viewer — read-only</option>' +
+        "</select>" +
+        '<button class="btn" onclick="bvShareInvite()">Invite</button></div>' +
+        '<p class="bv-share-note">Editors can work cases, tasks and the calendar. Viewers can look, not touch. ' +
+        'You can change a role or revoke access any time — a revoke takes effect at their next page load. ' +
+        'One Vera task pool covers the whole book, from your plan.</p>' +
+        '<p class="bv-share-note">New to BookView? An invite shares your book, but the person still needs a place on ' +
+        'BookView\u2019s invitation list before their first sign-in will open it — if they get an \u201Cinvite only\u201D ' +
+        'screen, ask BookView support to add them.</p>' +
+        '<p class="bv-share-err" id="bvShareErr" style="display:none"></p>';
+    } else {
+      html += '<p class="bv-share-note">You have <b>' + BV.role + '</b> access to this book. ' +
+        (BV.role === "viewer"
+          ? "Viewers can look at everything but change nothing."
+          : "Editors can work cases, tasks and the calendar; the owner manages members and billing.") +
+        "</p>";
+    }
+    body.innerHTML = html;
+  }
+
+  function bvShareErr(msg) {
+    var e = document.getElementById("bvShareErr");
+    if (!e) return;
+    e.textContent = msg || "";
+    e.style.display = msg ? "" : "none";
+  }
+
+  window.bvShareInvite = function () {
+    var inp = document.getElementById("bvInviteEmail");
+    var sel = document.getElementById("bvInviteRole");
+    var email = ((inp && inp.value) || "").trim();
+    var role = sel ? sel.value : "editor";
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      bvShareErr("Enter the email address to invite.");
+      return;
+    }
+    bvShareErr("");
+    sb.rpc("book_invite", { p_email: email, p_role: role })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        return bvLoadMembers();
+      })
+      .then(function () { bvShareRender(); bvBookBarRender(); })
+      .catch(function (e) {
+        console.error("[BookView] invite failed", e);
+        bvShareErr("Couldn't send that invite — " + ((e && e.message) || "please try again") + ".");
+      });
+  };
+
+  window.bvShareRevoke = function (email) {
+    bvShareErr("");
+    sb.rpc("book_revoke", { p_email: email })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        return bvLoadMembers();
+      })
+      .then(function () { bvShareRender(); bvBookBarRender(); })
+      .catch(function (e) {
+        console.error("[BookView] revoke failed", e);
+        bvShareErr("Couldn't revoke — " + ((e && e.message) || "please try again") + ".");
+      });
+  };
+
+  window.bvShareSetRole = function (email, role) {
+    bvShareErr("");
+    sb.rpc("book_set_role", { p_email: email, p_role: role })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        return bvLoadMembers();
+      })
+      .then(function () { bvShareRender(); })
+      .catch(function (e) {
+        console.error("[BookView] role change failed", e);
+        bvShareErr("Couldn't change that role — " + ((e && e.message) || "please try again") + ".");
+        bvShareRender();
+      });
+  };
+
+  // ---------------------------------------------------- history sheet
+  window.bvHistoryOpen = function () {
+    var b = document.getElementById("bvHistoryBack");
+    if (b) b.classList.add("open");
+    var body = document.getElementById("bvHistoryBody");
+    if (body) body.innerHTML = '<p class="dim">Loading&hellip;</p>';
+    sb.from("case_history").select("*")
+      .eq("board_id", BV.boardId)
+      .order("created_at", { ascending: false })
+      .limit(100)
+      .then(function (res) {
+        if (res.error) throw res.error;
+        bvHistoryRender(res.data || []);
+      })
+      .catch(function (e) {
+        console.error("[BookView] history load failed", e);
+        if (body) body.innerHTML = '<p class="dim">History isn\u2019t available yet.</p>';
+      });
+  };
+  window.bvHistoryClose = function () {
+    var b = document.getElementById("bvHistoryBack");
+    if (b) b.classList.remove("open");
+  };
+
+  function bvHistoryRender(rows) {
+    var body = document.getElementById("bvHistoryBody");
+    if (!body) return;
+    if (!rows.length) {
+      body.innerHTML = '<p class="dim">No changes recorded yet. Case changes — who made them, and what moved — will appear here.</p>';
+      return;
+    }
+    body.innerHTML = rows.map(function (r) {
+      var what;
+      if (r.action === "created") what = "created <b>" + supEsc(r.case_label) + "</b>";
+      else if (r.action === "deleted") what = "deleted <b>" + supEsc(r.case_label) + "</b>";
+      else what = "<b>" + supEsc(r.case_label) + "</b> — " + supEsc(r.detail || "updated");
+      return '<div class="bv-hist-row">' +
+        '<span class="bv-hist-actor">' + supEsc(r.actor_label || "Someone") + "</span>" +
+        '<span class="bv-hist-what">' + what + "</span>" +
+        '<span class="bv-hist-when">' + supEsc(supWhen(r.created_at)) + "</span></div>";
+    }).join("");
+  }
+
+  function shareReset() {
+    BV.bookOwnerId = null; BV.role = "owner"; BV.members = []; BV.bookOwnerLabel = "";
+    var bar = document.getElementById("bvBookBar");
+    if (bar) bar.style.display = "none";
+    document.body.classList.remove("bv-ro");
+    ["bvShareBack", "bvHistoryBack"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    });
+  }
+
   // ------------------------------------------------------------ boot
   function boot(session) {
-    if (!session) { gateShow("gateSignIn"); setPill("Signed out", false); supportReset(); return; }
+    if (!session) { gateShow("gateSignIn"); setPill("Signed out", false); supportReset(); shareReset(); return; }
     BV.user = session.user;
     sb.from("profiles").select("id, email").eq("id", BV.user.id).maybeSingle()
       .then(function (res) {
@@ -965,6 +1882,6 @@
   sb.auth.getSession().then(function (res) { boot(res.data.session); });
   sb.auth.onAuthStateChange(function (_evt, session) {
     if (session && !BV.user) boot(session);
-    if (!session) { BV.user = null; gateShow("gateSignIn"); supportReset(); }
+    if (!session) { BV.user = null; gateShow("gateSignIn"); supportReset(); shareReset(); }
   });
 })();
