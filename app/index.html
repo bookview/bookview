@@ -1016,6 +1016,8 @@
      Dashboard, Tasks, Licenses | Vera | Calendar, Support, Sign out. */
   .seg-inner.seg3{display:flex;width:100%}
   .seg-inner.seg3>button{flex:1 1 0;display:flex;align-items:center;justify-content:center;text-align:center}
+  /* Header centered too (AJ, Dec 8): wordmark over the tagline, both centered. */
+  header{flex-direction:column;align-items:center;gap:2px;text-align:center}
   /* case sheet lifecycle actions — quiet row at the sheet's foot;
      Delete is the one red element. */
   .sheet-actions{display:flex;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--hair)}
@@ -1041,7 +1043,7 @@
     <div id="gateSignIn" style="display:none">
       <img class="gate-mark" src="../assets/logo-mark.png" alt="">
       <div class="gate-logo">Book<span>View</span></div>
-      <p class="gate-h">Your whole book. One screen.</p>
+      <p class="gate-h">Your whole pipeline. One screen.</p>
       <p class="gate-sub">Sign in with the account your invitation was sent to — Google, or a sign-in link emailed to any inbox.</p>
       <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
       <div class="gate-or"><span>or</span></div>
@@ -1087,7 +1089,7 @@
     <div class="gv-chip done">&#10003; Delivered</div>
     <div class="gv-chip stuck">Stuck &middot; 9 days</div>
     <div class="gv-chip fyc">$4,250 FYC</div>
-    <div class="gv-tag">Your whole book. One screen.</div>
+    <div class="gv-tag">Your whole pipeline. One screen.</div>
   </div>
 </div>
 <script>
@@ -1123,7 +1125,7 @@
 <div class="wrap">
   <header>
     <div class="logo"><img class="logo-mark" src="../assets/logo-mark.png" alt="">Book<span>View</span></div>
-    <div class="tagline">Your whole book. One screen.</div>
+    <div class="tagline">Your whole pipeline. One screen.</div>
     
   </header>
 
@@ -1348,7 +1350,7 @@
 <div class="sheet-back" id="firstrunBack">
   <div class="sheet fr-sheet">
     <div class="fr-logo">Book<span>View</span></div>
-    <h3>Your whole book. One screen.</h3>
+    <h3>Your whole pipeline. One screen.</h3>
     <p class="dim">BookView is a dashboard, not a CRM — one view across every carrier and line, and it never stores client identifiers. Cases are labels only: a first name, initials, and a number. How do you want to start?</p>
     <div class="fr-choices">
       <button class="fr-choice" onclick="frChoose('explore')"><b>Explore the demo book</b><span>Look around a sample book of 14 cases first.</span></button>
