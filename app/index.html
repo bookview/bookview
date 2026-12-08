@@ -1969,6 +1969,38 @@ function draftCard(summary, onOk){
   d.querySelector(".no").onclick = () => { pending = null; d.querySelector(".draft").remove(); botMsg("Cancelled — nothing was saved."); };
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
+/* Rename support (vera-quality, Dec 8, 2026): the built-in assistant
+   mirrors the cloud rename_case action — draft, confirm, then only
+   the label stem changes; the system number is preserved. */
+function caseLabelMatch(who){
+  return String(who || "").match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
+}
+function caseByLabelRef(text){
+  const lm = String(text || "").match(/([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\b/);
+  if (lm) {
+    const hit = S.cases.find(c => {
+      const cm = caseLabelMatch(c.who);
+      return cm && cm[1][0].toLowerCase() === lm[1][0].toLowerCase() &&
+        cm[2].toLowerCase() === lm[2].toLowerCase() &&
+        cm[3].toLowerCase() === lm[3].toLowerCase() &&
+        (!lm[4] || cm[4] === lm[4]);
+    });
+    if (hit) return hit;
+  }
+  const compact = String(text || "").replace(/[^A-Za-z]/g, "");
+  if (/^[A-Za-z]{3}$/.test(compact)) {
+    return S.cases.find(c => {
+      const cm = caseLabelMatch(c.who);
+      return cm && (cm[1][0] + cm[2] + cm[3]).toLowerCase() === compact.toLowerCase();
+    }) || null;
+  }
+  return null;
+}
+function renamedWho(c, first, mi, li){
+  const num = (String(c.who).match(/(\d+)\s*$/) || [])[1];
+  const stem = first + " " + String(mi).toUpperCase() + ". " + String(li).toUpperCase() + ".";
+  return num ? stem + " " + num : stem;
+}
 const CHIPS = ["What\u2019s stuck?", "Add a case", "What\u2019s on my Thursday?", "When does my Arizona license expire?", "Am I appointed with Foresters in Arizona?", "What\u2019s awaiting funds?"];
 document.getElementById("chips").innerHTML = "";
 function chipSend(b){ document.getElementById("aiText").value = b.textContent; sendAI(); }
@@ -2020,6 +2052,39 @@ function handleAI(raw){
   /* --- v4.0: import / move case / add license / schedule --- */
   if (/\b(import|csv|spreadsheet|upload)\b/.test(t)) {
     botMsg('You can load your existing book from a CSV — carrier exports work. BookView maps the status columns, and anything that looks like a client identifier (names, SSNs, policy numbers, free-text notes) is stripped on your device and never saved: names become first-name-and-initials labels.<br><button class="okbtn" onclick="openImport()">Open the importer</button>');
+    return;
+  }
+  /* --- rename / correct a case label --- */
+  const renameTo = text.match(/\brename\b(.+?)\bto\b\s+([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?/i);
+  const useFirst = text.match(/\buse\s+([A-Za-z]+)(?:'s)?\s+full first name\b/i);
+  const justUse = text.match(/^\s*just use\s+([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/i);
+  if (renameTo || useFirst || justUse) {
+    let target = null, first = "", mi = "", li = "";
+    if (renameTo) {
+      target = caseByLabelRef(renameTo[1]) || caseByLabelRef(text);
+      first = renameTo[2]; mi = renameTo[3]; li = renameTo[4];
+    } else if (justUse) {
+      target = caseByLabelRef(text);
+      first = justUse[1]; mi = justUse[2]; li = justUse[3];
+    } else if (useFirst) {
+      first = useFirst[1];
+      const cands = S.cases.filter(c => {
+        const cm = caseLabelMatch(c.who);
+        return cm && cm[1].length === 1 && cm[1].toLowerCase() === first[0].toLowerCase();
+      });
+      target = cands.length === 1 ? cands[0] : caseByLabelRef(text);
+      if (target) { const cm = caseLabelMatch(target.who); mi = cm[2]; li = cm[3]; }
+    }
+    if (!target) { botMsg("I don't see that case on your board — tell me its current label and I'll draft the rename."); return; }
+    first = first.charAt(0).toUpperCase() + first.slice(1);
+    const next = renamedWho(target, first, mi, li);
+    if (next === target.who) { botMsg("That case is already labeled " + target.who + "."); return; }
+    const c = target, old = target.who;
+    draftCard("<b>Rename case:</b> " + old + " \u2192 " + next, () => {
+      c.who = next;
+      save(); renderCases(); renderKPIs(); renderTasks();
+      botMsg("Renamed \u2014 " + old + " is now " + next + ".");
+    });
     return;
   }
   const mvLabel = text.match(/\b([A-Z]{3})\s+(\d{3})\b/);

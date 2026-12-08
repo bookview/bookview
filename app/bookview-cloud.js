@@ -1010,10 +1010,35 @@
     }
   }
 
+  // Vera-quality (Dec 8, 2026): capture the recent transcript BEFORE
+  // the new message is appended, and send it with the draft request.
+  // The va function used to receive only the latest message, so Vera
+  // never saw her own previous questions and one-word answers to them
+  // ("yes", "new one", a bare label) arrived context-free. The server
+  // re-redacts every history turn before the model sees it, so sending
+  // the raw on-screen text here does not weaken the no-PII pass.
+  function collectVAHistory() {
+    var el = document.getElementById("chat");
+    if (!el) return [];
+    return Array.prototype.slice.call(el.children)
+      .filter(function (node) {
+        return node.classList && node.classList.contains("msg");
+      })
+      .map(function (node) {
+        return {
+          role: node.classList.contains("user") ? "user" : "assistant",
+          text: (node.textContent || "").replace(/\s+/g, " ").trim()
+        };
+      })
+      .filter(function (t) { return t.text && t.text !== "…"; })
+      .slice(-12);
+  }
+
   window.sendAI = function () {
     var inp = document.getElementById("aiText");
     var v = (inp.value || "").trim();
     if (!v) return;
+    var history = collectVAHistory();
     inp.value = "";
     userMsg(v);
 
@@ -1033,7 +1058,7 @@
 
     botMsg("…");
     var thinking = chat.lastChild;
-    invokeVA({ action: "draft", message: v }).then(function (data) {
+    invokeVA({ action: "draft", message: v, history: history }).then(function (data) {
       if (thinking && thinking.parentNode) thinking.remove();
       if (!data || data.error) {
         if (data && data.error === "out_of_tasks") {
