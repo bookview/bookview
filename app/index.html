@@ -728,6 +728,284 @@
     #bvBookBar{font-size:13px;margin:-8px 0 14px}
   }
 </style>
+<style>
+  /* ============ v17 DESIGN ROLLOUT (Dec 8, 2026) ============
+     The locked v17 mockup skin over the existing app. Navy structure,
+     white content, bright blue for interactive elements only; stage
+     color has a job (blue Intake, amber Underwriting, green Closing);
+     date pills run red / amber / blue by urgency. Radii: 8px
+     structure, 12px cards, pills only for status and avatars. Motion
+     100/150/250ms ease-out, nothing moves uninitiated. Every id,
+     handler and behavior from the earlier layers is untouched — this
+     layer only re-skins. (Gate/support/sharing layers above use
+     literal colors and are not restyled.) */
+  :root{
+    --navy:#0f1e3a; --blue:#005fcc; --blue-soft:rgba(0,95,204,.08);
+    --bg:#f4f6fa; --surface:#ffffff; --ink:#0f1e3a;
+    --sub:rgba(15,30,58,.62); --faint:rgba(15,30,58,.42);
+    --hair:rgba(15,30,58,.10); --line2:rgba(15,30,58,.06);
+    --green:#0c6b3f; --amber:#9a6200; --red:#b3261e;
+    --amber-bg:rgba(245,166,35,.16); --green-bg:rgba(0,160,90,.13); --red-bg:rgba(217,48,37,.10);
+    --teal:#0e7c86; --violet:#7c3aed;
+    --radius:12px; --shadow:0 1px 2px rgba(15,30,58,.04);
+    --track:rgba(15,30,58,.06); --fill:rgba(15,30,58,.05); --bubble:#f4f6fa;
+  }
+  body{background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    font-size:15.5px}
+  .wrap{max-width:1240px}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  /* header — the mockup app bar: wordmark left, tagline quiet beside it */
+  header{display:flex;align-items:baseline;gap:14px;text-align:left;padding:16px 2px 4px}
+  .logo{font-size:19px;font-weight:600;letter-spacing:-.02em;color:var(--navy)}
+  .logo span{color:var(--blue)}
+  .logo-mark{height:22px;vertical-align:-5px}
+  .tagline{font-size:13px;color:var(--sub);margin-top:0}
+  /* top nav — mockup appnav: quiet text, current page underlined blue.
+     Labels stay ALL CAPS via CSS only (AJ, Dec 5); DOM text unchanged. */
+  .seg{display:flex;justify-content:flex-start;margin:2px 0 14px;position:static}
+  .seg-inner{display:inline-flex;background:transparent;border-radius:0;padding:0;gap:6px;flex-wrap:nowrap;
+    backdrop-filter:none;-webkit-backdrop-filter:none}
+  .seg button{background:transparent;color:var(--faint);font-size:12px;font-weight:600;letter-spacing:.07em;
+    padding:7px 8px;border-radius:0;border-bottom:2px solid transparent;box-shadow:none;white-space:nowrap;
+    text-transform:uppercase;transition:color 150ms ease-out,border-color 150ms ease-out}
+  .seg button.active{background:transparent;box-shadow:none;color:var(--navy);border-bottom-color:var(--blue)}
+  .seg button.va-tab{background:transparent;color:var(--navy);box-shadow:none}
+  .seg button.va-tab.active{background:transparent;box-shadow:none;color:var(--navy);border-bottom-color:var(--blue)}
+  /* Vera's mark — a thin hollow violet ring (AJ, Dec 7). The particle
+     canvas stays in the DOM (its scripts are untouched); the ring
+     replaces it visually. Never a filled dot, never inside a tile. */
+  .orb-tile{background:transparent;box-shadow:none;border:1.5px solid var(--violet);border-radius:50%}
+  .orb-tile::before{display:none;content:none}
+  .orb-tile canvas{display:none}
+  /* surfaces */
+  .card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;box-shadow:none;padding:20px}
+  .card + .card{margin-top:16px}
+  h2{font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--navy)}
+  .card-sub{color:var(--sub);font-size:13.5px}
+  .btn{background:var(--blue);border-radius:8px;transition:background 150ms ease-out}
+  .btn:hover{background:#004da6}
+  .btn.plain{background:#fff;border:1px solid var(--hair);color:var(--sub)}
+  .btn.plain:hover{background:#fff;border-color:rgba(15,30,58,.28);color:var(--navy)}
+  /* KPI strip — ONE panel, five equal columns, label on top, number
+     centered beneath it. DOM order is unchanged (Cases first — the
+     render and its readers keep their meaning); the mockup's visual
+     order (Production, Cases, Pending, Stuck, Renewals) is CSS order. */
+  .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;background:var(--surface);
+    border:1px solid var(--hair);border-radius:12px;padding:10px 16px;margin-bottom:16px}
+  .kpi{background:transparent;border:0;box-shadow:none;border-radius:0;padding:2px 6px;min-width:0;
+    display:flex;flex-direction:column;align-items:center;text-align:center}
+  .kpi .lbl{order:1;font-size:11px;line-height:16px;font-weight:600;letter-spacing:.02em;
+    text-transform:uppercase;color:var(--faint);margin-top:0;white-space:nowrap}
+  .kpi .num{order:2;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.01em;color:var(--navy);white-space:nowrap}
+  .kpi:nth-child(1){order:2} .kpi:nth-child(1) .num{color:var(--blue)}   /* Cases */
+  .kpi:nth-child(2){order:4} .kpi:nth-child(2) .num{color:var(--red)}    /* Stuck */
+  .kpi:nth-child(3){order:3} .kpi:nth-child(3) .num{color:var(--amber)}  /* Pending */
+  .kpi:nth-child(4){order:1} .kpi:nth-child(4) .num{color:var(--green)}  /* Production */
+  .kpi:nth-child(5){order:5} .kpi:nth-child(5) .num{color:var(--teal)}   /* Renewals */
+  .kpis .kpi:nth-child(n){border-top:0} /* no accent bars — the mockup panel is clean */
+  @media(max-width:700px){
+    .kpis{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:8px;padding:10px 12px}
+    .kpi:nth-child(4){grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;
+      text-align:left;padding-bottom:8px;border-bottom:1px solid var(--line2)}
+    .kpi .lbl{font-size:10px}
+  }
+  /* board tools + stage rail + legend */
+  .casescard{padding:16px 20px 18px}
+  .filters{display:flex;gap:2px;flex-wrap:wrap;margin-bottom:0;align-items:center}
+  .filters button{display:inline-flex;align-items:center;gap:5px;height:32px;background:transparent;
+    color:var(--sub);font-size:11.5px;font-weight:500;padding:0 9px;border-radius:999px;
+    transition:background 150ms ease-out,color 150ms ease-out}
+  .filters button:hover{background:rgba(15,30,58,.05)}
+  .filters button.active{background:var(--blue-soft);color:var(--blue);font-weight:600}
+  .filters .fcnt{color:var(--faint);font-weight:500}
+  .filters button.active .fcnt{color:var(--blue)}
+  .rail-dot{width:7px;height:7px;border-radius:50%;flex:none}
+  .rail-dot.p0{background:#2f7fd0}.rail-dot.p1{background:#e8930c}.rail-dot.p2{background:#1a9e5f}
+  .bv-legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:8px 0 0;
+    font-size:11px;line-height:16px;color:var(--sub)}
+  .bv-legend .bv-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}
+  .bv-dot.urgent{background:#d93025}.bv-dot.soon{background:#e8930c}.bv-dot.later{background:#2f7fd0}
+  .import-row{margin:10px 0 4px;gap:8px}
+  .import-row .btn{height:32px;padding:0 14px;font-size:13px;border-radius:8px;display:inline-flex;align-items:center}
+  .import-row .btn:not(.import-red):not(.import-blue){background:#fff;border:1px solid var(--hair);color:var(--sub)}
+  .import-row span{font-size:12px;color:var(--faint)}
+  /* the board — phase columns of two-axis cards. The legacy table
+     still renders into #caseRows (other surfaces read it); the card
+     board in #caseList is the one shown, at every width. */
+  .casescard table{display:none}
+  .case-list{display:block}
+  .bv-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start;padding-top:6px}
+  .bv-phase{border-radius:8px;padding:10px 8px 8px}
+  .bv-phase.p0{background:rgba(0,95,204,.07)}
+  .bv-phase.p1{background:rgba(245,166,35,.15)}
+  .bv-phase.p2{background:rgba(0,160,90,.10)}
+  .bv-phase-head{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 6px}
+  .bv-phase-head h4{margin:0;font-size:12px;line-height:16px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  .bv-phase-head h4::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px}
+  .bv-phase.p0 .bv-phase-head h4{color:#005fcc}
+  .bv-phase.p1 .bv-phase-head h4{color:#8a5a00}
+  .bv-phase.p2 .bv-phase-head h4{color:#0c6b3f}
+  .bv-fyc{font-size:12px;line-height:16px;color:var(--sub);white-space:nowrap}
+  .bv-stage{margin-bottom:10px}
+  .bv-stage:last-child{margin-bottom:2px}
+  .bv-stage-name{display:flex;justify-content:space-between;font-size:12px;line-height:16px;font-weight:600;padding:0 2px 4px}
+  .bv-phase.p0 .bv-stage-name{color:#005fcc}
+  .bv-phase.p1 .bv-stage-name{color:#8a5a00}
+  .bv-phase.p2 .bv-stage-name{color:#0c6b3f}
+  .bv-stage.is-declined .bv-stage-name{color:var(--faint)}
+  .bv-cnt{color:var(--faint);font-weight:500}
+  .bv-case{background:#fff;border:1px solid var(--line2);border-radius:12px;padding:6px 8px;margin-bottom:6px;
+    cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:17px 14px 19px;
+    column-gap:8px;row-gap:2px;align-items:center;transition:border-color 150ms ease-out}
+  .bv-case:last-child{margin-bottom:0}
+  .bv-case:hover{border-color:rgba(15,30,58,.22)}
+  .bv-stage.is-declined .bv-case{opacity:.55}
+  .bv-who{font-size:14px;font-weight:500;line-height:18px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;min-width:0;color:var(--navy)}
+  .bv-amt{font-size:13px;font-weight:600;line-height:18px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .bv-amt small{margin-left:3px;font-size:9px;font-weight:500;color:var(--faint);letter-spacing:.04em}
+  .bv-amt .dim{font-size:11px;font-weight:500}
+  .bv-prod{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-width:0}
+  .bv-prod-t{font-size:12px;line-height:14px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .bv-file{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;color:var(--faint);flex:none}
+  .bv-file svg{width:12px;height:12px}
+  .bv-file.is-cloud{color:var(--blue)}
+  .bv-task{grid-column:1/3;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;min-width:0}
+  .bv-ask{font-size:12px;line-height:16px;font-weight:600;letter-spacing:-.01em;color:var(--navy);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .bv-when{flex:none;font-size:11px;line-height:15px;font-weight:600;border-radius:999px;padding:2px 6px;white-space:nowrap}
+  .bv-when.urgent{background:var(--red-bg);color:var(--red)}
+  .bv-when.soon{background:var(--amber-bg);color:#8a5a00}
+  .bv-when.later{background:var(--blue-soft);color:var(--blue)}
+  .bv-when.closed{background:rgba(15,30,58,.06);color:var(--faint)}
+  .bv-seg{display:none}
+  @media(max-width:820px){.bv-phases{grid-template-columns:1fr}}
+  @media(max-width:640px){
+    .bv-seg{display:flex;background:rgba(15,30,58,.06);border-radius:8px;padding:4px;gap:4px;margin:10px 0 0}
+    .bv-seg button{flex:1;min-height:40px;border:0;background:transparent;font-family:inherit;font-size:13px;
+      font-weight:500;color:var(--sub);border-radius:6px;padding:8px 4px;cursor:pointer;
+      transition:background 150ms ease-out,color 150ms ease-out}
+    .bv-seg button[aria-pressed="true"]{background:#fff;color:var(--navy);font-weight:600;box-shadow:0 1px 3px rgba(15,30,58,.12)}
+    .bv-phases{grid-template-columns:1fr;gap:0}
+    .bv-phase{display:none}
+    .bv-phase.ph-on{display:block}
+    .casescard{padding:16px 12px 14px}
+  }
+  /* production + renewals rows */
+  .renew-row{border-bottom:1px solid var(--line2);font-size:14.5px}
+  /* tasks tab */
+  .tgroup{font-size:12px;letter-spacing:.06em;color:var(--sub)}
+  .tgroup.ov{color:var(--red)}
+  .tcbox{border-radius:6px;border:1.5px solid rgba(15,30,58,.25);width:22px;height:22px}
+  .tcbox.done{background:var(--green);border-color:var(--green)}
+  .tdue.td{color:#8a5a00}
+  .qa input,.qa select{background:#fff;border:1px solid var(--hair);border-radius:8px}
+  .trow{border-bottom:1px solid var(--line2)}
+  /* licenses */
+  #licenses .lic{border:1px solid var(--hair);background:#fff;border-radius:12px;padding:16px}
+  .lic-exp.soon{color:var(--amber)} .lic-exp.ok{color:var(--green)}
+  .chip{background:var(--green-bg);color:var(--green);border-radius:999px}
+  .chip.no{background:var(--red-bg);color:var(--red)}
+  .lic-form input,.lic-form select{border:1px solid var(--hair);border-radius:8px;background:#fff;color:var(--ink)}
+  /* calendar — mockup month: no boxes, spacing groups; chips tinted
+     by category (blue task, amber due, green renewal, purple license);
+     today is the only filled circle. */
+  .navbtn{border:0;background:transparent;width:36px;height:36px;border-radius:50%;color:var(--sub);font-size:17px;
+    transition:background 150ms ease-out}
+  .navbtn:hover{background:rgba(15,30,58,.05)}
+  .mini-seg{background:#fff;border:1px solid var(--hair);border-radius:8px;padding:3px;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .mini-seg button{border-radius:6px;color:var(--sub);font-size:13px;transition:background 150ms ease-out,color 150ms ease-out}
+  .mini-seg button.active{background:var(--blue);color:#fff;box-shadow:none;font-weight:600}
+  .cal{gap:8px;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .day{background:transparent;border:0;border-radius:8px;padding:8px;min-height:72px;min-width:0;overflow:hidden}
+  .day:hover{background:rgba(15,30,58,.04)}
+  .day.today{background:transparent;box-shadow:none;border:0}
+  .day .dname{font-size:11px;letter-spacing:.06em;color:var(--faint);text-align:left;padding:0}
+  .day .dnum{font-size:13px;font-weight:500;width:24px;height:24px;display:flex;align-items:center;
+    justify-content:center;border-radius:50%;margin:0 0 4px}
+  .day.today .dnum{background:var(--blue);color:#fff;font-weight:600}
+  .ev{display:block;font-size:11px;line-height:16px;font-weight:500;border-radius:4px;padding:2px 8px;
+    margin-bottom:4px;background:rgba(0,95,204,.10);color:#004da6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev .tm{color:inherit;opacity:.7;font-weight:600;font-size:11px}
+  .ev.due{background:rgba(245,166,35,.20);color:#8a5a00}
+  .ev.ren{background:rgba(0,160,90,.14);color:#0c6b3f}
+  .ev.lic{background:rgba(122,90,166,.15);color:#5f4485}
+  .mhead{margin-bottom:0}
+  .mhead div{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--faint);text-align:left;padding:4px 8px}
+  .mcal{border:0;gap:8px;background:transparent}
+  .mday{background:transparent;border:0;min-height:72px;padding:8px;border-radius:8px;overflow:hidden}
+  .mday:hover{background:rgba(15,30,58,.04)}
+  .mnum{font-size:13px;font-weight:500;width:24px;height:24px;line-height:24px;border-radius:50%;
+    margin:0 0 4px;text-align:center;color:var(--navy)}
+  .mday.out{opacity:1}
+  .mday.out .mnum{color:var(--faint)}
+  .mday.today .mnum{background:var(--blue);color:#fff;font-weight:600}
+  .mchip{display:block;font-size:11px;line-height:16px;font-weight:500;border-radius:4px;padding:3px 8px;
+    margin:0 0 4px;color:#004da6;background:rgba(0,95,204,.10);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mchip.task{background:rgba(0,95,204,.10);color:#004da6}
+  .mchip.due{background:rgba(245,166,35,.20);color:#8a5a00}
+  .mchip.ren{background:rgba(0,160,90,.14);color:#0c6b3f}
+  .mchip.lic{background:rgba(122,90,166,.15);color:#5f4485}
+  .mmore{font-size:11px;font-weight:600;color:var(--blue);padding-left:2px}
+  @media(max-width:640px){
+    .mday{min-height:48px;padding:4px}
+    .mnum{margin:0 auto 2px}
+  }
+  /* day view — the agenda */
+  .drow{padding:10px 2px;border-bottom:1px solid var(--line2)}
+  .ddot{width:8px;height:8px}
+  .drow .ddot{background:#2f7fd0}
+  .drow.task .ddot{background:#2f7fd0}
+  .drow.due .ddot{background:#d98a00}
+  .drow.ren .ddot{background:#1a9e5f}
+  .drow.lic .ddot{background:#7a5aa6}
+  .dtitle{font-size:14.5px;font-weight:500}
+  .dsub{font-size:12.5px;color:var(--sub)}
+  .dwhen{font-size:13px;color:var(--sub)}
+  /* case sheet — mockup case view: quiet facts, one task rhythm */
+  .sheet{border-radius:12px 12px 0 0;padding:24px}
+  @media(min-width:700px){.sheet{border-radius:12px}}
+  .sheet h3{font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--navy)}
+  .dgrid{gap:8px 14px;font-size:14px}
+  .dgrid .dk{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);padding-top:2px}
+  .court-banner{background:var(--amber-bg);border:0;color:#8a5a00;border-radius:8px}
+  .task{border-bottom:1px solid var(--line2)}
+  .task input[type=checkbox]{accent-color:var(--blue);width:19px;height:19px}
+  .stack-lbl{color:var(--faint);letter-spacing:.07em}
+  .add-task input{border:1px solid var(--hair);background:#fff;border-radius:8px}
+  .sheet-close{background:rgba(15,30,58,.06);color:var(--sub)}
+  /* Vera panel */
+  .ai{border-radius:12px}
+  .ai h2{color:var(--navy)}
+  .msg.bot{background:#fff;border:1px solid var(--line2);color:var(--ink)}
+  .msg.user{background:var(--blue)}
+  .draft{background:#fff;border:1px solid var(--hair);border-radius:12px}
+  .draft .ok{background:var(--blue)}
+  .draft .no{background:rgba(15,30,58,.06);color:var(--ink)}
+  .chips-ai button{border:1px solid var(--hair);background:#fff;color:var(--blue)}
+  .ai-input{border:1px solid var(--hair);background:#fff;box-shadow:none}
+  .ai-input button{background:var(--blue)}
+  .va-credits{color:var(--sub)}
+  .va-credits button{border-color:var(--blue);color:var(--blue);border-radius:8px}
+  .va-x{background:rgba(15,30,58,.06);color:var(--sub)}
+  /* phone tab bar — outline glyphs in soft tiles (the B+C blend) */
+  @media(max-width:900px){
+    .seg{display:none}
+    body.monthfull header{display:none}
+    .calcard.monthmode .mday{min-height:0}
+    .tabbar{background:rgba(255,255,255,.92);border-top:1px solid var(--line2);
+      backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+    .tabbar button{color:var(--faint);font-size:11px;font-weight:500}
+    .tabbar button.active{color:var(--blue)}
+    .tabbar svg{width:22px;height:22px;padding:6px;box-sizing:content-box;
+      background:rgba(15,30,58,.05);border-radius:9px}
+    .tabbar button.active svg{background:var(--blue-soft)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{transition:none!important;animation:none!important}
+  }
+</style>
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
@@ -865,11 +1143,17 @@
         <div class="card casescard">
           <h2>Pipeline</h2>
           <div class="filters" id="filters"></div>
+          <p class="bv-legend"><span>Next-task date:</span><span><span class="bv-dot urgent"></span>Overdue or today</span><span><span class="bv-dot soon"></span>Due within 2 days</span><span><span class="bv-dot later"></span>Later</span></p>
           <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import a CSV</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download a Template</button><button class="btn" onclick="downloadBook()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download my book (CSV)</button><span>Load your existing book — identifiers are stripped on your device, never saved.</span></div>
           <table>
             <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
             <tbody id="caseRows"></tbody>
           </table>
+          <div class="bv-seg" id="phaseSeg" role="group" aria-label="Choose a phase">
+            <button type="button" data-phase="0" aria-pressed="true" onclick="setPhonePhase(0)">Intake</button>
+            <button type="button" data-phase="1" aria-pressed="false" onclick="setPhonePhase(1)">Underwriting</button>
+            <button type="button" data-phase="2" aria-pressed="false" onclick="setPhonePhase(2)">Closing</button>
+          </div>
           <div class="case-list" id="caseList"></div>
         </div>
         <div class="card">
@@ -1218,13 +1502,22 @@ function renderKPIs(){
     kpi(inflight.length, "Cases") +
     kpi(stuck.length, "Stuck", "bad") +
     kpi(money(pending), "Pending") +
-    kpi(money(produced), "Produced");
+    kpi(money(produced), "Production") +
+    kpi(S.renewals.length, "Renewals");
   function kpi(n, l, cls){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + n + '</div><div class="lbl">' + l + '</div></div>'; }
   renderProduction();
 }
 const STATUSES = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"];
 const STATUS_COLORS = {"Prospect": "#579bfc", "Submitted": "#a25ddc", "Pending": "#fdab3d", "Underwriting": "#0085a3", "Awaiting Funds": "#ff642e", "Deposited": "#00c875", "Delivery Pending": "#9cd326", "Delivered": "#037f4c", "Declined": "#e2445c"};
 const INFLIGHT = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Delivery Pending"];
+/* v17 rollout: the board groups the nine stages into three phases —
+   Intake (blue), Underwriting (amber), Closing (green). Presentation
+   only; statuses, filters and data are unchanged. */
+const BV_PHASES = [
+  {name:"Intake", stages:["Prospect", "Pending"]},
+  {name:"Underwriting", stages:["Submitted", "Underwriting"]},
+  {name:"Closing", stages:["Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"]}
+];
 const DONE = ["Deposited", "Delivered"];
 function statusOf(c){ return c.status || "Pending"; }
 const myFyc = c => Math.round((c.fyc || 0) * (c.share == null ? 1 : c.share));
@@ -1258,8 +1551,18 @@ function statusSums(rows){
 }
 function renderFilters(){
   const lines = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only"]);
+  const countFor = l => {
+    if (l === "All") return S.cases.length;
+    if (l === "Stuck only") return S.cases.filter(c => c.stuck).length;
+    if (l === "Completed") return S.cases.filter(c => DONE.includes(statusOf(c))).length;
+    return S.cases.filter(c => statusOf(c) === l).length;
+  };
+  const phaseDot = l => {
+    for (let i = 0; i < BV_PHASES.length; i++) if (BV_PHASES[i].stages.includes(l)) return '<span class="rail-dot p' + i + '"></span>';
+    return "";
+  };
   document.getElementById("filters").innerHTML = lines.map(l =>
-    '<button class="' + (filter===l ? "active" : "") + '" onclick="setFilter(\'' + l + '\')">' + l + '</button>').join("");
+    '<button class="' + (filter===l ? "active" : "") + '" onclick="setFilter(\'' + l + '\')">' + phaseDot(l) + (l === "All" ? "All stages" : l) + (l === "All" ? "" : ' <span class="fcnt">' + countFor(l) + '</span>') + '</button>').join("");
 }
 function setFilter(l){ filter = l; renderFilters(); renderCases(); }
 function linePill(line){
@@ -1308,10 +1611,65 @@ function renderCases(){
     '<tr class="srow-h" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><td colspan="6"><span class="sgname">' + g.s + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></td></tr>' +
     (g.rows.length ? g.rows.map(tableRow).join("") + '<tr class="addrow"><td colspan="6" onclick="openVA()">+ Add case</td></tr>' : '<tr><td colspan="6" class="dim" style="padding:10px 8px 16px">No cases in this status.</td></tr>')
   ).join("") : '<tr><td colspan="6" class="dim" style="padding:18px 8px">Nothing here under this filter.</td></tr>';
-  document.getElementById("caseList").innerHTML = total ? groups.map(g =>
-    '<div class="sgroup" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><span>' + g.s + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></div>' +
-    (g.rows.length ? g.rows.map(listRow).join("") : '<div class="dim" style="padding:8px 4px 14px">No cases in this status.</div>')
-  ).join("") : '<div class="dim" style="padding:18px 4px">Nothing here under this filter.</div>';
+  document.getElementById("caseList").innerHTML = total ? boardHTML(groups) : '<div class="dim" style="padding:18px 4px">Nothing here under this filter.</div>';
+  applyPhonePhase();
+}
+/* ============ v17 BOARD — phases, stage groups, two-axis cards ============
+   Presentation only: same cases, same filter, same openCase() target.
+   The table render above is unchanged (it still feeds #caseRows);
+   this board is what is shown, at every width. */
+function bvLabel(who){ return (who || "").replace(/\. /g, " ").replace(/\.$/, ""); }
+const BV_FILE_CLOUD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h9.5a4 4 0 0 0 .9-7.9A5.5 5.5 0 0 0 6.6 8.3 4.5 4.5 0 0 0 7 18z"/></svg>';
+const BV_FILE_NONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.5 3.5"/></svg>';
+function bvCard(c){
+  const ot = openTasks(c).slice().sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
+  const nx = ot[0];
+  let ask, pill, tone;
+  if (nx){
+    ask = nx.t;
+    if (nx.due){
+      const d = daysUntil(nx.due);
+      const dt = new Date(nx.due + "T12:00:00");
+      pill = dt.toLocaleDateString("en-US", {weekday: "short"}) + ", " + dt.toLocaleDateString("en-US", {month: "short", day: "numeric"});
+      tone = d <= 0 ? "urgent" : d <= 2 ? "soon" : "later";
+    } else { pill = "No date"; tone = "closed"; }
+  } else if (statusOf(c) === "Declined"){ ask = "Closed"; pill = c.age + "d"; tone = "closed"; }
+  else { ask = c.detail || "No next step"; pill = c.age + "d"; tone = "closed"; }
+  const prod = [c.product || c.type, c.company].filter(Boolean).join(" \u00B7 ");
+  const file = c.docs
+    ? '<span class="bv-file is-cloud" title="Case files in cloud storage">' + BV_FILE_CLOUD + 'Cloud</span>'
+    : '<span class="bv-file" title="Case files not filed yet">' + BV_FILE_NONE + 'Not filed</span>';
+  return '<article class="bv-case" onclick="openCase(' + c.id + ')">' +
+    '<span class="bv-who">' + bvLabel(c.who) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
+    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
+    '<p class="bv-prod"><span class="bv-prod-t">' + prod + '</span>' + file + '</p>' +
+    '<p class="bv-task"><span class="bv-ask">' + ask + '</span><span class="bv-when ' + tone + '">' + pill + '</span></p></article>';
+}
+function boardHTML(groups){
+  const byStatus = {};
+  groups.forEach(g => { byStatus[g.s] = g.rows; });
+  const html = BV_PHASES.map((ph, pi) => {
+    const stages = ph.stages.map(s => {
+      const rows = byStatus[s];
+      if (!rows || (!rows.length && filter !== s)) return "";
+      return '<div class="bv-stage' + (s === "Declined" ? " is-declined" : "") + '"><div class="bv-stage-name"><span>' + s + '</span><span class="bv-cnt">' + rows.length + '</span></div>' +
+        (rows.length ? rows.map(bvCard).join("") : '<div class="dim" style="padding:2px 2px 10px;font-size:12.5px">No cases in this status.</div>') + '</div>';
+    }).join("");
+    if (!stages) return "";
+    const fyc = ph.stages.reduce((a, s) => a + (s === "Declined" ? 0 : (byStatus[s] || []).reduce((x, c) => x + myFyc(c), 0)), 0);
+    return '<section class="bv-phase p' + pi + '" data-phase="' + pi + '"><div class="bv-phase-head"><h4>' + ph.name + '</h4><span class="bv-fyc">' + money(fyc) + ' FYC</span></div>' + stages + '</section>';
+  }).join("");
+  return '<div class="bv-phases">' + html + '</div>';
+}
+let phonePhase = null;
+function setPhonePhase(i){ phonePhase = i; applyPhonePhase(); }
+function applyPhonePhase(){
+  const secs = Array.from(document.querySelectorAll("#caseList .bv-phase"));
+  if (!secs.length) return;
+  const target = secs.find(s => +s.dataset.phase === phonePhase) || secs[0];
+  const tp = +target.dataset.phase;
+  secs.forEach(s => s.classList.toggle("ph-on", s === target));
+  document.querySelectorAll("#phaseSeg button").forEach(b => b.setAttribute("aria-pressed", +b.dataset.phase === tp ? "true" : "false"));
 }
 function renderProduction(){
   const el = document.getElementById("production"); if (!el) return;
@@ -1476,8 +1834,8 @@ function renderCalendar(){
     for (let i = 0; i < cells; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const iso = isoOf(d);
       const evs = items.filter(e => e.date === iso);
-      const chips = evs.slice(0,3).map(e => '<div class="mchip ' + e.kind + '">' + e.title + '</div>').join("") +
-        (evs.length > 3 ? '<div class="mmore">+' + (evs.length - 3) + ' more</div>' : '');
+      const chips = evs.slice(0,2).map(e => '<div class="mchip ' + e.kind + '">' + e.title + '</div>').join("") +
+        (evs.length > 2 ? '<div class="mmore">+' + (evs.length - 2) + ' more</div>' : '');
       html += '<div class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
         '<div class="mnum">' + d.getDate() + '</div>' + chips + '</div>';
     }
