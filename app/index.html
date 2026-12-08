@@ -1016,6 +1016,7 @@
   .sheet-actions{display:flex;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--hair)}
   .btn.danger-quiet{background:#fff;border:1px solid rgba(179,38,30,.45);color:var(--red)}
   .btn.danger-quiet:hover{background:var(--red-bg);border-color:var(--red)}
+  .sheet-actions .sa-q{margin-right:auto;font-size:13px;color:var(--ink2,#5b6b82);align-self:center}
   /* archived view — the board's card language, one quiet list */
   .arch-list{display:flex;flex-direction:column}
   .arch-case{grid-template-rows:17px 14px}
@@ -1736,11 +1737,12 @@ function renderRenewals(){
 /* ============ CASE SHEET + TASK STACK ============ */
 let sheetCase = null;
 function openCase(id){
+  sheetConfirm = null;
   sheetCase = S.cases.find(c => c.id === id);
   renderSheet();
   document.getElementById("sheetBack").classList.add("open");
 }
-function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; }
+function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; sheetConfirm = null; }
 function dueLabel(t){
   if (!t.due) return "";
   const d = daysUntil(t.due);
@@ -1783,9 +1785,7 @@ function renderSheet(){
     (done.length ? '<div class="stack-lbl">Closed (' + done.length + ')</div>' + done.map(taskRow).join("") : '') +
     '<div class="add-task"><input id="newTask" type="text" placeholder="Add a task to this case\u2026" onkeydown="if(event.key===\'Enter\')addTask()">' +
     '<button class="btn" onclick="addTask()">Add</button></div>' +
-    (c.archivedAt
-      ? '<div class="sheet-actions"><button class="btn plain" onclick="restoreCase()">Restore</button><button class="btn danger-quiet" onclick="deleteCase()">Delete</button></div>'
-      : '<div class="sheet-actions"><button class="btn plain" onclick="archiveCase()">Archive</button><button class="btn danger-quiet" onclick="deleteCase()">Delete</button></div>');
+    '<div class="sheet-actions" id="sheetActions">' + actionsHTML(c) + '</div>';
 }
 function toggleTask(i){
   const t = sheetCase.tasks[i]; t.done = !t.done;
@@ -1809,9 +1809,22 @@ function addTask(){
    rows cascade). Calendar events and licenses are separate objects
    and are never touched by either action. */
 function refreshBoard(){ save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar(); }
+/* In-app confirm (Dec 8, 2026): Archive/Delete used window.confirm,
+   which automated browsers swallow and which looked cheap anyway.
+   The action row now swaps to an inline question with explicit
+   Archive/Delete + Cancel buttons — same gate, product-grade UI. */
+let sheetConfirm = null;
+function actionsHTML(c){
+  if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + c.who + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + c.who + ' permanently? The case and its tasks are removed and cannot be restored.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  return c.archivedAt
+    ? '<button class="btn plain" onclick="restoreCase()">Restore</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>'
+    : '<button class="btn plain" onclick="askSheetConfirm(\'archive\')">Archive</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>';
+}
+function askSheetConfirm(kind){ sheetConfirm = kind; document.getElementById("sheetActions").innerHTML = actionsHTML(sheetCase); }
+function cancelSheetConfirm(){ sheetConfirm = null; document.getElementById("sheetActions").innerHTML = actionsHTML(sheetCase); }
 function archiveCase(){
   if (!sheetCase) return;
-  if (!window.confirm("Archive " + sheetCase.who + "? It leaves the board and your numbers \u2014 find it under Archived to restore it.")) return;
   sheetCase.archivedAt = new Date().toISOString();
   closeSheet(); refreshBoard();
 }
@@ -1822,7 +1835,6 @@ function restoreCase(){
 }
 function deleteCase(){
   if (!sheetCase) return;
-  if (!window.confirm("Delete " + sheetCase.who + " permanently? The case and its tasks are removed and cannot be restored.")) return;
   const id = sheetCase.id;
   S.cases = S.cases.filter(c => c.id !== id);
   closeSheet(); refreshBoard();
