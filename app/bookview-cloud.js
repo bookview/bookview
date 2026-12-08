@@ -225,7 +225,7 @@
   }
   function eventRowToState(r, today) {
     return {
-      off: daysBetween(today, new Date(r.event_date + "T12:00:00")),
+      off: daysBetween(today, new Date(r.event_date + "T00:00:00")),
       time: r.time_text || "",
       kind: r.kind || "",
       title: r.title,
