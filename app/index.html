@@ -1011,6 +1011,13 @@
      centered column; the page background stays full-bleed. Phone
      widths are below the cap and unaffected. */
   .wrap{max-width:1120px;margin-inline:auto}
+  /* Vera centered in the desktop nav, like the phone tab bar (AJ, Dec 8):
+     three zones — Dashboard/Tasks left, Vera dead center, the rest right. */
+  .seg-inner.seg3{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;width:100%}
+  .seg-zone{display:inline-flex;gap:6px;align-items:center;flex-wrap:nowrap}
+  .seg-left{justify-self:start}
+  .seg-center{justify-self:center}
+  .seg-right{justify-self:end}
   /* case sheet lifecycle actions — quiet row at the sheet's foot;
      Delete is the one red element. */
   .sheet-actions{display:flex;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--hair)}
@@ -1123,10 +1130,15 @@
   </header>
 
   <div class="seg">
-    <div class="seg-inner">
+    <div class="seg-inner seg3">
+      <div class="seg-zone seg-left">
       <button id="tab-dash" class="active" onclick="showTab('dash')">Dashboard</button>
       <button id="tab-tasks" onclick="showTab('tasks')">Tasks</button>
+      </div>
+      <div class="seg-zone seg-center">
       <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
+      </div>
+      <div class="seg-zone seg-right">
       <button id="tab-lic" onclick="showTab('lic')">Licenses</button>
       <button id="tab-cal" onclick="showTab('cal')">Calendar</button>
       <button id="tab-support" style="display:none" onclick="bvShowSupport()">Support</button>
@@ -1135,6 +1147,7 @@
            which stays: at phone widths the bar hides and the pill is
            the sign-out path. -->
       <button id="tab-signout" onclick="bvSignOut()">Sign out</button>
+      </div>
     </div>
   </div>
 
