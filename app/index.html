@@ -1028,6 +1028,20 @@
   .arch-list{display:flex;flex-direction:column}
   .arch-case{grid-template-rows:17px 14px}
   .bv-arch-date{display:inline-flex;align-items:center;font-size:10px;font-weight:600;color:var(--faint);flex:none}
+  /* case edit form (Dec 8, 2026) — the sheet's fact grid as a form;
+     inputs follow the add-task input language, labels the dgrid's. */
+  .ef-grid{display:grid;grid-template-columns:118px 1fr;gap:8px 14px;font-size:14px;margin:12px 0 6px;align-items:center}
+  .ef-grid .dk{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--faint)}
+  .ef-in{width:100%;box-sizing:border-box;border:1px solid var(--hair);background:#fff;border-radius:8px;padding:9px 12px;font-size:14.5px;font:inherit;outline:none}
+  .ef-in:focus{border-color:var(--blue)}
+  .ef-check{display:flex;align-items:center;gap:8px;font-size:14.5px}
+  .ef-ro{color:var(--ink2,#5b6b82)}
+  .ef-err{display:none;color:var(--red);background:var(--red-bg);border-radius:8px;padding:9px 12px;font-size:13.5px;margin:10px 0 0}
+  .ef-err.show{display:block}
+  .ef-split{display:flex;gap:8px;margin-bottom:8px}
+  .ef-split .ef-code{flex:1}
+  .ef-split .ef-pct{width:86px;flex:none}
+  body.bv-ro .sheet-actions .edit-btn{display:none}
 </style>
 </head>
 <body>
@@ -1744,12 +1758,12 @@ function renderRenewals(){
 /* ============ CASE SHEET + TASK STACK ============ */
 let sheetCase = null;
 function openCase(id){
-  sheetConfirm = null;
+  sheetConfirm = null; sheetEditing = false; sheetDraft = null; sheetEditErr = "";
   sheetCase = S.cases.find(c => c.id === id);
   renderSheet();
   document.getElementById("sheetBack").classList.add("open");
 }
-function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; sheetConfirm = null; }
+function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; sheetConfirm = null; sheetEditing = false; sheetDraft = null; sheetEditErr = ""; }
 function dueLabel(t){
   if (!t.due) return "";
   const d = daysUntil(t.due);
@@ -1784,7 +1798,7 @@ function renderSheet(){
   document.getElementById("sheet").innerHTML =
     '<button class="sheet-close" onclick="closeSheet()">\u2715</button>' +
     '<h3>' + c.who + (c.product ? ' \u2014 ' + c.product : '') + '</h3>' +
-    '<div class="dgrid">' + rows.map(r => '<div class="dk">' + r[0] + '</div><div>' + r[1] + '</div>').join("") + '</div>' +
+    (sheetEditing ? editFormHTML(c) : '<div class="dgrid">' + rows.map(r => '<div class="dk">' + r[0] + '</div><div>' + r[1] + '</div>').join("") + '</div>') +
     (c.stuck && open.length === 0
       ? '<div class="court-banner">\u23F3 This case is stalled with <b>no open tasks on your side</b> \u2014 the ball is in the carrier\u2019s court. A status call is the only move.</div>' : '') +
     '<div class="stack-lbl">Task stack \u2014 open (' + open.length + ')</div>' +
@@ -1822,11 +1836,12 @@ function refreshBoard(){ save(); renderKPIs(); renderFilters(); renderCases(); r
    Archive/Delete + Cancel buttons — same gate, product-grade UI. */
 let sheetConfirm = null;
 function actionsHTML(c){
+  if (sheetEditing) return '<button class="btn" onclick="saveEdit()">Save</button><button class="btn plain" onclick="cancelEdit()">Cancel</button>';
   if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + c.who + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
   if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + c.who + ' permanently? The case and its tasks are removed and cannot be restored.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
   return c.archivedAt
-    ? '<button class="btn plain" onclick="restoreCase()">Restore</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>'
-    : '<button class="btn plain" onclick="askSheetConfirm(\'archive\')">Archive</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>';
+    ? '<button class="btn plain edit-btn" onclick="startEdit()">Edit</button><button class="btn plain" onclick="restoreCase()">Restore</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>'
+    : '<button class="btn plain edit-btn" onclick="startEdit()">Edit</button><button class="btn plain" onclick="askSheetConfirm(\'archive\')">Archive</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>';
 }
 function askSheetConfirm(kind){ sheetConfirm = kind; document.getElementById("sheetActions").innerHTML = actionsHTML(sheetCase); }
 function cancelSheetConfirm(){ sheetConfirm = null; document.getElementById("sheetActions").innerHTML = actionsHTML(sheetCase); }
@@ -1845,6 +1860,155 @@ function deleteCase(){
   const id = sheetCase.id;
   S.cases = S.cases.filter(c => c.id !== id);
   closeSheet(); refreshBoard();
+}
+/* ============ CASE EDIT — manual editing in the sheet (Dec 8, 2026) ============
+   AJ: "we need to give them the ability to edit/update their cases
+   manually." The sheet was display-only, so a mislabeled case (Vera's
+   "S T. K. 25") could not be fixed anywhere. Edit swaps the fact grid
+   for a form over a DRAFT copy — every keystroke lands in the draft,
+   never the case — so Cancel truly discards and re-renders (task
+   toggles, split add/remove) can't lose typed work. Save validates,
+   writes the case, and goes through the same save() path as every
+   other mutation (localStorage locally; bookview-cloud.js wraps
+   window.save in cloud mode, and every field below is already in
+   casePayload: label/status/detail/type/company/product, app_date
+   via age, fyc, my_share, case_size, exam_date, docs_in_cloud,
+   post_delivery_docs, funding_source, waiting_on, splits).
+   App date is edited as a date and stored back as age — the model
+   carries age, and both converters derive the date from it.
+   Archive state is NOT a form field: it stays with Archive/Restore.
+   Errors are a plain inline line in the form — no native pop-ups. */
+let sheetEditing = false;
+let sheetDraft = null;
+let sheetEditErr = "";
+const LABEL_RE = /^[A-Za-z][A-Za-z'’-]*\s+[A-Za-z]\.?\s+[A-Za-z]\.?\s+\d+$/;
+function efEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+function efAge(){
+  if (!sheetDraft || !sheetDraft.appDate) return 0;
+  const a = new Date(sheetDraft.appDate + "T12:00:00"); if (isNaN(a)) return 0;
+  const t = new Date(); t.setHours(12, 0, 0, 0);
+  return Math.max(0, Math.round((t - a) / 86400000));
+}
+function startEdit(){
+  if (!sheetCase) return;
+  if (document.body.classList.contains("bv-ro")) return; /* viewers never edit (the button is CSS-hidden too) */
+  sheetConfirm = null;
+  const c = sheetCase;
+  sheetDraft = {
+    who: c.who || "",
+    status: c.status || "Pending",
+    detail: c.detail || "",
+    type: c.type || "",
+    company: c.company || "",
+    product: c.product || "",
+    appDate: appDateOf(c),
+    fyc: c.fyc || 0,
+    sharePct: Math.round((c.share == null ? 1 : c.share) * 100),
+    size: c.size || 0,
+    exam: c.exam || "",
+    docs: !!c.docs,
+    postDocs: !!c.postDocs,
+    funding: c.funding || "",
+    waitingOn: c.waitingOn || "",
+    splits: (c.splits || []).map(s => ({code: s.code || "", pct: s.pct == null ? "" : s.pct}))
+  };
+  sheetEditErr = "";
+  sheetEditing = true;
+  renderSheet();
+}
+function editField(k, v){
+  if (!sheetDraft) return;
+  sheetDraft[k] = v;
+  /* the two derived read-only lines track the draft live */
+  if (k === "fyc" || k === "sharePct"){
+    const el = document.getElementById("efMyFyc");
+    if (el) el.textContent = money(Math.round((Number(sheetDraft.fyc) || 0) * (Number(sheetDraft.sharePct) || 0) / 100));
+  }
+  if (k === "appDate"){
+    const el = document.getElementById("efAge");
+    if (el) el.textContent = efAge() + " days in flight \u2014 from the app date";
+  }
+}
+function editCheck(k, el){ if (sheetDraft) sheetDraft[k] = !!el.checked; }
+function editSplit(i, k, v){ if (sheetDraft && sheetDraft.splits[i]) sheetDraft.splits[i][k] = v; }
+function addSplit(){ if (!sheetDraft) return; sheetDraft.splits.push({code: "", pct: ""}); renderSheet(); }
+function removeSplit(i){ if (!sheetDraft) return; sheetDraft.splits.splice(i, 1); renderSheet(); }
+function cancelEdit(){ sheetEditing = false; sheetDraft = null; sheetEditErr = ""; renderSheet(); }
+function editFormHTML(c){
+  const d = sheetDraft;
+  const row = (k, v) => '<div class="dk">' + k + '</div><div>' + v + '</div>';
+  const txt = (k, v, extra) => '<input class="ef-in" type="text" value="' + efEsc(v) + '" oninput="editField(\'' + k + '\',this.value)"' + (extra || "") + '>';
+  const num = (k, v, attrs) => '<input class="ef-in" type="number" value="' + efEsc(v) + '" oninput="editField(\'' + k + '\',this.value)"' + (attrs || "") + '>';
+  const opt = STATUSES.map(s => '<option value="' + s + '"' + (s === d.status ? " selected" : "") + '>' + s + '</option>').join("");
+  const splitRows = d.splits.map((s, i) =>
+    '<div class="ef-split"><input class="ef-in ef-code" type="text" placeholder="Agent code" value="' + efEsc(s.code) + '" oninput="editSplit(' + i + ',\'code\',this.value)">' +
+    '<input class="ef-in ef-pct" type="number" min="0" max="100" placeholder="%" value="' + efEsc(s.pct) + '" oninput="editSplit(' + i + ',\'pct\',this.value)">' +
+    '<button class="btn plain" onclick="removeSplit(' + i + ')">Remove</button></div>').join("");
+  return '<div class="ef-grid">' +
+    row("Label", txt("who", d.who)) +
+    row("Status", '<select class="ef-in" onchange="editField(\'status\',this.value)">' + opt + '</select>') +
+    row("Stage detail", txt("detail", d.detail)) +
+    row("Type", txt("type", d.type, ' list="efTypes"') + '<datalist id="efTypes"><option value="Life"></option><option value="Annuity"></option><option value="Medicare"></option><option value="Advisory"></option><option value="Medical"></option><option value="Dental"></option></datalist>') +
+    row("Company", txt("company", d.company)) +
+    row("Product", txt("product", d.product)) +
+    row("App date", '<input class="ef-in" type="date" value="' + efEsc(d.appDate) + '" onchange="editField(\'appDate\',this.value)">') +
+    row("Age", '<span class="ef-ro" id="efAge">' + efAge() + ' days in flight — from the app date</span>') +
+    row("FYC", num("fyc", d.fyc, ' min="0" step="any"')) +
+    row("My share %", num("sharePct", d.sharePct, ' min="0" max="100" step="any"')) +
+    row("My FYC", '<span class="ef-ro"><span id="efMyFyc">' + money(Math.round((Number(d.fyc) || 0) * (Number(d.sharePct) || 0) / 100)) + '</span> — calculated from FYC × my share</span>') +
+    row("Case size", num("size", d.size, ' min="0" step="any"')) +
+    row("Medical exam", '<input class="ef-in" type="date" value="' + efEsc(d.exam) + '" onchange="editField(\'exam\',this.value)">') +
+    row("Case files", '<label class="ef-check"><input type="checkbox"' + (d.docs ? " checked" : "") + ' onchange="editCheck(\'docs\',this)"> Filed in cloud storage</label>') +
+    row("Post-delivery files", '<label class="ef-check"><input type="checkbox"' + (d.postDocs ? " checked" : "") + ' onchange="editCheck(\'postDocs\',this)"> Stored in cloud</label>') +
+    row("Funding", txt("funding", d.funding)) +
+    row("Waiting on", txt("waitingOn", d.waitingOn)) +
+    (c.archivedAt ? row("Archived", '<span class="ef-ro">' + archDate(c) + ' — use Restore to unarchive</span>') : '') +
+    row("Split with", '<div>' + splitRows + '<button class="btn plain" onclick="addSplit()">Add split</button></div>') +
+    '</div>' +
+    '<div class="ef-err' + (sheetEditErr ? " show" : "") + '" id="editErr">' + efEsc(sheetEditErr) + '</div>';
+}
+function saveEdit(){
+  if (!sheetCase || !sheetDraft) return;
+  const c = sheetCase, d = sheetDraft;
+  const fail = msg => { sheetEditErr = msg; renderSheet(); };
+  const who = (d.who || "").trim().replace(/\s+/g, " ");
+  if (!LABEL_RE.test(who)) return fail("Label needs the house format — first name, middle initial, last initial, number (e.g. Sarah T. K. 25).");
+  if (S.cases.some(o => o.id !== c.id && bvLabel(o.who).toLowerCase() === bvLabel(who).toLowerCase()))
+    return fail("Another case already uses the label \u201C" + who + "\u201D.");
+  const fyc = Number(d.fyc); if (isNaN(fyc) || fyc < 0) return fail("FYC must be a number, 0 or more.");
+  const size = Number(d.size); if (isNaN(size) || size < 0) return fail("Case size must be a number, 0 or more.");
+  const pct = Number(d.sharePct); if (isNaN(pct) || pct < 0 || pct > 100) return fail("My share must be between 0 and 100%.");
+  const appD = new Date((d.appDate || "") + "T12:00:00");
+  if (!d.appDate || isNaN(appD)) return fail("App date needs a valid date.");
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  if (appD > today) return fail("App date can't be in the future.");
+  if (d.exam && isNaN(new Date(d.exam + "T12:00:00"))) return fail("Medical exam needs a valid date, or leave it empty.");
+  const splits = [];
+  for (const s of d.splits){
+    const code = (s.code || "").trim(); if (!code) continue;
+    const p = Number(s.pct);
+    if (isNaN(p) || p < 0 || p > 100) return fail("Split % for " + code + " must be between 0 and 100.");
+    splits.push({code: code, pct: p});
+  }
+  c.who = who;
+  c.status = d.status;
+  if (!INFLIGHT.includes(c.status)) c.stuck = false; /* same rule as a Vera stage move */
+  c.detail = (d.detail || "").trim();
+  c.type = (d.type || "").trim();
+  c.company = (d.company || "").trim();
+  c.product = (d.product || "").trim();
+  c.age = Math.round((today - appD) / 86400000);
+  c.fyc = fyc;
+  c.size = size;
+  c.share = pct / 100;
+  if (d.exam) c.exam = d.exam; else delete c.exam;
+  c.docs = !!d.docs;
+  c.postDocs = !!d.postDocs;
+  c.funding = (d.funding || "").trim();
+  c.waitingOn = (d.waitingOn || "").trim();
+  c.splits = splits;
+  sheetEditing = false; sheetDraft = null; sheetEditErr = "";
+  save(); refreshBoard(); renderSheet();
 }
 </script>
 
