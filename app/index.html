@@ -1005,6 +1005,21 @@
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{transition:none!important;animation:none!important}
   }
+  /* ============ centered column + case lifecycle (Dec 8, 2026) ======
+     AJ: "align everything to the Middle" — the whole app surface
+     (header, nav, book bar, KPIs, board, sections below) sits in one
+     centered column; the page background stays full-bleed. Phone
+     widths are below the cap and unaffected. */
+  .wrap{max-width:1320px;margin-inline:auto}
+  /* case sheet lifecycle actions — quiet row at the sheet's foot;
+     Delete is the one red element. */
+  .sheet-actions{display:flex;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--hair)}
+  .btn.danger-quiet{background:#fff;border:1px solid rgba(179,38,30,.45);color:var(--red)}
+  .btn.danger-quiet:hover{background:var(--red-bg);border-color:var(--red)}
+  /* archived view — the board's card language, one quiet list */
+  .arch-list{display:flex;flex-direction:column}
+  .arch-case{grid-template-rows:17px 14px}
+  .bv-arch-date{display:inline-flex;align-items:center;font-size:10px;font-weight:600;color:var(--faint);flex:none}
 </style>
 </head>
 <body>
@@ -1492,12 +1507,13 @@ function showTab(name){
 /* ============ DASHBOARD ============ */
 let filter = "All";
 function renderKPIs(){
-  const inflight = S.cases.filter(c => INFLIGHT.includes(statusOf(c)));
-  const stuck = S.cases.filter(c => c.stuck && INFLIGHT.includes(statusOf(c)));
+  const active = S.cases.filter(c => !c.archivedAt);
+  const inflight = active.filter(c => INFLIGHT.includes(statusOf(c)));
+  const stuck = active.filter(c => c.stuck && INFLIGHT.includes(statusOf(c)));
   const pending = inflight.reduce((a,c) => a + myFyc(c), 0);
   const stuckMoney = stuck.reduce((a,c) => a + myFyc(c), 0);
   const q = quarterOf({age: 0});
-  const produced = S.cases.filter(c => DONE.includes(statusOf(c)) && quarterOf(c) === q).reduce((a,c) => a + myFyc(c), 0);
+  const produced = active.filter(c => DONE.includes(statusOf(c)) && quarterOf(c) === q).reduce((a,c) => a + myFyc(c), 0);
   document.getElementById("kpis").innerHTML =
     kpi(inflight.length, "Cases") +
     kpi(stuck.length, "Stuck", "bad") +
@@ -1538,6 +1554,7 @@ function familyOf(p){
   return "Other";
 }
 function caseVisible(c){
+  if (c.archivedAt) return false;
   if (filter === "All") return true;
   if (filter === "Stuck only") return c.stuck;
   if (filter === "Completed") return DONE.includes(statusOf(c));
@@ -1550,12 +1567,13 @@ function statusSums(rows){
   return (one ? money(one) + " FYC" : "") + (rec ? (one ? " + " : "") + money(rec) + "/yr" : "") + (st ? ' \u00B7 <span class="sstuck">' + st + " stuck</span>" : "");
 }
 function renderFilters(){
-  const lines = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only"]);
+  const lines = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only", "Archived"]);
   const countFor = l => {
-    if (l === "All") return S.cases.length;
-    if (l === "Stuck only") return S.cases.filter(c => c.stuck).length;
-    if (l === "Completed") return S.cases.filter(c => DONE.includes(statusOf(c))).length;
-    return S.cases.filter(c => statusOf(c) === l).length;
+    if (l === "Archived") return S.cases.filter(c => c.archivedAt).length;
+    if (l === "All") return S.cases.filter(c => !c.archivedAt).length;
+    if (l === "Stuck only") return S.cases.filter(c => !c.archivedAt && c.stuck).length;
+    if (l === "Completed") return S.cases.filter(c => !c.archivedAt && DONE.includes(statusOf(c))).length;
+    return S.cases.filter(c => !c.archivedAt && statusOf(c) === l).length;
   };
   const phaseDot = l => {
     for (let i = 0; i < BV_PHASES.length; i++) if (BV_PHASES[i].stages.includes(l)) return '<span class="rail-dot p' + i + '"></span>';
@@ -1575,6 +1593,8 @@ function renderCases(){
     document.getElementById("caseList").innerHTML = '<div class="empty-cell">No cases yet. Import your book from a CSV, or tell Vera to add a case.</div>';
     return;
   }
+  if (filter === "Archived") { renderArchived(); return; }
+  const psShown = document.getElementById("phaseSeg"); if (psShown) psShown.style.display = "";
   const groups = STATUSES
     .map(s => ({s, rows: S.cases.filter(c => statusOf(c) === s && caseVisible(c)).slice().sort((a,b) => b.age - a.age)}))
     .filter(g => g.rows.length || filter === g.s);
@@ -1613,6 +1633,33 @@ function renderCases(){
   ).join("") : '<tr><td colspan="6" class="dim" style="padding:18px 8px">Nothing here under this filter.</td></tr>';
   document.getElementById("caseList").innerHTML = total ? boardHTML(groups) : '<div class="dim" style="padding:18px 4px">Nothing here under this filter.</div>';
   applyPhonePhase();
+}
+/* ============ ARCHIVED VIEW (Dec 8, 2026) ============
+   Archived cases live outside the pipeline: this list is the only
+   place they show. Opening one reuses the case sheet, which offers
+   Restore / Delete there instead of Archive / Delete. */
+function archDate(c){ return new Date(c.archivedAt).toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"}); }
+function archCard(c){
+  const prod = [c.product || c.type, c.company].filter(Boolean).join(" \u00B7 ");
+  return '<article class="bv-case arch-case" onclick="openCase(' + c.id + ')">' +
+    '<span class="bv-who">' + bvLabel(c.who) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
+    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
+    '<p class="bv-prod"><span class="bv-prod-t">' + prod + '</span><span class="bv-arch-date">Archived ' + archDate(c) + '</span></p></article>';
+}
+function renderArchived(){
+  const arch = S.cases.filter(c => c.archivedAt).slice()
+    .sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt));
+  const ps = document.getElementById("phaseSeg"); if (ps) ps.style.display = "none";
+  document.getElementById("caseRows").innerHTML = arch.length ? arch.map(c =>
+    '<tr onclick="openCase(' + c.id + ')"><td><span class="who">' + c.who + '</span>' + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
+    '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + c.company + '</span>' : '') + '</td>' +
+    '<td data-label="Stage" class="stagec">Archived</td>' +
+    '<td data-label="Age" class="age">' + archDate(c) + '</td>' +
+    '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td><td></td></tr>').join("")
+    : '<tr><td colspan="6" class="dim" style="padding:18px 8px">Nothing archived yet.</td></tr>';
+  document.getElementById("caseList").innerHTML = arch.length
+    ? '<div class="arch-list">' + arch.map(archCard).join("") + '</div>'
+    : '<div class="dim" style="padding:18px 4px">Nothing archived yet. Open a case and choose Archive to file it away \u2014 it stays restorable here.</div>';
 }
 /* ============ v17 BOARD — phases, stage groups, two-axis cards ============
    Presentation only: same cases, same filter, same openCase() target.
@@ -1673,7 +1720,7 @@ function applyPhonePhase(){
 }
 function renderProduction(){
   const el = document.getElementById("production"); if (!el) return;
-  const done = S.cases.filter(c => DONE.includes(statusOf(c)));
+  const done = S.cases.filter(c => !c.archivedAt && DONE.includes(statusOf(c)));
   if (!done.length) { el.innerHTML = '<div class="dim" style="padding:6px 2px">Nothing deposited or delivered yet.</div>'; return; }
   const byQ = {};
   done.forEach(c => { const q = quarterOf(c); byQ[q] = byQ[q] || {n:0, mine:0, size:0, key:qKey(c), open:0}; byQ[q].n++; byQ[q].mine += myFyc(c); byQ[q].size += (c.size || 0); if (!c.postDocs) byQ[q].open++; });
@@ -1715,6 +1762,7 @@ function renderSheet(){
     c.company ? ["Company", c.company] : null,
     c.product ? ["Product", c.product] : null,
     ["App date", fmtDate(appDateOf(c)) + " \u00B7 " + c.age + " days in flight"],
+    c.archivedAt ? ["Archived", archDate(c)] : null,
     c.size ? ["Case size", money(c.size)] : null,
     ["FYC", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round((c.share == null ? 1 : c.share) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
     splits ? ["Split with", splits] : null,
@@ -1734,7 +1782,10 @@ function renderSheet(){
     (open.length ? open.map(taskRow).join("") : '<p class="dim" style="padding:6px 0">No open tasks.</p>') +
     (done.length ? '<div class="stack-lbl">Closed (' + done.length + ')</div>' + done.map(taskRow).join("") : '') +
     '<div class="add-task"><input id="newTask" type="text" placeholder="Add a task to this case\u2026" onkeydown="if(event.key===\'Enter\')addTask()">' +
-    '<button class="btn" onclick="addTask()">Add</button></div>';
+    '<button class="btn" onclick="addTask()">Add</button></div>' +
+    (c.archivedAt
+      ? '<div class="sheet-actions"><button class="btn plain" onclick="restoreCase()">Restore</button><button class="btn danger-quiet" onclick="deleteCase()">Delete</button></div>'
+      : '<div class="sheet-actions"><button class="btn plain" onclick="archiveCase()">Archive</button><button class="btn danger-quiet" onclick="deleteCase()">Delete</button></div>');
 }
 function toggleTask(i){
   const t = sheetCase.tasks[i]; t.done = !t.done;
@@ -1746,6 +1797,35 @@ function addTask(){
   const v = inp.value.trim(); if (!v) return;
   sheetCase.tasks.push({t: v, done: false});
   save(); renderSheet(); renderCases(); renderTasks();
+}
+/* ============ CASE LIFECYCLE — archive / restore / delete (Dec 8, 2026) ============
+   Archive is one flag: c.archivedAt, an ISO timestamp (cloud column
+   cases.archived_at; null/absent = active). An archived case leaves
+   the board, the KPIs and the Tasks tab, but every field and task is
+   kept; Restore clears the flag and the case returns to the stage it
+   was in. Delete removes the case and its task stack outright — in
+   cloud mode the case leaving S.cases is what the sync engine diffs
+   into a row delete (a tombstone is written first; the case's task
+   rows cascade). Calendar events and licenses are separate objects
+   and are never touched by either action. */
+function refreshBoard(){ save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar(); }
+function archiveCase(){
+  if (!sheetCase) return;
+  if (!window.confirm("Archive " + sheetCase.who + "? It leaves the board and your numbers \u2014 find it under Archived to restore it.")) return;
+  sheetCase.archivedAt = new Date().toISOString();
+  closeSheet(); refreshBoard();
+}
+function restoreCase(){
+  if (!sheetCase) return;
+  delete sheetCase.archivedAt;
+  closeSheet(); refreshBoard();
+}
+function deleteCase(){
+  if (!sheetCase) return;
+  if (!window.confirm("Delete " + sheetCase.who + " permanently? The case and its tasks are removed and cannot be restored.")) return;
+  const id = sheetCase.id;
+  S.cases = S.cases.filter(c => c.id !== id);
+  closeSheet(); refreshBoard();
 }
 </script>
 
@@ -1773,7 +1853,7 @@ function allDated(){
   S.events.forEach(e => { const d = new Date(); d.setDate(d.getDate() + e.off); items.push({date: isoOf(d), time: e.time || "", kind: e.kind || "", title: e.title}); });
   S.renewals.forEach(r => items.push({date: r.date, time: "", kind: "ren", title: "Renewal — " + r.who + " (" + r.carrier + ")"}));
   S.licenses.forEach(L => items.push({date: L.expires, time: "", kind: "lic", title: L.state + " license renewal"}));
-  S.cases.forEach(c => c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + c.who}); }));
+  S.cases.forEach(c => { if (c.archivedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + c.who}); }); });
   return items;
 }
 function setCalMode(m){ calMode = m; renderCalendar(); }
@@ -2150,9 +2230,9 @@ function taskListRow(x){
 function renderTasks(){
   const el = document.getElementById("taskList"); if (!el) return;
   const dl = document.getElementById("qaCases");
-  if (dl) dl.innerHTML = S.cases.map(c => '<option value="' + c.who + '"></option>').join("");
+  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt).map(c => '<option value="' + c.who + '"></option>').join("");
   const items = [];
-  S.cases.forEach(c => (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})));
+  S.cases.forEach(c => { if (c.archivedAt) return; (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})); });
   const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String(a.t.due || "9999").localeCompare(String(b.t.due || "9999")));
   const done = items.filter(x => x.t.done);
   const names = ["Overdue", "Today", "Upcoming", "No date"], clss = ["ov", "td", "up", "nod"];
@@ -2173,7 +2253,7 @@ function toggleListTask(caseId, idx){
 function findOrCreateCase(label){
   const norm = (label || "").trim().replace(/\s+/g, " ").toUpperCase();
   if (!norm) return null;
-  let c = S.cases.find(x => x.who.toUpperCase() === norm);
+  let c = S.cases.find(x => !x.archivedAt && x.who.toUpperCase() === norm);
   if (!c) {
     c = {id: Date.now(), who: norm, type: "", company: "", product: "", status: "Pending", detail: "New case", age: 0, fyc: 0, credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []};
     S.cases.push(c);

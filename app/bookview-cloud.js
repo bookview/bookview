@@ -209,6 +209,7 @@
       waitingOn: r.waiting_on || "",
       recurring: !!r.recurring,
       stuck: !!r.stuck,
+      archivedAt: r.archived_at || undefined,
       tasks: (taskRows || [])
         .slice()
         .sort(function (a, b) { return a.position - b.position; })
@@ -426,7 +427,8 @@
       funding_source: c.funding || "",
       waiting_on: c.waitingOn || "",
       recurring: !!c.recurring,
-      stuck: !!c.stuck
+      stuck: !!c.stuck,
+      archived_at: c.archivedAt || null
     };
   }
   function taskPayload(t, caseUuid, owner, pos) {
