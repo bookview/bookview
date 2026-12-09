@@ -1041,6 +1041,8 @@
   .ef-split{display:flex;gap:8px;margin-bottom:8px}
   .ef-split .ef-code{flex:1}
   .ef-split .ef-pct{width:86px;flex:none}
+  .ef-other{margin-top:8px}
+  .ef-split .ef-other{flex:1;margin-top:0}
   body.bv-ro .sheet-actions .edit-btn{display:none}
 </style>
 </head>
@@ -1882,7 +1884,70 @@ let sheetEditing = false;
 let sheetDraft = null;
 let sheetEditErr = "";
 const LABEL_RE = /^[A-Za-z][A-Za-z'’-]*\s+[A-Za-z]\.?\s+[A-Za-z]\.?\s+\d+$/;
+/* AJ (Dec 8, 2026): "they should all be dropdowns — makes it easy to
+   choose." Every Edit field whose value comes from a known or
+   book-derived vocabulary is a <select>: Type over the app's canonical
+   type list (same list the built-in assistant matches at typeFromText);
+   Company / Product / Funding / Waiting on over the distinct values
+   already in the book; Stage detail over the details the book uses at
+   the currently chosen stage (the data model defines no per-stage
+   detail sets, so the book's own usage is the vocabulary); split codes
+   over the codes the book already splits with. Each of those also
+   carries the case's current value (always present, always
+   pre-selected, even when no list contains it) and an "Other…" entry
+   that reveals a text input whose value is saved verbatim. Picking a
+   value writes the same string the old text input wrote — a select is
+   just a chooser; the cloud payload is unchanged. */
+const CASE_TYPES = ["Life", "Annuity", "Advisory", "Medicare", "Medical", "Dental"];
+let efOther = {}; /* vocab fields currently in "Other…" free-text mode (UI-only, per edit session) */
 function efEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
+function efBookValues(fn){
+  const seen = new Set();
+  (S.cases || []).forEach(c => { const v = String(fn(c) || "").trim(); if (v) seen.add(v); });
+  return Array.from(seen).sort((a, b) => a.localeCompare(b));
+}
+function efSplitCodes(){
+  const seen = new Set();
+  (S.cases || []).forEach(c => (c.splits || []).forEach(s => { const v = String(s.code || "").trim(); if (v) seen.add(v); }));
+  return Array.from(seen).sort((a, b) => a.localeCompare(b));
+}
+function efOptions(values, current, withOther, otherOn){
+  const v = String(current || "");
+  let h = '<option value=""' + (!otherOn && v === "" ? " selected" : "") + '>\u2014</option>';
+  values.forEach(val => { h += '<option value="' + efEsc(val) + '"' + (!otherOn && val === v ? " selected" : "") + '>' + efEsc(val) + '</option>'; });
+  if (!otherOn && v !== "" && values.indexOf(v) === -1)
+    h += '<option value="' + efEsc(v) + '" selected>' + efEsc(v) + '</option>';
+  if (withOther) h += '<option value="__other__"' + (otherOn ? " selected" : "") + '>Other\u2026</option>';
+  return h;
+}
+function efVocabHTML(k, values, ph){
+  const other = !!efOther[k];
+  let h = '<select class="ef-in" onchange="editVocab(\'' + k + '\',this.value)">' + efOptions(values, sheetDraft[k], true, other) + '</select>';
+  if (other) h += '<input class="ef-in ef-other" id="efOther-' + k + '" type="text" placeholder="' + ph + '" value="' + efEsc(sheetDraft[k]) + '" oninput="editField(\'' + k + '\',this.value)">';
+  return h;
+}
+function editVocab(k, v){
+  if (!sheetDraft) return;
+  if (v === "__other__"){ efOther[k] = true; sheetDraft[k] = ""; }
+  else { efOther[k] = false; sheetDraft[k] = v; }
+  renderSheet();
+  if (v === "__other__"){ const el = document.getElementById("efOther-" + k); if (el) el.focus(); }
+}
+function editStatus(v){ if (!sheetDraft) return; sheetDraft.status = v; renderSheet(); /* detail options follow the stage */ }
+function efSplitCodeHTML(s, i){
+  const other = !!s.other;
+  let h = '<select class="ef-in ef-code" onchange="editSplitCode(' + i + ',this.value)">' + efOptions(efSplitCodes(), s.code, true, other) + '</select>';
+  if (other) h += '<input class="ef-in ef-other" type="text" placeholder="Agent code" value="' + efEsc(s.code) + '" oninput="editSplitOther(' + i + ',this.value)">';
+  return h;
+}
+function editSplitCode(i, v){
+  if (!sheetDraft || !sheetDraft.splits[i]) return;
+  const s = sheetDraft.splits[i];
+  if (v === "__other__"){ s.other = true; s.code = ""; }
+  else { s.other = false; s.code = v; }
+  renderSheet();
+}
+function editSplitOther(i, v){ if (sheetDraft && sheetDraft.splits[i]) sheetDraft.splits[i].code = v; }
 function efAge(){
   if (!sheetDraft || !sheetDraft.appDate) return 0;
   const a = new Date(sheetDraft.appDate + "T12:00:00"); if (isNaN(a)) return 0;
@@ -1913,6 +1978,7 @@ function startEdit(){
     splits: (c.splits || []).map(s => ({code: s.code || "", pct: s.pct == null ? "" : s.pct}))
   };
   sheetEditErr = "";
+  efOther = {};
   sheetEditing = true;
   renderSheet();
 }
@@ -1933,7 +1999,7 @@ function editCheck(k, el){ if (sheetDraft) sheetDraft[k] = !!el.checked; }
 function editSplit(i, k, v){ if (sheetDraft && sheetDraft.splits[i]) sheetDraft.splits[i][k] = v; }
 function addSplit(){ if (!sheetDraft) return; sheetDraft.splits.push({code: "", pct: ""}); renderSheet(); }
 function removeSplit(i){ if (!sheetDraft) return; sheetDraft.splits.splice(i, 1); renderSheet(); }
-function cancelEdit(){ sheetEditing = false; sheetDraft = null; sheetEditErr = ""; renderSheet(); }
+function cancelEdit(){ sheetEditing = false; sheetDraft = null; sheetEditErr = ""; efOther = {}; renderSheet(); }
 function editFormHTML(c){
   const d = sheetDraft;
   const row = (k, v) => '<div class="dk">' + k + '</div><div>' + v + '</div>';
@@ -1941,16 +2007,16 @@ function editFormHTML(c){
   const num = (k, v, attrs) => '<input class="ef-in" type="number" value="' + efEsc(v) + '" oninput="editField(\'' + k + '\',this.value)"' + (attrs || "") + '>';
   const opt = STATUSES.map(s => '<option value="' + s + '"' + (s === d.status ? " selected" : "") + '>' + s + '</option>').join("");
   const splitRows = d.splits.map((s, i) =>
-    '<div class="ef-split"><input class="ef-in ef-code" type="text" placeholder="Agent code" value="' + efEsc(s.code) + '" oninput="editSplit(' + i + ',\'code\',this.value)">' +
+    '<div class="ef-split">' + efSplitCodeHTML(s, i) +
     '<input class="ef-in ef-pct" type="number" min="0" max="100" placeholder="%" value="' + efEsc(s.pct) + '" oninput="editSplit(' + i + ',\'pct\',this.value)">' +
     '<button class="btn plain" onclick="removeSplit(' + i + ')">Remove</button></div>').join("");
   return '<div class="ef-grid">' +
     row("Label", txt("who", d.who)) +
-    row("Status", '<select class="ef-in" onchange="editField(\'status\',this.value)">' + opt + '</select>') +
-    row("Stage detail", txt("detail", d.detail)) +
-    row("Type", txt("type", d.type, ' list="efTypes"') + '<datalist id="efTypes"><option value="Life"></option><option value="Annuity"></option><option value="Medicare"></option><option value="Advisory"></option><option value="Medical"></option><option value="Dental"></option></datalist>') +
-    row("Company", txt("company", d.company)) +
-    row("Product", txt("product", d.product)) +
+    row("Status", '<select class="ef-in" onchange="editStatus(this.value)">' + opt + '</select>') +
+    row("Stage detail", efVocabHTML("detail", efBookValues(o => o.status === d.status ? o.detail : ""), "New stage detail")) +
+    row("Type", '<select class="ef-in" onchange="editField(\'type\',this.value)">' + efOptions(CASE_TYPES, d.type, false, false) + '</select>') +
+    row("Company", efVocabHTML("company", efBookValues(o => o.company), "New company")) +
+    row("Product", efVocabHTML("product", efBookValues(o => o.product), "New product")) +
     row("App date", '<input class="ef-in" type="date" value="' + efEsc(d.appDate) + '" onchange="editField(\'appDate\',this.value)">') +
     row("Age", '<span class="ef-ro" id="efAge">' + efAge() + ' days in flight — from the app date</span>') +
     row("FYC", num("fyc", d.fyc, ' min="0" step="any"')) +
@@ -1960,8 +2026,8 @@ function editFormHTML(c){
     row("Medical exam", '<input class="ef-in" type="date" value="' + efEsc(d.exam) + '" onchange="editField(\'exam\',this.value)">') +
     row("Case files", '<label class="ef-check"><input type="checkbox"' + (d.docs ? " checked" : "") + ' onchange="editCheck(\'docs\',this)"> Filed in cloud storage</label>') +
     row("Post-delivery files", '<label class="ef-check"><input type="checkbox"' + (d.postDocs ? " checked" : "") + ' onchange="editCheck(\'postDocs\',this)"> Stored in cloud</label>') +
-    row("Funding", txt("funding", d.funding)) +
-    row("Waiting on", txt("waitingOn", d.waitingOn)) +
+    row("Funding", efVocabHTML("funding", efBookValues(o => o.funding), "New funding source")) +
+    row("Waiting on", efVocabHTML("waitingOn", efBookValues(o => o.waitingOn), "Waiting on")) +
     (c.archivedAt ? row("Archived", '<span class="ef-ro">' + archDate(c) + ' — use Restore to unarchive</span>') : '') +
     row("Split with", '<div>' + splitRows + '<button class="btn plain" onclick="addSplit()">Add split</button></div>') +
     '</div>' +
@@ -2007,7 +2073,7 @@ function saveEdit(){
   c.funding = (d.funding || "").trim();
   c.waitingOn = (d.waitingOn || "").trim();
   c.splits = splits;
-  sheetEditing = false; sheetDraft = null; sheetEditErr = "";
+  sheetEditing = false; sheetDraft = null; sheetEditErr = ""; efOther = {};
   save(); refreshBoard(); renderSheet();
 }
 </script>
