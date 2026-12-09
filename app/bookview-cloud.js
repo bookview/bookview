@@ -210,6 +210,7 @@
       recurring: !!r.recurring,
       stuck: !!r.stuck,
       archivedAt: r.archived_at || undefined,
+      deletedAt: r.deleted_at || undefined,
       tasks: (taskRows || [])
         .slice()
         .sort(function (a, b) { return a.position - b.position; })
@@ -428,7 +429,8 @@
       waiting_on: c.waitingOn || "",
       recurring: !!c.recurring,
       stuck: !!c.stuck,
-      archived_at: c.archivedAt || null
+      archived_at: c.archivedAt || null,
+      deleted_at: c.deletedAt || null
     };
   }
   function taskPayload(t, caseUuid, owner, pos) {
@@ -1835,6 +1837,42 @@
     if (b) b.classList.remove("open");
   };
 
+  // Bring back from History (Dec 8, 2026): AJ went looking for the
+  // undo in the History sheet, so a history entry that records a
+  // case's deletion carries a Bring back button whenever that case
+  // is CURRENTLY soft-deleted (present in local state with deletedAt
+  // set). The join is case_id -> the case's cloud uuid, falling back
+  // to the label snapshot -> the case's current label (labels are
+  // unique in a book). Entries whose case was deleted forever, or
+  // already brought back, match nothing and stay text-only.
+  var histBackKeys = [];
+  function histDeletedCase(r) {
+    if (r.action !== "deleted") return null;
+    var cs = (typeof S !== "undefined" && S && S.cases) || [];
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i];
+      if (!c.deletedAt) continue;
+      if (r.case_id && c._uuid && r.case_id === c._uuid) return c;
+      if (r.case_label && c.who === r.case_label) return c;
+    }
+    return null;
+  }
+  window.bvHistoryBringBack = function (i) {
+    var key = histBackKeys[i];
+    if (key == null) return;
+    var cs = (typeof S !== "undefined" && S && S.cases) || [];
+    var c = null;
+    for (var j = 0; j < cs.length; j++) {
+      if (cs[j].deletedAt && (cs[j]._uuid === key || cs[j].who === key)) { c = cs[j]; break; }
+    }
+    if (!c) { window.bvHistoryOpen(); return; }  // stale row — reload the sheet
+    delete c.deletedAt;
+    delete c.deletedBy;
+    save();            // the normal path: localStorage + cloud sync writes deleted_at back to null
+    renderAll();       // board, KPIs, Tasks, calendar reflect the restore
+    window.bvHistoryOpen();  // re-render the sheet: this row's button is gone now
+  };
+
   function bvHistoryRender(rows) {
     var body = document.getElementById("bvHistoryBody");
     if (!body) return;
@@ -1842,15 +1880,22 @@
       body.innerHTML = '<p class="dim">No changes recorded yet. Case changes — who made them, and what moved — will appear here.</p>';
       return;
     }
+    histBackKeys = [];
     body.innerHTML = rows.map(function (r) {
       var what;
       if (r.action === "created") what = "created <b>" + supEsc(r.case_label) + "</b>";
       else if (r.action === "deleted") what = "deleted <b>" + supEsc(r.case_label) + "</b>";
       else what = "<b>" + supEsc(r.case_label) + "</b> — " + supEsc(r.detail || "updated");
+      var back = "";
+      var dc = histDeletedCase(r);
+      if (dc) {
+        histBackKeys.push(dc._uuid || dc.who);
+        back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
+      }
       return '<div class="bv-hist-row">' +
         '<span class="bv-hist-actor">' + supEsc(r.actor_label || "Someone") + "</span>" +
         '<span class="bv-hist-what">' + what + "</span>" +
-        '<span class="bv-hist-when">' + supEsc(supWhen(r.created_at)) + "</span></div>";
+        '<span class="bv-hist-when">' + supEsc(supWhen(r.created_at)) + "</span>" + back + "</div>";
     }).join("");
   }
 

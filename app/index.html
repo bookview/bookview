@@ -94,6 +94,8 @@
   .task input[type=checkbox]{width:19px;height:19px;margin-top:2px;accent-color:var(--blue);cursor:pointer;flex:none}
   .task .t{font-size:15px}
   .task.done .t{color:var(--faint);text-decoration:line-through}
+  .task-x{margin-left:auto;flex:none;background:none;border:0;color:var(--faint);font-size:17px;line-height:1;padding:2px 6px;cursor:pointer;border-radius:6px}
+  .task-x:hover{color:var(--red);background:#fdf0f0}
   .task .due{color:var(--faint);font-size:12.5px}
   .task .due.over{color:var(--red);font-weight:600}
   .stack-lbl{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 4px}
@@ -720,6 +722,7 @@
      database even if a control slips through. */
   body.bv-ro .qa,body.bv-ro .lic-form,body.bv-ro .add-task,
   body.bv-ro #chips,body.bv-ro .ai-input,body.bv-ro #bvSampleBar,
+  body.bv-ro .task-x,
   body.bv-ro .import-row .import-red{display:none}
   body.bv-ro .task input[type="checkbox"],
   body.bv-ro #taskList input[type="checkbox"]{pointer-events:none;opacity:.55}
@@ -1044,6 +1047,80 @@
   .ef-other{margin-top:8px}
   .ef-split .ef-other{flex:1;margin-top:0}
   body.bv-ro .sheet-actions .edit-btn{display:none}
+  /* ============ one bottom nav at every width (AJ, Dec 8) ========
+     The nav used to teleport: the .seg bar sat at the top on wide
+     screens and vanished below 900px, where the phone .tabbar took
+     over at the bottom. Now the SAME .seg bar (same markup, ids and
+     handlers) is fixed to the bottom of the viewport at EVERY
+     width, and the .tabbar never renders. The header stays at the
+     top — it is brand, not navigation. */
+  .tabbar{display:none!important}
+  .seg{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:40;margin:0;
+    display:flex;justify-content:center;flex-wrap:nowrap;
+    background:var(--surface);border-top:1px solid var(--hair);
+    box-shadow:0 -8px 28px rgba(15,30,58,.07);
+    padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+  .seg-inner.seg3{max-width:1120px;margin-inline:auto}
+  /* the bar speaks the phone tab bar's language at every width
+     (AJ, Dec 8: "match the app"): glyph over small label, muted
+     ink, the active destination in blue — no underline (that was
+     the top bar's idiom) and no pill. The four shared destinations
+     carry the tab bar's exact glyphs; Support and Sign out got
+     glyphs in the same stroke family; Vera keeps her hollow
+     violet ring, dead center. */
+  .seg-inner.seg3>button{display:flex;flex-direction:column;align-items:center;gap:2px;
+    border-bottom:0;border-radius:8px;padding:5px 4px;line-height:1;
+    font-size:11px;font-weight:500;letter-spacing:0;text-transform:none}
+  .seg-inner.seg3>button svg{width:20px;height:20px;flex:none}
+  .seg button.active{background:transparent;box-shadow:none;color:var(--blue);border-bottom-color:transparent;font-weight:600}
+  .seg button.va-tab.active{background:transparent;box-shadow:none;color:var(--navy);border-bottom-color:transparent}
+  /* scroll room so the bar never covers the board's last row or
+     the footer — replaces the phone-only 112px tab-bar padding. */
+  body{padding-bottom:86px}
+  /* Vera from the bottom bar on phones: openVA() adds .open to
+     #vaPanel, but below 900px the panel was display:none unless
+     the retired tab bar's showMobile() set body.mv-ai. Mirror that
+     presentation for .open — panel markup and handlers untouched. */
+  @media(max-width:900px){
+    body:has(#vaPanel.open) main{display:none}
+    #vaPanel.open{display:flex}
+  }
+  /* phone fit: all 7 slots stay on one row at ~390px — slightly
+     smaller glyphs and labels, tighter padding, smaller Vera ring. */
+  @media(max-width:640px){
+    .seg{padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+    .seg-inner.seg3{gap:2px}
+    .seg-inner.seg3>button{font-size:10px;padding:6px 1px;gap:2px}
+    .seg-inner.seg3>button svg{width:19px;height:19px}
+    .seg .orb-tile.tab{width:18px;height:18px}
+  }
+  /* floating pills retired (AJ, Dec 8): bottom bar only. Support
+     and Sign out are bar items; the pills duplicated them and
+     collided with the bar (the sign-out pill sat ON the phone tab
+     bar). The JS hooks stay and stay harmless — bvSupportToggle /
+     bvSignOut themselves are untouched; the pill elements are
+     simply never displayed (!important so the cloud JS that
+     un-hides them inline cannot resurrect them). */
+  #bvSupportBtn{display:none!important}
+  #bvSignOut{display:none!important}
+  /* the cloud status toast is a transient note, not navigation —
+     it stays, floated clear above the bottom bar at every width,
+     same left anchoring as before. */
+  #bvSyncPill{bottom:calc(76px + env(safe-area-inset-bottom))}
+  /* book switcher retired (AJ, Dec 8): no "Your book · History ·
+     Share" row under the header. #bvBookBar now sits in the
+     Pipeline card's header row (markup); cloud JS still fills and
+     reveals it exactly as before (it clears the inline
+     display:none, then these rules apply). The book label is
+     hidden — the dashboard IS your book — and the two actions
+     render as small, quiet ghost buttons, right-aligned on the
+     title's line, subordinate to the card title. */
+  .bv-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #bvBookBar{display:flex;align-items:center;justify-content:flex-end;gap:8px;
+    flex-wrap:nowrap;margin:0;font-size:12px;color:var(--sub)}
+  #bvBookBar .bv-book-ctx{display:none}
+  #bvBookBar .bv-book-btns{display:inline-flex;gap:6px}
+  #bvBookBar .btn{font-size:12px;padding:5px 11px}
 </style>
 </head>
 <body>
@@ -1147,31 +1224,18 @@
 
   <div class="seg">
     <div class="seg-inner seg3">
-      <button id="tab-dash" class="active" onclick="showTab('dash')">Dashboard</button>
-      <button id="tab-tasks" onclick="showTab('tasks')">Tasks</button>
-      <button id="tab-lic" onclick="showTab('lic')">Licenses</button>
+      <button id="tab-dash" class="active" onclick="showTab('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Dashboard</button>
+      <button id="tab-tasks" onclick="showTab('tasks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 5.2 7.9 8.6 4.6M3.5 12.2l1.7 1.7 3.4-3.3M3.5 18.2l1.7 1.7 3.4-3.3M12 6h9M12 12h9M12 18h9"/></svg>Tasks</button>
+      <button id="tab-lic" onclick="showTab('lic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>Licenses</button>
       <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
-      <button id="tab-cal" onclick="showTab('cal')">Calendar</button>
-      <button id="tab-support" style="display:none" onclick="bvShowSupport()">Support</button>
+      <button id="tab-cal" onclick="showTab('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+      <button id="tab-support" style="display:none" onclick="bvShowSupport()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support</button>
       <!-- AJ (Dec 5): Sign out lives in the bar too, so everything sits
-           in one place — same bvSignOut() handler as the floating pill,
-           which stays: at phone widths the bar hides and the pill is
-           the sign-out path. -->
-      <button id="tab-signout" onclick="bvSignOut()">Sign out</button>
+           in one place — same bvSignOut() handler as the floating pill.
+           (Dec 8: the bar is now at the bottom at EVERY width and the
+           floating pill is retired — this button is the sign-out path.) -->
+      <button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button>
     </div>
-  </div>
-
-  <!-- SHARING (Stage 2, migration 0007) — book context bar. Cloud mode
-       only: bookview-cloud.js fills and reveals it once the board
-       loads (whose book this is + your role in it + Share/History).
-       The app has no Settings view; this bar is the book's settings
-       surface. Stays hidden in demo mode. -->
-  <div id="bvBookBar" style="display:none">
-    <span class="bv-book-ctx" id="bvBookCtx"></span>
-    <span class="bv-book-btns">
-      <button class="btn plain" onclick="bvHistoryOpen()">History</button>
-      <button class="btn plain" onclick="bvShareOpen()">Share</button>
-    </span>
   </div>
 
   <div class="layout">
@@ -1180,7 +1244,24 @@
       <section id="view-dash">
         <div class="kpis" id="kpis"></div>
         <div class="card casescard">
-          <h2>Pipeline</h2>
+          <div class="bv-card-head">
+            <h2>Pipeline</h2>
+            <!-- SHARING (Stage 2, migration 0007) — History + Share.
+                 Cloud mode only: bookview-cloud.js fills and reveals
+                 this row once the board loads. It used to sit under
+                 the header as the "Your book" switcher bar; AJ (Dec 8)
+                 retired the switcher — the buttons live here now, on
+                 the Pipeline card's header row, and the book label is
+                 hidden by CSS (the dashboard IS your book). Same ids,
+                 same handlers; stays hidden in demo mode. -->
+            <div id="bvBookBar" style="display:none">
+              <span class="bv-book-ctx" id="bvBookCtx"></span>
+              <span class="bv-book-btns">
+                <button class="btn plain" onclick="bvHistoryOpen()">History</button>
+                <button class="btn plain" onclick="bvShareOpen()">Share</button>
+              </span>
+            </div>
+          </div>
           <div class="filters" id="filters"></div>
           <p class="bv-legend"><span>Next-task date:</span><span><span class="bv-dot urgent"></span>Overdue or today</span><span><span class="bv-dot soon"></span>Due within 2 days</span><span><span class="bv-dot later"></span>Later</span></p>
           <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import a CSV</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download a Template</button><button class="btn" onclick="downloadBook()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download my book (CSV)</button><span>Load your existing book — identifiers are stripped on your device, never saved.</span></div>
@@ -1531,7 +1612,7 @@ function showTab(name){
 /* ============ DASHBOARD ============ */
 let filter = "All";
 function renderKPIs(){
-  const active = S.cases.filter(c => !c.archivedAt);
+  const active = S.cases.filter(c => !c.archivedAt && !c.deletedAt);
   const inflight = active.filter(c => INFLIGHT.includes(statusOf(c)));
   const stuck = active.filter(c => c.stuck && INFLIGHT.includes(statusOf(c)));
   const pending = inflight.reduce((a,c) => a + myFyc(c), 0);
@@ -1579,6 +1660,7 @@ function familyOf(p){
 }
 function caseVisible(c){
   if (c.archivedAt) return false;
+  if (c.deletedAt) return false;
   if (filter === "All") return true;
   if (filter === "Stuck only") return c.stuck;
   if (filter === "Completed") return DONE.includes(statusOf(c));
@@ -1591,13 +1673,14 @@ function statusSums(rows){
   return (one ? money(one) + " FYC" : "") + (rec ? (one ? " + " : "") + money(rec) + "/yr" : "") + (st ? ' \u00B7 <span class="sstuck">' + st + " stuck</span>" : "");
 }
 function renderFilters(){
-  const lines = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only", "Archived"]);
+  const lines = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only", "Archived", "Deleted"]);
   const countFor = l => {
-    if (l === "Archived") return S.cases.filter(c => c.archivedAt).length;
-    if (l === "All") return S.cases.filter(c => !c.archivedAt).length;
-    if (l === "Stuck only") return S.cases.filter(c => !c.archivedAt && c.stuck).length;
-    if (l === "Completed") return S.cases.filter(c => !c.archivedAt && DONE.includes(statusOf(c))).length;
-    return S.cases.filter(c => !c.archivedAt && statusOf(c) === l).length;
+    if (l === "Deleted") return S.cases.filter(c => c.deletedAt).length;
+    if (l === "Archived") return S.cases.filter(c => c.archivedAt && !c.deletedAt).length;
+    if (l === "All") return S.cases.filter(c => !c.archivedAt && !c.deletedAt).length;
+    if (l === "Stuck only") return S.cases.filter(c => !c.archivedAt && !c.deletedAt && c.stuck).length;
+    if (l === "Completed") return S.cases.filter(c => !c.archivedAt && !c.deletedAt && DONE.includes(statusOf(c))).length;
+    return S.cases.filter(c => !c.archivedAt && !c.deletedAt && statusOf(c) === l).length;
   };
   const phaseDot = l => {
     for (let i = 0; i < BV_PHASES.length; i++) if (BV_PHASES[i].stages.includes(l)) return '<span class="rail-dot p' + i + '"></span>';
@@ -1618,6 +1701,7 @@ function renderCases(){
     return;
   }
   if (filter === "Archived") { renderArchived(); return; }
+  if (filter === "Deleted") { renderDeleted(); return; }
   const psShown = document.getElementById("phaseSeg"); if (psShown) psShown.style.display = "";
   const groups = STATUSES
     .map(s => ({s, rows: S.cases.filter(c => statusOf(c) === s && caseVisible(c)).slice().sort((a,b) => b.age - a.age)}))
@@ -1671,7 +1755,7 @@ function archCard(c){
     '<p class="bv-prod"><span class="bv-prod-t">' + prod + '</span><span class="bv-arch-date">Archived ' + archDate(c) + '</span></p></article>';
 }
 function renderArchived(){
-  const arch = S.cases.filter(c => c.archivedAt).slice()
+  const arch = S.cases.filter(c => c.archivedAt && !c.deletedAt).slice()
     .sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt));
   const ps = document.getElementById("phaseSeg"); if (ps) ps.style.display = "none";
   document.getElementById("caseRows").innerHTML = arch.length ? arch.map(c =>
@@ -1684,6 +1768,39 @@ function renderArchived(){
   document.getElementById("caseList").innerHTML = arch.length
     ? '<div class="arch-list">' + arch.map(archCard).join("") + '</div>'
     : '<div class="dim" style="padding:18px 4px">Nothing archived yet. Open a case and choose Archive to file it away \u2014 it stays restorable here.</div>';
+}
+/* ============ DELETED VIEW (Dec 8, 2026) ============
+   Delete is a soft flag: c.deletedAt, an ISO timestamp (cloud column
+   cases.deleted_at; null/absent = not deleted), exactly the shape of
+   archivedAt. A deleted case leaves the board, the KPIs, the Tasks
+   tab and the calendar, but every field and task is kept, and Bring
+   back clears the flag — the case returns to the stage it was in (or
+   to Archived, if it was archived when deleted). Only Delete forever
+   removes the case outright: in cloud mode the case leaving S.cases
+   is what the sync engine diffs into a tombstone + row delete. */
+function delDate(c){ return new Date(c.deletedAt).toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"}); }
+function delCard(c){
+  const prod = [c.product || c.type, c.company].filter(Boolean).join(" \u00B7 ");
+  const when = "Deleted " + delDate(c) + (c.deletedBy ? " \u00B7 by " + c.deletedBy : "");
+  return '<article class="bv-case arch-case" onclick="openCase(' + c.id + ')">' +
+    '<span class="bv-who">' + bvLabel(c.who) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
+    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
+    '<p class="bv-prod"><span class="bv-prod-t">' + prod + '</span><span class="bv-arch-date">' + when + '</span></p></article>';
+}
+function renderDeleted(){
+  const del = S.cases.filter(c => c.deletedAt).slice()
+    .sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
+  const ps = document.getElementById("phaseSeg"); if (ps) ps.style.display = "none";
+  document.getElementById("caseRows").innerHTML = del.length ? del.map(c =>
+    '<tr onclick="openCase(' + c.id + ')"><td><span class="who">' + c.who + '</span>' + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
+    '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + c.company + '</span>' : '') + '</td>' +
+    '<td data-label="Stage" class="stagec">Deleted</td>' +
+    '<td data-label="Age" class="age">' + delDate(c) + '</td>' +
+    '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td><td></td></tr>').join("")
+    : '<tr><td colspan="6" class="dim" style="padding:18px 8px">Nothing deleted.</td></tr>';
+  document.getElementById("caseList").innerHTML = del.length
+    ? '<div class="arch-list">' + del.map(delCard).join("") + '</div>'
+    : '<div class="dim" style="padding:18px 4px">Nothing deleted. Open a case and choose Delete to move it here \u2014 it stays restorable until you delete it forever.</div>';
 }
 /* ============ v17 BOARD — phases, stage groups, two-axis cards ============
    Presentation only: same cases, same filter, same openCase() target.
@@ -1744,7 +1861,7 @@ function applyPhonePhase(){
 }
 function renderProduction(){
   const el = document.getElementById("production"); if (!el) return;
-  const done = S.cases.filter(c => !c.archivedAt && DONE.includes(statusOf(c)));
+  const done = S.cases.filter(c => !c.archivedAt && !c.deletedAt && DONE.includes(statusOf(c)));
   if (!done.length) { el.innerHTML = '<div class="dim" style="padding:6px 2px">Nothing deposited or delivered yet.</div>'; return; }
   const byQ = {};
   done.forEach(c => { const q = quarterOf(c); byQ[q] = byQ[q] || {n:0, mine:0, size:0, key:qKey(c), open:0}; byQ[q].n++; byQ[q].mine += myFyc(c); byQ[q].size += (c.size || 0); if (!c.postDocs) byQ[q].open++; });
@@ -1778,8 +1895,9 @@ function renderSheet(){
   const open = c.tasks.map((t,i) => ({t,i})).filter(x => !x.t.done);
   const done = c.tasks.map((t,i) => ({t,i})).filter(x => x.t.done);
   const taskRow = x =>
-    '<label class="task ' + (x.t.done ? "done" : "") + '"><input type="checkbox" ' + (x.t.done ? "checked" : "") +
-    ' onchange="toggleTask(' + x.i + ')"><span><span class="t">' + x.t.t + '</span>' + (x.t.done ? "" : dueLabel(x.t)) + '</span></label>';
+    '<label class="task ' + (x.t.done ? "done" : "") + '"><input type="checkbox" ' + (x.t.done ? "checked" : "") + (c.deletedAt ? " disabled" : "") +
+    ' onchange="toggleTask(' + x.i + ')"><span><span class="t">' + x.t.t + '</span>' + (x.t.done ? "" : dueLabel(x.t)) + '</span>' +
+    (c.deletedAt ? '' : '<button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteTask(' + x.i + ');event.preventDefault();event.stopPropagation();">\u00D7</button>') + '</label>';
   const splits = (c.splits || []).map(s => s.code + " \u00B7 " + s.pct + "%").join(", ");
   const rows = [
     ["Status", c.status + (c.detail ? " \u2014 " + c.detail : "")],
@@ -1788,6 +1906,7 @@ function renderSheet(){
     c.product ? ["Product", c.product] : null,
     ["App date", fmtDate(appDateOf(c)) + " \u00B7 " + c.age + " days in flight"],
     c.archivedAt ? ["Archived", archDate(c)] : null,
+    c.deletedAt ? ["Deleted", delDate(c) + (c.deletedBy ? " \u00B7 by " + c.deletedBy : "") + " \u2014 use Bring back to restore it"] : null,
     c.size ? ["Case size", money(c.size)] : null,
     ["FYC", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round((c.share == null ? 1 : c.share) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
     splits ? ["Split with", splits] : null,
@@ -1801,18 +1920,31 @@ function renderSheet(){
     '<button class="sheet-close" onclick="closeSheet()">\u2715</button>' +
     '<h3>' + c.who + (c.product ? ' \u2014 ' + c.product : '') + '</h3>' +
     (sheetEditing ? editFormHTML(c) : '<div class="dgrid">' + rows.map(r => '<div class="dk">' + r[0] + '</div><div>' + r[1] + '</div>').join("") + '</div>') +
-    (c.stuck && open.length === 0
+    (c.stuck && open.length === 0 && !c.deletedAt
       ? '<div class="court-banner">\u23F3 This case is stalled with <b>no open tasks on your side</b> \u2014 the ball is in the carrier\u2019s court. A status call is the only move.</div>' : '') +
     '<div class="stack-lbl">Task stack \u2014 open (' + open.length + ')</div>' +
     (open.length ? open.map(taskRow).join("") : '<p class="dim" style="padding:6px 0">No open tasks.</p>') +
     (done.length ? '<div class="stack-lbl">Closed (' + done.length + ')</div>' + done.map(taskRow).join("") : '') +
+    (c.deletedAt ? '' :
     '<div class="add-task"><input id="newTask" type="text" placeholder="Add a task to this case\u2026" onkeydown="if(event.key===\'Enter\')addTask()">' +
-    '<button class="btn" onclick="addTask()">Add</button></div>' +
+    '<button class="btn" onclick="addTask()">Add</button></div>') +
     '<div class="sheet-actions" id="sheetActions">' + actionsHTML(c) + '</div>';
 }
 function toggleTask(i){
   const t = sheetCase.tasks[i]; t.done = !t.done;
   if (openTasks(sheetCase).length || !sheetCase.stuck) { /* stuck flag stays until stage moves in the real product */ }
+  save(); renderSheet(); renderCases(); renderKPIs(); renderTasks();
+}
+/* Per-task delete (Dec 8, 2026): tasks had no remove control at all,
+   so removing one meant reaching for the case Delete \u2014 the root
+   cause of AJ's accidental case deletion. The \u00D7 sits on the task
+   row itself, far from the case action row, and needs no confirm:
+   it removes only that task, through the same save() path (cloud
+   per-row task sync rides it). preventDefault in the row markup
+   keeps the click from toggling the row's checkbox. */
+function deleteTask(i){
+  if (!sheetCase || !sheetCase.tasks[i]) return;
+  sheetCase.tasks.splice(i, 1);
   save(); renderSheet(); renderCases(); renderKPIs(); renderTasks();
 }
 function addTask(){
@@ -1826,11 +1958,18 @@ function addTask(){
    cases.archived_at; null/absent = active). An archived case leaves
    the board, the KPIs and the Tasks tab, but every field and task is
    kept; Restore clears the flag and the case returns to the stage it
-   was in. Delete removes the case and its task stack outright — in
-   cloud mode the case leaving S.cases is what the sync engine diffs
-   into a row delete (a tombstone is written first; the case's task
-   rows cascade). Calendar events and licenses are separate objects
-   and are never touched by either action. */
+   was in. Delete is the same shape of flag — c.deletedAt (cloud
+   column cases.deleted_at) — because an accidental delete must be
+   recoverable (AJ, Dec 8: "I should be able to bring back 'History'
+   cases, sometimes agents may close it accidentally"): the case
+   leaves every surface exactly like an archived one, waits under
+   Deleted, and Bring back clears the flag. Only Delete forever, from
+   the Deleted view's sheet, removes the case and its task stack
+   outright — in cloud mode the case leaving S.cases is what the sync
+   engine diffs into a row delete (a tombstone is written first; the
+   case's task rows cascade). A soft delete writes NO tombstone: the
+   case never leaves S.cases. Calendar events and licenses are
+   separate objects and are never touched by any of these actions. */
 function refreshBoard(){ save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar(); }
 /* In-app confirm (Dec 8, 2026): Archive/Delete used window.confirm,
    which automated browsers swallow and which looked cheap anyway.
@@ -1840,10 +1979,13 @@ let sheetConfirm = null;
 function actionsHTML(c){
   if (sheetEditing) return '<button class="btn" onclick="saveEdit()">Save</button><button class="btn plain" onclick="cancelEdit()">Cancel</button>';
   if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + c.who + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
-  if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + c.who + ' permanently? The case and its tasks are removed and cannot be restored.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + c.who + '? It leaves the board and your numbers \u2014 find it under Deleted to bring it back.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "deleteForever") return '<span class="sa-q">Delete ' + c.who + ' forever? The case and its tasks are removed permanently and cannot be restored.</span><button class="btn danger-quiet" onclick="deleteForeverCase()">Delete forever</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (c.deletedAt)
+    return '<button class="btn plain" onclick="bringBackCase()">Bring back</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'deleteForever\')">Delete forever</button>';
   return c.archivedAt
-    ? '<button class="btn plain edit-btn" onclick="startEdit()">Edit</button><button class="btn plain" onclick="restoreCase()">Restore</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>'
-    : '<button class="btn plain edit-btn" onclick="startEdit()">Edit</button><button class="btn plain" onclick="askSheetConfirm(\'archive\')">Archive</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete</button>';
+    ? '<button class="btn plain edit-btn" onclick="startEdit()">Edit</button><button class="btn plain" onclick="restoreCase()">Restore</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete case</button>'
+    : '<button class="btn plain edit-btn" onclick="startEdit()">Edit</button><button class="btn plain" onclick="askSheetConfirm(\'archive\')">Archive</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'delete\')">Delete case</button>';
 }
 function askSheetConfirm(kind){ sheetConfirm = kind; document.getElementById("sheetActions").innerHTML = actionsHTML(sheetCase); }
 function cancelSheetConfirm(){ sheetConfirm = null; document.getElementById("sheetActions").innerHTML = actionsHTML(sheetCase); }
@@ -1858,6 +2000,22 @@ function restoreCase(){
   closeSheet(); refreshBoard();
 }
 function deleteCase(){
+  if (!sheetCase) return;
+  sheetCase.deletedAt = new Date().toISOString();
+  /* who deleted it, when the app knows: cloud mode exposes the
+     signed-in user on window.BV (demo mode has no identity, so the
+     Deleted view simply omits it). Session-local garnish \u2014 the
+     deleted_at column is the synced fact. */
+  if (window.BV && window.BV.user && window.BV.user.email) sheetCase.deletedBy = window.BV.user.email;
+  closeSheet(); refreshBoard();
+}
+function bringBackCase(){
+  if (!sheetCase) return;
+  delete sheetCase.deletedAt;
+  delete sheetCase.deletedBy;
+  closeSheet(); refreshBoard();
+}
+function deleteForeverCase(){
   if (!sheetCase) return;
   const id = sheetCase.id;
   S.cases = S.cases.filter(c => c.id !== id);
@@ -1956,6 +2114,7 @@ function efAge(){
 }
 function startEdit(){
   if (!sheetCase) return;
+  if (sheetCase.deletedAt) return; /* a deleted case is read-only until brought back (no Edit button is offered either) */
   if (document.body.classList.contains("bv-ro")) return; /* viewers never edit (the button is CSS-hidden too) */
   sheetConfirm = null;
   const c = sheetCase;
@@ -2102,7 +2261,7 @@ function allDated(){
   S.events.forEach(e => { const d = new Date(); d.setDate(d.getDate() + e.off); items.push({date: isoOf(d), time: e.time || "", kind: e.kind || "", title: e.title}); });
   S.renewals.forEach(r => items.push({date: r.date, time: "", kind: "ren", title: "Renewal — " + r.who + " (" + r.carrier + ")"}));
   S.licenses.forEach(L => items.push({date: L.expires, time: "", kind: "lic", title: L.state + " license renewal"}));
-  S.cases.forEach(c => { if (c.archivedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + c.who}); }); });
+  S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + c.who}); }); });
   return items;
 }
 function setCalMode(m){ calMode = m; renderCalendar(); }
@@ -2539,14 +2698,14 @@ function taskListRow(x){
       '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + x.t.t + '</div>' +
       '<div class="tmeta">' + x.c.who + (x.c.company ? ' \u00B7 ' + x.c.company : '') + (x.c.product ? ' \u00B7 ' + x.c.product : '') +
       ' <span class="tdue ' + x.m.cls + '">' + x.m.label + '</span></div>' +
-    '</div><span class="tchev">\u203A</span></div>';
+    '</div><span class="tchev">\u203A</span><button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteListTask(' + x.c.id + ',' + x.i + ');event.stopPropagation();">\u00D7</button></div>';
 }
 function renderTasks(){
   const el = document.getElementById("taskList"); if (!el) return;
   const dl = document.getElementById("qaCases");
-  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt).map(c => '<option value="' + c.who + '"></option>').join("");
+  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + c.who + '"></option>').join("");
   const items = [];
-  S.cases.forEach(c => { if (c.archivedAt) return; (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})); });
+  S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})); });
   const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String(a.t.due || "9999").localeCompare(String(b.t.due || "9999")));
   const done = items.filter(x => x.t.done);
   const names = ["Overdue", "Today", "Upcoming", "No date"], clss = ["ov", "td", "up", "nod"];
@@ -2564,10 +2723,18 @@ function toggleListTask(caseId, idx){
   c.tasks[idx].done = !c.tasks[idx].done;
   save(); renderTasks(); renderCases(); renderKPIs();
 }
+/* Tasks-tab twin of the sheet's per-task delete (Dec 8, 2026): same
+   \u00D7, same no-confirm rule \u2014 task deletion exists everywhere a
+   task is shown, so nobody reaches for Delete case by mistake. */
+function deleteListTask(caseId, idx){
+  const c = S.cases.find(x => x.id === caseId); if (!c || !c.tasks[idx]) return;
+  c.tasks.splice(idx, 1);
+  save(); renderTasks(); renderCases(); renderKPIs();
+}
 function findOrCreateCase(label){
   const norm = (label || "").trim().replace(/\s+/g, " ").toUpperCase();
   if (!norm) return null;
-  let c = S.cases.find(x => !x.archivedAt && x.who.toUpperCase() === norm);
+  let c = S.cases.find(x => !x.archivedAt && !x.deletedAt && x.who.toUpperCase() === norm);
   if (!c) {
     c = {id: Date.now(), who: norm, type: "", company: "", product: "", status: "Pending", detail: "New case", age: 0, fyc: 0, credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []};
     S.cases.push(c);
