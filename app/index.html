@@ -2455,8 +2455,11 @@ function draftCard(summary, onOk, opts){
     if (opts.label) existing.label = opts.label;
     if (!existing.summaries.includes(summary)) existing.summaries.push(summary);
     existing.fns.push(onOk);
-    if (opts.draftId) existing.draftIds.push(opts.draftId);
-    if (opts.onCancel) existing.onCancels.push(opts.onCancel);
+    // draftIds/onCancels stay index-parallel with fns (nulls where a
+    // step has none) so __bvDiscardDraft splices the right step —
+    // a misaligned splice could leave a superseded step confirmable.
+    existing.draftIds.push(opts.draftId || null);
+    existing.onCancels.push(opts.onCancel || null);
     existing.el.querySelector(".draft-intro").textContent =
       "Updated draft \u2014 nothing is saved until you confirm:";
     existing.el.querySelector(".dt").innerHTML = existing.summaries.join("<br>");
@@ -2465,8 +2468,8 @@ function draftCard(summary, onOk, opts){
     return existing;
   }
   const entry = { el: null, label: opts.label || "", summaries: [summary], fns: [onOk],
-    draftIds: opts.draftId ? [opts.draftId] : [],
-    onCancels: opts.onCancel ? [opts.onCancel] : [] };
+    draftIds: [opts.draftId || null],
+    onCancels: [opts.onCancel || null] };
   const d = document.createElement("div"); d.className = "msg bot";
   d.innerHTML = '<span class="draft-intro">Here\u2019s the draft \u2014 nothing is saved until you confirm:</span><div class="draft"><div class="dt">' + summary + '</div>' +
     '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
@@ -2487,7 +2490,7 @@ function draftCard(summary, onOk, opts){
     openDrafts.delete(key);
     if (pending === onOk) pending = null;
     const card = d.querySelector(".draft"); if (card) card.remove();
-    entry.onCancels.forEach(fn => { try { fn(); } catch (e) { /* best effort */ } });
+    entry.onCancels.forEach(fn => { try { if (fn) fn(); } catch (e) { /* best effort */ } });
     botMsg("Cancelled \u2014 nothing was saved.");
   };
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
@@ -2498,7 +2501,7 @@ function draftCard(summary, onOk, opts){
    to drop a superseded card without applying it. */
 window.__bvOpenDraftIds = function(){
   const ids = [];
-  openDrafts.forEach(e => e.draftIds.forEach(id => ids.push(id)));
+  openDrafts.forEach(e => e.draftIds.forEach(id => { if (id) ids.push(id); }));
   return ids;
 };
 window.__bvDiscardDraft = function(draftId){
