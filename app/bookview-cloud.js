@@ -330,6 +330,13 @@
         if (fr) fr.classList.remove("open");
         renderAll();
         setPill("Cloud board loaded ✓", false);
+        // Batch 1: Vera's notebook rides the board load (fire and
+        // forget — nbLoad never rejects and hides its section if
+        // the notes table is not there yet), so the count is right
+        // before the panel opens. nbLoad is hoisted; NB itself is
+        // initialized during the initial script run, before boot's
+        // async session callbacks can reach loadBoard.
+        nbLoad();
         // The member list feeds the book bar only — fire and
         // forget, so first-run/sample timing never waits on it.
         bvLoadMembers().then(function () {
@@ -594,8 +601,11 @@
       var remoteTasks = rs[1].data || [];
 
       // 1) Tombstones first: a delete beats any local state.
+      // FIX-006: a tombstone whose case was recovered from History
+      // is spent — it must never delete the recovered case.
       tombs.forEach(function (tb) {
         bumpCursor(tb.deleted_at);
+        if (tb.recovered_at) return;
         if (!BV.base.cases[tb.case_id]) return;
         var lc = localCase(tb.case_id);
         if (lc && caseDirty(lc)) {
@@ -871,17 +881,71 @@
           // the delete before it can write the case back. Insert
           // errors are ignored on purpose (pre-0008 backend, or a
           // teammate deleted it first — same end state).
-          return sb.from("case_tombstones").insert({
+          // FIX-006: the tombstone carries a full snapshot of the
+          // case + tasks so History can recover it — no delete is
+          // truly permanent. Prefer the fresh snapshot the app
+          // stashed at Delete-forever time (it includes unsynced
+          // edits); fall back to the base payload + task stack.
+          var snapshot = null;
+          try {
+            var stash = JSON.parse(localStorage.getItem("bvDeletedSnapshots") || "{}");
+            var stashed = stash[uuid] ||
+              (gone.payload && stash[gone.payload.label]);
+            if (stashed) {
+              snapshot = {
+                v: 1,
+                case: casePayload(stashed, board, owner, today),
+                tasks: (stashed.tasks || []).map(function (t, i) {
+                  return { title: t.t, done: !!t.done, due_date: t.due || null, position: i };
+                })
+              };
+            }
+          } catch (e) { /* fall through to the base snapshot */ }
+          if (!snapshot && gone.payload) {
+            snapshot = {
+              v: 1,
+              case: gone.payload,
+              tasks: (gone.tasks || []).map(function (bt) {
+                return { title: bt.title, done: !!bt.done, due_date: bt.due || null, position: bt.pos || 0 };
+              })
+            };
+          }
+          var tomb = {
             board_id: board, owner_id: owner, case_id: uuid,
             client_ref: gone.payload ? gone.payload.client_ref : null,
             case_label: gone.payload ? gone.payload.label : "",
             deleted_by: BV.user.id, deleted_by_label: BV.user.email || ""
-          }).then(function () { /* see above */ }, function () { /* see above */ })
+          };
+          var withSnapshot = Object.assign({}, tomb, { snapshot: snapshot });
+          return sb.from("case_tombstones").insert(withSnapshot)
+            .then(function (r) {
+              if (!r.error) return;
+              // Pre-FIX-006 backend (no snapshot column) or a
+              // duplicate tombstone: retry plain so the delete
+              // still propagates, and say so in the sync notes —
+              // recoverability is the one thing that must not fail
+              // silently.
+              return sb.from("case_tombstones").insert(tomb)
+                .then(function (r2) {
+                  if (!r2.error) {
+                    notes.push((tomb.case_label || "A case") +
+                      " was deleted, but its recoverable snapshot could not be stored.");
+                  }
+                });
+            }, function () { /* see above */ })
           .then(function () {
             return sb.from("cases").delete().eq("id", uuid)
               .then(function (r) { if (r.error) throw r.error; });
           })
-          .then(function () { delete BV.base.cases[uuid]; });
+          .then(function () {
+            delete BV.base.cases[uuid];
+            try {
+              var stash2 = JSON.parse(localStorage.getItem("bvDeletedSnapshots") || "{}");
+              delete stash2[uuid];
+              if (gone.payload) delete stash2[gone.payload.label];
+              localStorage.setItem("bvDeletedSnapshots", JSON.stringify(stash2));
+            } catch (e) { /* stash cleanup is best-effort */ }
+          });
         });
       });
 
@@ -1060,7 +1124,11 @@
 
     botMsg("…");
     var thinking = chat.lastChild;
-    invokeVA({ action: "draft", message: v, history: history }).then(function (data) {
+    // FIX-002: tell the server which drafts are on screen so a new
+    // fact about the same case amends the open draft (one card per
+    // case) instead of leaving a stale card behind.
+    var openDraftIds = (window.__bvOpenDraftIds && window.__bvOpenDraftIds()) || [];
+    invokeVA({ action: "draft", message: v, history: history, open_draft_ids: openDraftIds }).then(function (data) {
       if (thinking && thinking.parentNode) thinking.remove();
       if (!data || data.error) {
         if (data && data.error === "out_of_tasks") {
@@ -1082,23 +1150,360 @@
         botMsg("🔒 Before anything was sent, I stripped: " + kinds + ". BookView never stores or sends client identifiers.");
       }
       var act = data.action || {};
-      if (act.type === "answer") {
+      // Batch 1: a clarification is Vera asking a question back —
+      // no draft exists (draft_id is null), nothing to confirm.
+      // It renders exactly like an answer.
+      if (act.type === "answer" || data.clarification) {
         botMsg((act.payload && act.payload.text) || "Done.");
         return;
       }
+      // FIX-002: the server amended this fact into an open draft and
+      // superseded the old one — drop its card without applying it;
+      // the merged draft below is the one card for the case.
+      if (data.superseded_draft_id && window.__bvDiscardDraft) {
+        window.__bvDiscardDraft(data.superseded_draft_id);
+      }
+      if (!data.draft_id) {
+        // Defensive (Batch 1): a non-answer with no draft must never
+        // reach the confirm path. Show whatever text came back.
+        botMsg((act.payload && act.payload.text) || act.summary || "Done.");
+        return;
+      }
+      var payload = act.payload || {};
+      // A merged (compound) draft carries its steps in
+      // payload.actions; key the card by the first step's case so
+      // the registry still treats it as that case's one open card.
+      var labelSource = (act.type === "compound" &&
+          Array.isArray(payload.actions) && payload.actions.length)
+        ? (payload.actions[0].payload || {})
+        : payload;
+      var draftLabel = labelSource.label ||
+        (labelSource.first
+          ? labelSource.first + " " + (labelSource.middle_initial ? labelSource.middle_initial + ". " : "") +
+            (labelSource.last_initial || "") + "."
+          : "");
       draftCard("<b>Vera draft:</b> " + (act.summary || act.type), function () {
-        invokeVA({ action: "confirm", draft_id: data.draft_id }).then(function (res) {
+        return invokeVA({ action: "confirm", draft_id: data.draft_id }).then(function (res) {
           if (res && res.ok) {
             botMsg(res.applied || "Saved.");
             applyBalance(res.balance);
             loadBoard();
+            // A confirmed draft may have written a notebook note
+            // ("remember…") — refresh the list behind the chat.
+            window.bvRefreshNotebook();
           } else {
             botMsg("Couldn't save that — " + ((res && res.error) || "please try again") + ". Nothing was written.");
           }
         });
+      }, {
+        key: draftLabel && window.draftKeyForLabel ? draftKeyForLabel(draftLabel) : undefined,
+        label: draftLabel || undefined,
+        draftId: data.draft_id,
+        onCancel: function () {
+          invokeVA({ action: "cancel", draft_id: data.draft_id });
+        }
       });
     });
   };
+
+  // ------------------------------------------------------------ Vera's notebook
+  // Batch 1 (context + memory): the durable notes Vera carries for
+  // this book, in public.va_notes (id, owner_id, note, created_at;
+  // the Batch 1 migration adds category/source/updated_at). The
+  // quiet "Notebook" section under the Vera chat lists them; the
+  // agent can add, edit inline, and delete. Notes belong to the
+  // BOOK, so owner_id is BV.bookOwnerId — the same resolution every
+  // load/save uses — and an editor's notes land in the owner's
+  // notebook. Viewers read the list only: no controls render, the
+  // write functions refuse, and RLS is the backstop.
+  //
+  // Graceful absence is the contract: the section starts hidden in
+  // the markup and is revealed only after a successful query. If
+  // the full column set errors (migration not applied yet), we
+  // retry with the original columns; if that errors too (no table,
+  // no access), the section stays hidden and the app never breaks.
+  // A later refresh retries, so the notebook appears on its own
+  // once the backend catches up. Note text is only ever written to
+  // the DOM via textContent/value — never innerHTML.
+  var NB = {
+    notes: [],
+    hasMeta: true,     // category/source/updated_at columns present
+    loading: null,     // in-flight load promise (dedupe)
+    busy: false,       // a write is in flight
+    editingId: null,   // note being edited inline
+    editDraft: null,   // in-progress edit text (survives a failed save)
+    editFocusedId: null,
+    confirmDeleteId: null,
+    bound: false
+  };
+
+  function nbEl(id) { return document.getElementById(id); }
+  function nbReadOnly() { return BV.role === "viewer"; }
+
+  function nbErr(msg) {
+    var e = nbEl("vaNotebookErr");
+    if (!e) return;
+    e.textContent = msg || "";
+    e.className = "va-nb-err" + (msg ? " show" : "");
+  }
+
+  function nbRender() {
+    var section = nbEl("vaNotebook");
+    var list = nbEl("vaNotebookList");
+    var count = nbEl("vaNotebookCount");
+    if (!section || !list) return;
+    if (count) count.textContent = NB.notes.length ? String(NB.notes.length) : "";
+    var toggle = nbEl("vaNotebookToggle");
+    if (toggle) toggle.disabled = NB.busy;
+    var addBtn = nbEl("vaNotebookAddBtn");
+    if (addBtn) addBtn.disabled = NB.busy;
+    var add = nbEl("vaNotebookAdd");
+    if (add) add.style.display = nbReadOnly() ? "none" : "";
+    list.textContent = "";
+    if (!NB.notes.length) {
+      var empty = document.createElement("li");
+      empty.className = "va-nb-empty";
+      empty.textContent = "Nothing here yet — tell Vera “remember…” and she’ll keep it here.";
+      list.appendChild(empty);
+      return;
+    }
+    NB.notes.forEach(function (n) {
+      var li = document.createElement("li");
+      li.className = "va-nb-note";
+      if (!nbReadOnly() && NB.editingId === n.id) {
+        var ta = document.createElement("textarea");
+        ta.className = "va-nb-edit";
+        ta.rows = 2;
+        ta.value = NB.editDraft != null ? NB.editDraft : (n.note || "");
+        ta.setAttribute("aria-label", "Edit notebook note");
+        li.appendChild(ta);
+        li.appendChild(nbActions([
+          { label: "Save", fn: function () { nbSaveEdit(n.id, ta.value); } },
+          { label: "Cancel", fn: function () { NB.editingId = null; NB.editDraft = null; nbErr(""); nbRender(); } }
+        ]));
+        list.appendChild(li);
+        if (NB.editFocusedId !== n.id) {
+          NB.editFocusedId = n.id;
+          ta.focus();
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }
+        return;
+      }
+      var text = document.createElement("div");
+      text.className = "va-nb-text";
+      text.textContent = n.note || "";
+      li.appendChild(text);
+      var meta = document.createElement("div");
+      meta.className = "va-nb-meta";
+      if (n.category && n.category !== "general") {
+        var chip = document.createElement("span");
+        chip.className = "va-nb-chip";
+        chip.textContent = n.category;
+        meta.appendChild(chip);
+      }
+      if (n.source === "vera") {
+        var mark = document.createElement("span");
+        mark.className = "va-nb-vera";
+        var ring = document.createElement("i");
+        ring.setAttribute("aria-hidden", "true");
+        mark.appendChild(ring);
+        mark.appendChild(document.createTextNode("Vera"));
+        meta.appendChild(mark);
+      }
+      if (!nbReadOnly()) {
+        if (NB.confirmDeleteId === n.id) {
+          var ask = document.createElement("span");
+          ask.className = "va-nb-acts";
+          var q = document.createElement("span");
+          q.className = "va-nb-ask";
+          q.textContent = "Delete this note?";
+          ask.appendChild(q);
+          ask.appendChild(nbBtn("Delete", "va-nb-del", function () { nbDelete(n.id); }));
+          ask.appendChild(nbBtn("Keep", "", function () { NB.confirmDeleteId = null; nbRender(); }));
+          meta.appendChild(ask);
+        } else {
+          meta.appendChild(nbActions([
+            { label: "Edit", fn: function () { NB.editingId = n.id; NB.editDraft = null; NB.editFocusedId = null; NB.confirmDeleteId = null; nbErr(""); nbRender(); } },
+            { label: "Delete", cls: "va-nb-del", fn: function () { NB.confirmDeleteId = n.id; nbErr(""); nbRender(); } }
+          ]));
+        }
+      }
+      if (meta.childNodes.length) li.appendChild(meta);
+      list.appendChild(li);
+    });
+  }
+
+  function nbBtn(label, cls, fn) {
+    var b = document.createElement("button");
+    b.type = "button";
+    if (cls) b.className = cls;
+    b.textContent = label;
+    b.disabled = NB.busy;
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function nbActions(items) {
+    var wrap = document.createElement("span");
+    wrap.className = "va-nb-acts";
+    items.forEach(function (it) { wrap.appendChild(nbBtn(it.label, it.cls || "", it.fn)); });
+    return wrap;
+  }
+
+  function nbQuery(cols) {
+    return sb.from("va_notes").select(cols)
+      .eq("owner_id", BV.bookOwnerId)
+      .order("created_at", { ascending: false });
+  }
+
+  // Load (or reload) the notebook. Resolves true when the section
+  // is live, false when it stays hidden. Never rejects.
+  function nbLoad() {
+    var section = nbEl("vaNotebook");
+    if (!section || !BV.bookOwnerId) return Promise.resolve(false);
+    if (NB.loading) return NB.loading;
+    NB.loading = nbQuery("id,note,category,source,created_at,updated_at")
+      .then(function (res) {
+        if (!res.error) { NB.hasMeta = true; return res; }
+        // Pre-migration backend: fall back to the original columns.
+        return nbQuery("id,note,created_at").then(function (res2) {
+          if (!res2.error) NB.hasMeta = false;
+          return res2;
+        });
+      })
+      .then(function (res) {
+        NB.loading = null;
+        if (res.error) {
+          section.hidden = true;
+          console.warn("[BookView] notebook unavailable — section hidden", res.error);
+          return false;
+        }
+        NB.notes = res.data || [];
+        section.hidden = false;
+        nbRender();
+        return true;
+      })
+      .catch(function (e) {
+        NB.loading = null;
+        section.hidden = true;
+        console.warn("[BookView] notebook unavailable — section hidden", e);
+        return false;
+      });
+    return NB.loading;
+  }
+  // Parent builds / draft-confirm flows call this after Vera writes
+  // a note so the list behind the chat is already current.
+  window.bvRefreshNotebook = function () { return nbLoad(); };
+
+  function nbWrite(op, failMsg) {
+    if (nbReadOnly() || NB.busy || !BV.bookOwnerId) return Promise.resolve(false);
+    NB.busy = true;
+    nbErr("");
+    // Freeze the controls in place — no re-render, so an in-progress
+    // edit keeps its text while the write is in flight.
+    var section = nbEl("vaNotebook");
+    if (section) {
+      Array.prototype.forEach.call(section.querySelectorAll("button"), function (b) {
+        b.disabled = true;
+      });
+    }
+    return op().then(function (res) {
+      NB.busy = false;
+      if (res && res.error) throw res.error;
+      return nbLoad();
+    }).catch(function (e) {
+      NB.busy = false;
+      console.warn("[BookView] notebook write failed", e);
+      nbErr(failMsg);
+      nbRender();
+      return false;
+    });
+  }
+
+  function nbAdd() {
+    var inp = nbEl("vaNotebookInput");
+    var v = inp ? (inp.value || "").trim() : "";
+    if (!v) return;
+    // category/source take their column defaults ('general' /
+    // 'agent') — and are simply absent pre-migration, so the
+    // insert shape works against either backend.
+    nbWrite(function () {
+      return sb.from("va_notes").insert({ owner_id: BV.bookOwnerId, note: v });
+    }, "Couldn’t add that note — please try again.").then(function (ok) {
+      if (ok && inp) inp.value = "";
+    });
+  }
+
+  function nbSaveEdit(id, raw) {
+    var v = (raw || "").trim();
+    if (!v) { nbErr("A note can’t be empty — delete it instead."); return; }
+    NB.editDraft = raw;
+    var patch = { note: v };
+    if (NB.hasMeta) patch.updated_at = new Date().toISOString();
+    nbWrite(function () {
+      return sb.from("va_notes").update(patch)
+        .eq("id", id).eq("owner_id", BV.bookOwnerId);
+    }, "Couldn’t save that note — please try again.").then(function (ok) {
+      if (ok) { NB.editingId = null; NB.editDraft = null; nbRender(); }
+    });
+  }
+
+  function nbDelete(id) {
+    nbWrite(function () {
+      return sb.from("va_notes").delete()
+        .eq("id", id).eq("owner_id", BV.bookOwnerId);
+    }, "Couldn’t delete that note — please try again.").then(function (ok) {
+      if (ok) { NB.confirmDeleteId = null; nbRender(); }
+    });
+  }
+
+  function nbBind() {
+    if (NB.bound) return;
+    var toggle = nbEl("vaNotebookToggle");
+    var body = nbEl("vaNotebookBody");
+    var section = nbEl("vaNotebook");
+    var inp = nbEl("vaNotebookInput");
+    var addBtn = nbEl("vaNotebookAddBtn");
+    if (!toggle || !body || !section) return;
+    NB.bound = true;
+    toggle.addEventListener("click", function () {
+      var open = body.hidden;
+      body.hidden = !open;
+      section.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) nbLoad();
+    });
+    if (addBtn) addBtn.addEventListener("click", nbAdd);
+    if (inp) inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") nbAdd();
+    });
+  }
+  nbBind();
+
+  // Sign-out / book identity gone: clear and hide, so one book's
+  // notes never linger into the next session. Called from
+  // shareReset (function declaration — hoisted, and NB is
+  // initialized long before any sign-out can fire).
+  function nbReset() {
+    NB.notes = [];
+    NB.editingId = null;
+    NB.editDraft = null;
+    NB.confirmDeleteId = null;
+    var section = nbEl("vaNotebook");
+    if (section) section.hidden = true;
+    nbErr("");
+  }
+
+  // Load when the Vera panel opens. openVA is the app script's
+  // global; wrap it rather than editing app.html's handler. The
+  // first load also rides loadBoard (below), so the count is
+  // already right before the panel is ever opened.
+  if (typeof window.openVA === "function") {
+    var localOpenVA = window.openVA;
+    window.openVA = function () {
+      localOpenVA();
+      nbLoad();
+    };
+  }
 
   // ------------------------------------------------------------ support chat
   // Human support, in-app (AJ, Dec 4 2026): a user must be able to
@@ -1819,13 +2224,21 @@
     if (b) b.classList.add("open");
     var body = document.getElementById("bvHistoryBody");
     if (body) body.innerHTML = '<p class="dim">Loading&hellip;</p>';
-    sb.from("case_history").select("*")
-      .eq("board_id", BV.boardId)
-      .order("created_at", { ascending: false })
-      .limit(100)
-      .then(function (res) {
-        if (res.error) throw res.error;
-        bvHistoryRender(res.data || []);
+    // FIX-006: History also reads the tombstone snapshots so a
+    // deleted-forever case can be recovered from here. A backend
+    // without the snapshot column just yields no Recover buttons.
+    Promise.all([
+      sb.from("case_history").select("*")
+        .eq("board_id", BV.boardId)
+        .order("created_at", { ascending: false })
+        .limit(100),
+      sb.from("case_tombstones").select("*")
+        .eq("board_id", BV.boardId)
+        .not("snapshot", "is", null)
+        .is("recovered_at", null)
+    ]).then(function (rs) {
+        if (rs[0].error) throw rs[0].error;
+        bvHistoryRender(rs[0].data || [], rs[1].error ? [] : (rs[1].data || []));
       })
       .catch(function (e) {
         console.error("[BookView] history load failed", e);
@@ -1873,7 +2286,71 @@
     window.bvHistoryOpen();  // re-render the sheet: this row's button is gone now
   };
 
-  function bvHistoryRender(rows) {
+  // FIX-006 recover: re-insert the case + tasks from the tombstone
+  // snapshot under the original label, then mark the tombstone
+  // recovered so reconcile never deletes the recovered case.
+  var histRecoverKeys = [];
+  var histRecoverTombs = {};
+  function histRecoverableTomb(r, tombs) {
+    if (r.action !== "deleted" || BV.role === "viewer") return null;
+    var cs = (typeof S !== "undefined" && S && S.cases) || [];
+    // Already back on the board (recovered or never left): no button.
+    for (var i = 0; i < cs.length; i++) {
+      if (!cs[i].deletedAt && r.case_label && cs[i].who === r.case_label) return null;
+    }
+    for (var j = 0; j < (tombs || []).length; j++) {
+      var tb = tombs[j];
+      if (!tb.snapshot || tb.recovered_at) continue;
+      if ((r.case_id && tb.case_id === r.case_id) ||
+          (r.case_label && tb.case_label === r.case_label)) return tb;
+    }
+    return null;
+  }
+  window.bvHistoryRecover = function (i) {
+    var tb = histRecoverTombs[histRecoverKeys[i]];
+    if (!tb || !tb.snapshot || !tb.snapshot.case) { window.bvHistoryOpen(); return; }
+    var snap = tb.snapshot;
+    var newId = crypto.randomUUID();
+    var row = Object.assign({}, snap.case, {
+      id: newId,
+      board_id: BV.boardId,
+      owner_id: BV.bookOwnerId,
+      client_ref: newId,
+      deleted_at: null
+      // archived_at rides along: a case deleted from Archived
+      // recovers back to Archived, matching Bring back.
+    });
+    sb.from("cases").insert(row).then(function (res) {
+      if (res.error) throw res.error;
+      var tasks = (snap.tasks || []).map(function (t, pos) {
+        return {
+          case_id: newId, owner_id: BV.bookOwnerId,
+          title: t.title, done: !!t.done,
+          due_date: t.due_date || null,
+          position: typeof t.position === "number" ? t.position : pos
+        };
+      });
+      return tasks.length
+        ? sb.from("case_tasks").insert(tasks).then(function (r2) {
+            if (r2.error) throw r2.error;
+          })
+        : null;
+    }).then(function () {
+      return sb.from("case_tombstones")
+        .update({ recovered_at: new Date().toISOString() })
+        .eq("id", tb.id);
+    }).then(function () {
+      return loadBoard();
+    }).then(function () {
+      window.bvHistoryOpen();
+    }).catch(function (e) {
+      console.error("[BookView] recover failed", e);
+      var body = document.getElementById("bvHistoryBody");
+      if (body) body.innerHTML = '<p class="dim">Couldn\u2019t recover that case \u2014 please try again.</p>';
+    });
+  };
+
+  function bvHistoryRender(rows, tombs) {
     var body = document.getElementById("bvHistoryBody");
     if (!body) return;
     if (!rows.length) {
@@ -1881,6 +2358,8 @@
       return;
     }
     histBackKeys = [];
+    histRecoverKeys = [];
+    histRecoverTombs = {};
     body.innerHTML = rows.map(function (r) {
       var what;
       if (r.action === "created") what = "created <b>" + supEsc(r.case_label) + "</b>";
@@ -1891,6 +2370,14 @@
       if (dc) {
         histBackKeys.push(dc._uuid || dc.who);
         back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
+      } else {
+        // FIX-006: deleted forever, but a snapshot exists — Recover.
+        var tb = histRecoverableTomb(r, tombs);
+        if (tb) {
+          histRecoverKeys.push(tb.id);
+          histRecoverTombs[tb.id] = tb;
+          back = '<button class="btn plain" onclick="bvHistoryRecover(' + (histRecoverKeys.length - 1) + ')">Recover</button>';
+        }
       }
       return '<div class="bv-hist-row">' +
         '<span class="bv-hist-actor">' + supEsc(r.actor_label || "Someone") + "</span>" +
@@ -1901,6 +2388,7 @@
 
   function shareReset() {
     BV.bookOwnerId = null; BV.role = "owner"; BV.members = []; BV.bookOwnerLabel = "";
+    nbReset(); // Batch 1: the notebook belongs to the book just left
     var bar = document.getElementById("bvBookBar");
     if (bar) bar.style.display = "none";
     document.body.classList.remove("bv-ro");

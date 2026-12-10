@@ -1121,6 +1121,51 @@
   #bvBookBar .bv-book-ctx{display:none}
   #bvBookBar .bv-book-btns{display:inline-flex;gap:6px}
   #bvBookBar .btn{font-size:12px;padding:5px 11px}
+  /* Vera's notebook (Batch 1 — context + memory): a quiet collapsible
+     under the chat holding the durable notes Vera carries. Markup in
+     the Vera panel; behavior in bookview-cloud.js. The section stays
+     hidden until the cloud layer confirms the notes table answers,
+     so demo mode and pre-migration backends never show a dead UI. */
+  .va-nb{border-top:1px solid var(--hair);margin-top:12px;padding-top:4px}
+  .va-nb[hidden],.va-nb-body[hidden]{display:none}
+  .va-nb-toggle{display:flex;align-items:center;gap:7px;width:100%;background:none;border:0;
+    padding:8px 2px;cursor:pointer;font:600 13px inherit;color:var(--navy);text-align:left}
+  .va-nb-toggle .va-nb-count{font-weight:500;color:var(--faint)}
+  .va-nb-toggle .va-nb-chev{margin-left:auto;color:var(--faint);font-size:11px;
+    transition:transform 150ms ease-out}
+  .va-nb.open .va-nb-chev{transform:rotate(180deg)}
+  .va-nb-list{list-style:none;margin:0;padding:0;max-height:196px;overflow-y:auto}
+  .va-nb-note{padding:9px 2px;border-bottom:1px solid var(--line2)}
+  .va-nb-note:last-child{border-bottom:0}
+  .va-nb-text{font-size:14px;line-height:1.45;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+  .va-nb-meta{display:flex;align-items:center;gap:8px;margin-top:5px}
+  .va-nb-chip{font-size:11px;font-weight:600;color:var(--sub);background:var(--fill);
+    border-radius:999px;padding:2px 8px}
+  .va-nb-vera{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--faint)}
+  .va-nb-vera i{width:8px;height:8px;flex:none;border:1.5px solid var(--violet);border-radius:50%}
+  .va-nb-acts{margin-left:auto;display:inline-flex;gap:2px;align-items:center}
+  .va-nb-acts button{background:none;border:0;padding:3px 6px;cursor:pointer;
+    font:500 12.5px inherit;color:var(--faint);border-radius:6px}
+  .va-nb-acts button:hover{color:var(--navy);background:var(--fill)}
+  .va-nb-acts button.va-nb-del:hover{color:var(--red);background:var(--red-bg)}
+  .va-nb-acts .va-nb-ask{font-size:12.5px;color:var(--sub)}
+  .va-nb-empty{font-size:13.5px;color:var(--faint);line-height:1.5;padding:8px 2px 10px}
+  .va-nb-add{display:flex;gap:8px;margin-top:10px}
+  .va-nb-add input{flex:1;min-width:0;border:1px solid var(--hair);background:#fff;border-radius:8px;
+    padding:9px 12px;font-size:14px;font:inherit;outline:none}
+  .va-nb-add input:focus{border-color:var(--blue)}
+  .va-nb-add button{border:0;background:var(--blue);color:#fff;font:600 13.5px inherit;
+    padding:9px 16px;border-radius:8px;cursor:pointer;flex:none}
+  .va-nb-add button:disabled{opacity:.55;cursor:default}
+  .va-nb-edit{width:100%;box-sizing:border-box;border:1px solid var(--hair);background:#fff;
+    border-radius:8px;padding:9px 12px;font-size:14px;font:inherit;line-height:1.45;outline:none;resize:vertical}
+  .va-nb-edit:focus{border-color:var(--blue)}
+  .va-nb-err{display:none;color:var(--red);background:var(--red-bg);border-radius:8px;
+    padding:8px 11px;font-size:13px;margin-top:10px}
+  .va-nb-err.show{display:block}
+  /* viewers read the notebook; they never write it (cloud JS also
+     withholds the controls — this is the chrome-level backstop) */
+  body.bv-ro .va-nb-add,body.bv-ro .va-nb-acts{display:none}
 </style>
 </head>
 <body>
@@ -1371,6 +1416,25 @@
         <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
         <button onclick="sendAI()" aria-label="Send">↑</button>
       </div>
+      <!-- Vera's notebook (Batch 1): durable notes Vera carries.
+           Behavior in bookview-cloud.js; hidden until the cloud
+           layer confirms the notes table answers. -->
+      <section class="va-nb" id="vaNotebook" hidden aria-label="Notebook">
+        <button class="va-nb-toggle" id="vaNotebookToggle" type="button"
+          aria-expanded="false" aria-controls="vaNotebookBody">
+          Notebook<span class="va-nb-count" id="vaNotebookCount"></span>
+          <span class="va-nb-chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="va-nb-body" id="vaNotebookBody" hidden>
+          <ul class="va-nb-list" id="vaNotebookList"></ul>
+          <div class="va-nb-add" id="vaNotebookAdd">
+            <input id="vaNotebookInput" type="text" placeholder="Add a note…"
+              aria-label="Add a notebook note" autocomplete="off">
+            <button id="vaNotebookAddBtn" type="button">Add</button>
+          </div>
+          <div class="va-nb-err" id="vaNotebookErr" role="alert"></div>
+        </div>
+      </section>
     </aside>
   </div>
 
@@ -1464,7 +1528,7 @@
     <div class="fr-logo">Book<span>View</span></div>
     <div class="bv-wstep" data-step="1">
       <h3>1 · Your board</h3>
-      <p class="dim">Every case, every carrier, one screen. The four numbers up top — Cases, Stuck, Pending, Produced — are your whole book at a glance. Cases are labels only (a first name, initials, and a number): BookView never stores client identifiers.</p>
+      <p class="dim">Every case, every carrier, one screen. The five numbers up top — Production, Cases, Pending, Stuck, Renewals — are your whole book at a glance. Cases are labels only (a first name, initials, and a number): BookView never stores client identifiers.</p>
     </div>
     <div class="bv-wstep" data-step="2" style="display:none">
       <h3>2 · Meet Vera</h3>
@@ -1967,7 +2031,9 @@ function addTask(){
    the Deleted view's sheet, removes the case and its task stack
    outright — in cloud mode the case leaving S.cases is what the sync
    engine diffs into a row delete (a tombstone is written first; the
-   case's task rows cascade). A soft delete writes NO tombstone: the
+   case's task rows cascade). Since FIX-006 the tombstone carries a
+   full snapshot of the case + tasks, and History can recover it —
+   no user-facing delete is truly permanent (AJ, Dec 8, 2026). A soft delete writes NO tombstone: the
    case never leaves S.cases. Calendar events and licenses are
    separate objects and are never touched by any of these actions. */
 function refreshBoard(){ save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar(); }
@@ -1980,7 +2046,7 @@ function actionsHTML(c){
   if (sheetEditing) return '<button class="btn" onclick="saveEdit()">Save</button><button class="btn plain" onclick="cancelEdit()">Cancel</button>';
   if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + c.who + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
   if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + c.who + '? It leaves the board and your numbers \u2014 find it under Deleted to bring it back.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
-  if (sheetConfirm === "deleteForever") return '<span class="sa-q">Delete ' + c.who + ' forever? The case and its tasks are removed permanently and cannot be restored.</span><button class="btn danger-quiet" onclick="deleteForeverCase()">Delete forever</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "deleteForever") return '<span class="sa-q">Delete ' + c.who + ' forever? It leaves the board and Deleted \u2014 but History keeps a recoverable copy of the case and its tasks, so you can bring it back from there.</span><button class="btn danger-quiet" onclick="deleteForeverCase()">Delete forever</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
   if (c.deletedAt)
     return '<button class="btn plain" onclick="bringBackCase()">Bring back</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'deleteForever\')">Delete forever</button>';
   return c.archivedAt
@@ -2018,6 +2084,16 @@ function bringBackCase(){
 function deleteForeverCase(){
   if (!sheetCase) return;
   const id = sheetCase.id;
+  /* FIX-006 (Dec 10, 2026): no delete is truly permanent. Stash a
+     full snapshot of the case + tasks before it leaves S.cases; the
+     cloud sync attaches it to the tombstone row, and History's
+     Recover button re-inserts from it. The stash lives in
+     localStorage so it survives the sync debounce and a reload. */
+  try {
+    const stash = JSON.parse(localStorage.getItem("bvDeletedSnapshots") || "{}");
+    stash[sheetCase._uuid || sheetCase.who] = JSON.parse(JSON.stringify(sheetCase));
+    localStorage.setItem("bvDeletedSnapshots", JSON.stringify(stash));
+  } catch (e) { /* sync falls back to its base-snapshot copy */ }
   S.cases = S.cases.filter(c => c.id !== id);
   closeSheet(); refreshBoard();
 }
@@ -2342,7 +2418,7 @@ window.addEventListener("resize", fitMonth);
 
 /* ============ AI ASSISTANT (simulated command layer) ============ */
 const chat = document.getElementById("chat");
-let pending = null; // {kind, payload, summary}
+let pending = null; // legacy mirror of the most recent draft's confirm fn
 function botMsg(html){
   const d = document.createElement("div"); d.className = "msg bot"; d.innerHTML = html;
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
@@ -2351,15 +2427,99 @@ function userMsg(text){
   const d = document.createElement("div"); d.className = "msg user"; d.textContent = text;
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
-function draftCard(summary, onOk){
-  pending = onOk;
-  const d = document.createElement("div"); d.className = "msg bot";
-  d.innerHTML = 'Here\u2019s the draft — nothing is saved until you confirm:<div class="draft"><div class="dt">' + summary + '</div>' +
-    '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
-  d.querySelector(".ok").onclick = () => { const f = pending; pending = null; d.querySelector(".draft").remove(); if (f) f(); };
-  d.querySelector(".no").onclick = () => { pending = null; d.querySelector(".draft").remove(); botMsg("Cancelled — nothing was saved."); };
-  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+/* Open-draft registry (FIX-002, Dec 10, 2026): one draft card per
+   case at a time. Before this, every new fact produced a FRESH card
+   and the stale one lingered — worse, Confirm ran whichever draft
+   was newest (a single shared `pending`), so confirming the old
+   card silently applied the new draft. Now drafts are keyed (case
+   stem / license state / event), a new fact for the same key AMENDS
+   the open card in place — summaries accumulate, confirm applies
+   every step in arrival order — and Cancel discards the whole card
+   cleanly. Cloud drafts carry their server draft_id so the cloud
+   layer can send open ids with the next message (the server merges
+   and supersedes) and can cancel server-side on Cancel. */
+const openDrafts = new Map(); // key -> {el, summaries[], fns[], draftIds[], onCancels[]}
+function draftKeyForLabel(who){
+  const m = String(who || "").match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
+  if (!m) return "case:" + String(who || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return "case:" + (m[1][0] + m[2] + m[3]).toLowerCase() + (m[4] ? "-" + m[4] : "");
 }
+function draftCard(summary, onOk, opts){
+  opts = opts || {};
+  const key = opts.key || ("draft:" + Math.random().toString(36).slice(2));
+  pending = onOk;
+  const existing = openDrafts.get(key);
+  if (existing && existing.el.isConnected) {
+    // Amend the open draft: same card, fuller summary, one more
+    // step for Confirm to apply. Identical summaries don't repeat.
+    if (opts.label) existing.label = opts.label;
+    if (!existing.summaries.includes(summary)) existing.summaries.push(summary);
+    existing.fns.push(onOk);
+    if (opts.draftId) existing.draftIds.push(opts.draftId);
+    if (opts.onCancel) existing.onCancels.push(opts.onCancel);
+    existing.el.querySelector(".draft-intro").textContent =
+      "Updated draft \u2014 nothing is saved until you confirm:";
+    existing.el.querySelector(".dt").innerHTML = existing.summaries.join("<br>");
+    chat.appendChild(existing.el); // bring the amended card to the bottom
+    chat.scrollTop = chat.scrollHeight;
+    return existing;
+  }
+  const entry = { el: null, label: opts.label || "", summaries: [summary], fns: [onOk],
+    draftIds: opts.draftId ? [opts.draftId] : [],
+    onCancels: opts.onCancel ? [opts.onCancel] : [] };
+  const d = document.createElement("div"); d.className = "msg bot";
+  d.innerHTML = '<span class="draft-intro">Here\u2019s the draft \u2014 nothing is saved until you confirm:</span><div class="draft"><div class="dt">' + summary + '</div>' +
+    '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
+  entry.el = d;
+  openDrafts.set(key, entry);
+  d.querySelector(".ok").onclick = () => {
+    if (openDrafts.get(key) !== entry) return; // already settled
+    openDrafts.delete(key);
+    if (pending === onOk) pending = null;
+    const card = d.querySelector(".draft"); if (card) card.remove();
+    // Apply every amended step in arrival order; cloud confirms are
+    // async, so chain them rather than firing in parallel.
+    entry.fns.reduce((chain, f) => chain.then(() => f()), Promise.resolve())
+      .catch(() => { /* each step reports its own failure */ });
+  };
+  d.querySelector(".no").onclick = () => {
+    if (openDrafts.get(key) !== entry) return;
+    openDrafts.delete(key);
+    if (pending === onOk) pending = null;
+    const card = d.querySelector(".draft"); if (card) card.remove();
+    entry.onCancels.forEach(fn => { try { fn(); } catch (e) { /* best effort */ } });
+    botMsg("Cancelled \u2014 nothing was saved.");
+  };
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
+  return entry;
+}
+/* Cloud hooks (bookview-cloud.js): the server needs the open draft
+   ids to merge a new fact into the open draft (FIX-002), and needs
+   to drop a superseded card without applying it. */
+window.__bvOpenDraftIds = function(){
+  const ids = [];
+  openDrafts.forEach(e => e.draftIds.forEach(id => ids.push(id)));
+  return ids;
+};
+window.__bvDiscardDraft = function(draftId){
+  let done = false;
+  openDrafts.forEach((e, key) => {
+    const i = e.draftIds.indexOf(draftId);
+    if (i < 0) return;
+    e.draftIds.splice(i, 1);
+    e.fns.splice(i, 1);
+    e.summaries.splice(i, 1);
+    e.onCancels.splice(i, 1);
+    if (!e.fns.length) {
+      openDrafts.delete(key);
+      const card = e.el.querySelector(".draft"); if (card) card.remove();
+    } else {
+      e.el.querySelector(".dt").innerHTML = e.summaries.join("<br>");
+    }
+    done = true;
+  });
+  return done;
+};
 /* Rename support (vera-quality, Dec 8, 2026): the built-in assistant
    mirrors the cloud rename_case action — draft, confirm, then only
    the label stem changes; the system number is preserved. */
@@ -2391,6 +2551,187 @@ function renamedWho(c, first, mi, li){
   const num = (String(c.who).match(/(\d+)\s*$/) || [])[1];
   const stem = first + " " + String(mi).toUpperCase() + ". " + String(li).toUpperCase() + ".";
   return num ? stem + " " + num : stem;
+}
+/* update_case parity (FIX-004, Dec 10, 2026): the built-in assistant
+   mirrors cloud Vera's update_case — same field set, same strict
+   validation, draft → confirm, never a duplicate create. Field keys
+   match the va function's payload keys (my_share is a PERCENT). */
+const UPDATE_CASE_TYPES = ["Life","Annuity","Advisory","Medicare","Medical","Dental","Plan","Securities"];
+function parseUpdateFactsFB(text){
+  const fields = {};
+  const t = text.toLowerCase();
+  let type = null;
+  if (/financial plan/.test(t)) type = "Plan";
+  else {
+    const m = t.match(/\b(life|annuity|medicare|dental|securities|advisory)\b/);
+    if (m) type = m[1][0].toUpperCase() + m[1].slice(1);
+    else if (/\b(health|medical|aca)\b/.test(t)) type = "Medical";
+  }
+  if (type) fields.type = type;
+  const money = re => {
+    const m = text.match(re);
+    if (!m) return null;
+    const v = parseFloat(m[1].replace(/,/g, ""));
+    return Number.isFinite(v) ? v : null;
+  };
+  const fyc = money(/\bfyc\b[^0-9$]{0,12}\$?\s*([\d][\d,]*(?:\.\d{1,2})?)/i) ??
+    money(/\$\s*([\d][\d,]*(?:\.\d{1,2})?)\s*(?:in\s+)?fyc\b/i);
+  if (fyc !== null) fields.fyc = fyc;
+  const size = money(/\bcase size\b[^0-9$]{0,12}\$?\s*([\d][\d,]*(?:\.\d{1,2})?)/i) ??
+    money(/\bpremium\b[^0-9$]{0,12}\$?\s*([\d][\d,]*(?:\.\d{1,2})?)/i);
+  if (size !== null) fields.case_size = size;
+  const shareM = text.match(/\bshare\b[^0-9%]{0,10}(\d+(?:\.\d+)?)\s*%/i) ??
+    text.match(/(\d+(?:\.\d+)?)\s*%\s*(?:share|split|mine)\b/i);
+  if (shareM) fields.my_share = parseFloat(shareM[1]);
+  const textField = re => {
+    const m = text.match(re);
+    if (!m) return null;
+    const v = m[1].trim().replace(/\s+/g, " ");
+    return v ? v.slice(0, 200) : null;
+  };
+  let company = textField(/\b(?:company|carrier)\s*(?:is|:|=)?\s*([A-Z][A-Za-z0-9&.'-]*(?:\s+(?:[A-Z][A-Za-z0-9&.'-]*|of|the)){0,3})/);
+  if (!company) {
+    const m = text.match(/\bwith\s+([A-Z][A-Za-z0-9&.'-]*(?:\s+[A-Z][A-Za-z0-9&.'-]*){0,2})/);
+    if (m) {
+      const stop = ["delivery","pending","prospect","submitted","underwriting",
+        "awaiting","deposited","delivered","declined","life","annuity",
+        "medicare","dental","medical","advisory","securities","the","a","an","new"];
+      if (!stop.includes(m[1].split(/\s+/)[0].toLowerCase())) company = m[1].trim();
+    }
+  }
+  if (company) fields.company = company;
+  const product = textField(/\bproduct\s*(?:is|:|=)?\s*([^,.;]+)/i);
+  if (product) fields.product = product;
+  const exam = text.match(/\bexam\s*(?:date\s*)?(?:is|:|on)?\s*(\d{4}-\d{2}-\d{2})/i);
+  if (exam) fields.exam_date = exam[1];
+  const detail = textField(/\bdetail\s*(?:is|:|=)?\s*([^,.;]+)/i);
+  if (detail) fields.detail = detail;
+  const funding = textField(/\bfunding\s*(?:source\s*)?(?:is|:|=)?\s*([^,.;]+)/i);
+  if (funding) fields.funding_source = funding;
+  const waiting = textField(/\bwaiting on\s+([^,.;]+)/i);
+  if (waiting) fields.waiting_on = waiting.replace(/^the\s+/i, "");
+  if (/\b(?:docs?|case files)\s+(?:are\s+)?(?:filed|uploaded|in the cloud)\b/i.test(text))
+    fields.docs_in_cloud = true;
+  if (/\bpost[- ]delivery\s+(?:docs|files)\s+(?:are\s+)?(?:stored|filed|uploaded)\b/i.test(text))
+    fields.post_delivery_docs = true;
+  return fields;
+}
+function normalizeUpdateFieldsFB(raw){
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const out = {};
+  const num = v => {
+    if (typeof v === "number") return Number.isFinite(v) ? v : null;
+    if (typeof v === "string" && v.trim() !== "") {
+      const x = parseFloat(v.replace(/[$,]/g, ""));
+      return Number.isFinite(x) ? x : null;
+    }
+    return null;
+  };
+  for (const key of Object.keys(raw)) {
+    const v = raw[key];
+    switch (key) {
+      case "type": {
+        if (typeof v !== "string") return null;
+        const canon = UPDATE_CASE_TYPES.find(x => x.toLowerCase() === v.trim().toLowerCase());
+        if (!canon) return null;
+        out.type = canon; break;
+      }
+      case "company": case "product": {
+        if (typeof v !== "string" || v.trim().length > 120) return null;
+        out[key] = v.trim(); break;
+      }
+      case "detail": case "funding_source": case "waiting_on": {
+        if (typeof v !== "string" || v.trim().length > 200) return null;
+        out[key] = v.trim(); break;
+      }
+      case "fyc": {
+        const x = num(v);
+        if (x === null || x < 0 || x > 99999999) return null;
+        out.fyc = Math.round(x * 100) / 100; break;
+      }
+      case "case_size": {
+        const x = num(v);
+        if (x === null || x < 0 || x > 999999999999) return null;
+        out.case_size = Math.round(x * 100) / 100; break;
+      }
+      case "my_share": {
+        const x = num(v);
+        if (x === null || x < 0 || x > 100) return null;
+        out.my_share = x; break;
+      }
+      case "exam_date": {
+        if (v === null) { out.exam_date = null; break; }
+        if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) return null;
+        const d = new Date(v.trim() + "T00:00:00Z");
+        if (isNaN(d) || d.toISOString().slice(0, 10) !== v.trim()) return null;
+        out.exam_date = v.trim(); break;
+      }
+      case "docs_in_cloud": case "post_delivery_docs": {
+        if (typeof v !== "boolean") return null;
+        out[key] = v; break;
+      }
+      default: return null; // unknown key rejects the whole action
+    }
+  }
+  return Object.keys(out).length ? out : null;
+}
+/* Apply validated fields to a local case object; returns the
+   human summary parts (old → new), mirroring the cloud wording. */
+function applyUpdateFieldsFB(c, fields){
+  const parts = [];
+  const has = k => Object.prototype.hasOwnProperty.call(fields, k);
+  const textMap = { type: ["type", "type"], company: ["company", "company"],
+    product: ["product", "product"], detail: ["detail", "stage detail"],
+    funding_source: ["funding", "funding"], waiting_on: ["waitingOn", "waiting on"] };
+  for (const key of Object.keys(textMap)) {
+    if (!has(key)) continue;
+    const [prop, name] = textMap[key];
+    const next = String(fields[key] ?? ""), prev = String(c[prop] ?? "");
+    if (next === prev) continue;
+    c[prop] = next;
+    parts.push(next === "" ? name + " cleared"
+      : prev === "" ? name + " set to " + next
+      : name + " " + prev + " \u2192 " + next);
+  }
+  for (const [key, prop, name] of [["fyc", "fyc", "FYC"], ["case_size", "size", "case size"]]) {
+    if (!has(key)) continue;
+    const next = Math.round(Number(fields[key]) * 100) / 100;
+    const prev = Number(c[prop] ?? 0);
+    if (next === prev) continue;
+    c[prop] = next;
+    parts.push(name + " $" + prev.toLocaleString("en-US") + " \u2192 $" + next.toLocaleString("en-US"));
+  }
+  if (has("my_share")) {
+    const nextPct = Number(fields.my_share);
+    const prevPct = Math.round(Number(c.share ?? 1) * 100);
+    if (nextPct !== prevPct) {
+      c.share = nextPct / 100;
+      parts.push("my share " + prevPct + "% \u2192 " + nextPct + "%");
+    }
+  }
+  if (has("exam_date")) {
+    const next = fields.exam_date, prev = c.exam ?? null;
+    if (next !== prev) {
+      if (next === null) delete c.exam; else c.exam = next;
+      parts.push(next === null ? "exam date cleared"
+        : "exam date " + (prev ?? "\u2014") + " \u2192 " + next);
+    }
+  }
+  if (has("docs_in_cloud")) {
+    const next = fields.docs_in_cloud === true, prev = c.docs === true;
+    if (next !== prev) {
+      c.docs = next;
+      parts.push(next ? "case files marked filed" : "case files marked not filed");
+    }
+  }
+  if (has("post_delivery_docs")) {
+    const next = fields.post_delivery_docs === true, prev = c.postDocs === true;
+    if (next !== prev) {
+      c.postDocs = next;
+      parts.push(next ? "post-delivery files marked stored" : "post-delivery files marked not stored");
+    }
+  }
+  return parts;
 }
 const CHIPS = ["What\u2019s stuck?", "Add a case", "What\u2019s on my Thursday?", "When does my Arizona license expire?", "Am I appointed with Foresters in Arizona?", "What\u2019s awaiting funds?"];
 document.getElementById("chips").innerHTML = "";
@@ -2475,8 +2816,75 @@ function handleAI(raw){
       c.who = next;
       save(); renderCases(); renderKPIs(); renderTasks();
       botMsg("Renamed \u2014 " + old + " is now " + next + ".");
-    });
+    }, { key: draftKeyForLabel(old) });
     return;
+  }
+  /* --- update_case parity (FIX-004): field facts about an existing
+     case — or the case in an open draft (FIX-002 amendment) — set
+     fields on that case, never a duplicate create. Guards mirror
+     the cloud resolver. --- */
+  {
+    const rawFacts = parseUpdateFactsFB(text);
+    const fields = Object.keys(rawFacts).length ? normalizeUpdateFieldsFB(rawFacts) : null;
+    const explicitNew = /\b(create|add|set up|setup|start)\b[^.]*\b(new|another|second|separate)\b/i.test(text) ||
+      /\b(new|another|second)\s+(case|one)\b/i.test(text) ||
+      /\b(add|create)\b[^.]*\bcase\b/i.test(text);
+    const isQuestion = /\?\s*$/.test(text) ||
+      /^(is|are|does|did|do|what|which|when|who|how|can|could|should|would|why)\b/i.test(text);
+    const otherAction = /\b(move|shift|advance)\b/i.test(text) ||
+      /\b(add|create|schedule|book)\b[^.]*\b(task|event|license|appointment)\b/i.test(text) ||
+      /\bcomplete\b[^.]*\btask\b/i.test(text);
+    if (fields && !explicitNew && !isQuestion && !otherAction) {
+      let target = caseByLabelRef(text);
+      if (target && target.deletedAt) target = null;
+      if (!target) {
+        const words = new Set(t.replace(/[^a-z\s]/g, " ").split(/\s+/).filter(Boolean));
+        const byFirst = S.cases.filter(c => {
+          const cm = caseLabelMatch(c.who);
+          return !c.deletedAt && cm && cm[1].length > 1 && words.has(cm[1].toLowerCase());
+        });
+        if (byFirst.length === 1) target = byFirst[0];
+      }
+      // The case in an open draft (not saved yet): facts amend it.
+      let draftLabel = "";
+      if (!target) {
+        const caseDrafts = [...openDrafts.entries()].filter(([k]) => k.startsWith("case:"));
+        const named = caseDrafts.find(([, e]) => e.label &&
+          draftKeyForLabel(e.label) === draftKeyForLabel((text.match(/([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?/) || [""])[0]));
+        if (named) draftLabel = named[1].label;
+        else if (caseDrafts.length === 1 && caseDrafts[0][1].label) draftLabel = caseDrafts[0][1].label;
+      }
+      if (!target && !draftLabel) {
+        // Most recent board case named in the transcript.
+        const nodes = [...chat.children].reverse();
+        for (const node of nodes) {
+          const hit = caseByLabelRef(node.textContent || "");
+          if (hit && !hit.deletedAt) { target = hit; break; }
+        }
+      }
+      const label = target ? target.who : draftLabel;
+      if (label) {
+        const preview = target
+          ? applyUpdateFieldsFB(JSON.parse(JSON.stringify(target)), fields)
+          : Object.keys(fields).map(k => k.replace(/_/g, " ") + ": " + fields[k]);
+        if (!preview.length) {
+          botMsg(label + " is already up to date \u2014 nothing to change.");
+          return;
+        }
+        draftCard("<b>Update case:</b> " + label + " \u2014 " + preview.join(", "), () => {
+          // Resolve at apply time: an amended create step ahead of
+          // this one in the same card will have saved the case.
+          const c = S.cases.find(x => draftKeyForLabel(x.who) === draftKeyForLabel(label));
+          if (!c) { botMsg("I couldn\u2019t find " + label + " to update \u2014 nothing was saved."); return; }
+          const parts = applyUpdateFieldsFB(c, fields);
+          save(); renderCases(); renderKPIs(); renderTasks();
+          botMsg(parts.length
+            ? "Updated " + c.who + " \u2014 " + parts.join(", ") + "."
+            : c.who + " is already up to date \u2014 nothing changed.");
+        }, { key: draftKeyForLabel(label), label });
+        return;
+      }
+    }
   }
   const mvLabel = text.match(/\b([A-Z]{3})\s+(\d{3})\b/);
   if (/\b(move|advance|update)\b/.test(t) && mvLabel) {
@@ -2488,7 +2896,7 @@ function handleAI(raw){
         c.status = stName; c.detail = ""; if (!INFLIGHT.includes(stName)) c.stuck = false;
         save(); renderCases(); renderKPIs();
         botMsg("Moved \u2014 " + who + " is now " + stName.toLowerCase() + ".");
-      });
+      }, { key: draftKeyForLabel(who) });
       return;
     }
     if (!c) { botMsg("I don't see " + who + " on your board."); return; }
@@ -2502,10 +2910,11 @@ function handleAI(raw){
       else { const mn = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(20\d{2})\b/); if (mn) { const mi = MONTHS.indexOf(mn[1]); exp = isoOf(new Date(+mn[2], mi + 1, 0)); } }
       if (exp && !S.licenses.find(l => l.state === st)) {
         draftCard("<b>New license:</b> " + st + " · renews " + fmtDate(exp) + " · CE in progress · no appointments yet", () => {
-          S.licenses.push({state: st, expires: exp, ce: "CE in progress", appts: {}});
+          if (!S.licenses.find(l => l.state === st))
+            S.licenses.push({state: st, expires: exp, ce: "CE in progress", appts: {}});
           save(); renderLicenses(); renderCalendar();
           botMsg("Added — " + st + " is on your Licenses tab, and its renewal is on the calendar.");
-        });
+        }, { key: "license:" + st.toLowerCase() });
         return;
       }
       if (exp) { botMsg("You're already tracking " + st + " — it renews " + fmtDate(S.licenses.find(l => l.state === st).expires) + "."); return; }
@@ -2524,7 +2933,7 @@ function handleAI(raw){
       S.events.push({off, time, kind: "", title});
       save(); renderCalendar();
       botMsg("Booked — it's on your calendar for " + dayWord + ".");
-    });
+    }, { key: "event:" + title.toLowerCase() + ":" + dayWord });
     return;
   }
   /* --- production --- */
@@ -2556,10 +2965,23 @@ function handleAI(raw){
     const bits = [type, company, name].filter(Boolean).join(" \u00B7 ");
     draftCard("<b>New case:</b> " + who + " \u00B7 " + bits + " \u00B7 status: Pending \u00B7 FYC " + money(parseInt(comm,10)),
       () => {
+        // Amend-safe (FIX-002): if this card was amended by later
+        // facts, or the case landed meanwhile, fold into the
+        // existing case instead of creating a duplicate.
+        const existing = S.cases.find(x => draftKeyForLabel(x.who) === draftKeyForLabel(who));
+        if (existing) {
+          if (type) existing.type = type;
+          if (company) existing.company = company;
+          if (name) existing.product = name;
+          if (parseInt(comm,10)) existing.fyc = parseInt(comm,10);
+          save(); renderKPIs(); renderCases(); renderTasks();
+          botMsg("Saved. " + existing.who + " is updated on the board.");
+          return;
+        }
         S.cases.push({id: Date.now(), who, type, company, product: name, status: "Pending", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
         save(); renderKPIs(); renderCases(); renderTasks();
         botMsg("Saved. " + who + " is on the board \u2014 I\u2019ll start aging it from today. Add its first task any time: \u201Cadd a task to " + who + "\u201D.");
-      });
+      }, { key: draftKeyForLabel(who), label: who });
     return;
   }
   /* --- complete a task --- */
@@ -2573,7 +2995,8 @@ function handleAI(raw){
     if (best) {
       const task = best.task, c = bestCase;
       draftCard("<b>Close task:</b> \u201C" + task.t + "\u201D on case " + c.who + " (" + c.company + ")",
-        () => { task.done = true; save(); renderCases(); renderKPIs(); renderTasks(); botMsg("Done — \u201C" + task.t + "\u201D is closed on " + c.who + ". " + openTasks(c).length + " open task(s) left on that case."); });
+        () => { task.done = true; save(); renderCases(); renderKPIs(); renderTasks(); botMsg("Done — \u201C" + task.t + "\u201D is closed on " + c.who + ". " + openTasks(c).length + " open task(s) left on that case."); },
+        { key: draftKeyForLabel(c.who) });
       return;
     }
     botMsg("I couldn\u2019t match that to an open task. Try naming the task, like \u201Cthe paramed exam is scheduled\u201D or \u201Cscope copy sent\u201D.");
@@ -2614,7 +3037,7 @@ function handleAI(raw){
     return;
   }
   if (/help|what can you/.test(t)) {
-    botMsg("I can:\n• Report what\u2019s stuck\n• Add a case (try \u201Cadd a case, MassMutual life, Thomas J. B. 24, 1800\u201D)\n• Close a task (\u201Cthe paramed exam is scheduled\u201D)\n• Answer license & appointment questions\n• Tell you what\u2019s on any day this week\nI draft first — nothing saves without your confirm.");
+    botMsg("I can:\n• Report what\u2019s stuck\n• Add a case (try \u201Cadd a case, MassMutual life, Thomas J. B. 24, 1800\u201D)\n• Update a case (try \u201Cits a Life case, FYC is 5000, company is Allianz\u201D)\n• Close a task (\u201Cthe paramed exam is scheduled\u201D)\n• Answer license & appointment questions\n• Tell you what\u2019s on any day this week\nI draft first — nothing saves without your confirm.");
     return;
   }
   botMsg("I didn\u2019t catch that one — this prototype understands a defined set of commands (the full product won\u2019t have that limit). Try one of the suggestions below, or type \u201Chelp\u201D.");
