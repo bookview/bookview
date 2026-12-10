@@ -911,6 +911,39 @@
   .chip{background:var(--green-bg);color:var(--green);border-radius:999px}
   .chip.no{background:var(--red-bg);color:var(--red)}
   .lic-form input,.lic-form select{border:1px solid var(--hair);border-radius:8px;background:#fff;color:var(--ink)}
+  /* license tracker (FIX-009) */
+  .lic-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 14px}
+  .lic-sum{border:1px solid var(--hair);border-radius:12px;padding:12px;text-align:center;background:#fff}
+  .lic-sum b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .lic-sum span{font-size:12px;color:var(--sub)}
+  .lic-red{color:var(--red)} .lic-amber{color:var(--amber)}
+  .lic-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .lic-tools input[type=search]{flex:1;min-width:160px;border:1px solid var(--hair);border-radius:8px;padding:8px 11px;background:#fff;color:var(--ink)}
+  .lic-tools select{border:1px solid var(--hair);border-radius:8px;padding:8px;background:#fff;color:var(--ink)}
+  .lic-h{font-size:15px;margin:16px 0 8px}
+  .lic-due{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--hair);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+  .lic-due-expired{border-color:var(--red)}
+  .lic-kind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--blue)}
+  .lic-due-t{flex:1;min-width:200px;font-weight:550}
+  .lic-due-d{color:var(--sub);font-variant-numeric:tabular-nums;font-size:13.5px}
+  .lic-badge{font-size:12px;font-weight:650;border-radius:999px;padding:3px 10px}
+  .lic-b-expired{background:var(--red-bg);color:var(--red)}
+  .lic-b-soon{background:rgba(255,149,0,.16);color:#8a5a00}
+  .lic-b-current{background:var(--green-bg);color:var(--green)}
+  .lic-appts{margin-top:12px;display:grid;gap:7px}
+  .lic-appt{display:flex;gap:9px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line2);padding-top:8px}
+  .lic-appt-c{font-weight:600}
+  .lic-appt-m{color:var(--sub);font-size:13.5px}
+  .lic-can{font-size:12.5px;font-weight:650;border-radius:999px;padding:3px 10px}
+  .lic-can.ok{background:var(--green-bg);color:var(--green)}
+  .lic-can.no{background:var(--red-bg);color:var(--red)}
+  .lic-why{font-size:12.5px;color:var(--red);width:100%}
+  .lic-x{border:0;background:transparent;color:var(--faint);font-size:16px;cursor:pointer;margin-left:auto}
+  .lic-checks{margin-top:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .lic-check{font-size:13.5px;color:var(--sub);display:flex;gap:6px;align-items:center}
+  .lic-imp-row{padding:7px 0;border-top:1px solid var(--line2);font-size:14px}
+  .lic-form{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .lic-form input,.lic-form select{padding:9px 11px}
   /* calendar — mockup month: no boxes, spacing groups; chips tinted
      by category (blue task, amber due, green renewal, purple license);
      today is the only filled circle. */
@@ -1044,6 +1077,15 @@
   .ef-split{display:flex;gap:8px;margin-bottom:8px}
   .ef-split .ef-code{flex:1}
   .ef-split .ef-pct{width:86px;flex:none}
+  /* FIX-008 manage-options editor */
+  .vo-list{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+  .vo-row{display:flex;gap:8px;align-items:center}
+  .vo-row .ef-in{flex:1}
+  .vo-add{display:flex;gap:8px;margin-top:4px}
+  .vo-add .ef-in{flex:1}
+  .vo-note{color:var(--faint);font-size:13px;margin:6px 0 0}
+  .vo-err{display:none;color:var(--red);background:var(--red-bg);border-radius:8px;padding:9px 12px;font-size:13.5px;margin:10px 0 0}
+  .vo-err.show{display:block}
   .ef-other{margin-top:8px}
   .ef-split .ef-other{flex:1;margin-top:0}
   body.bv-ro .sheet-actions .edit-btn{display:none}
@@ -1348,19 +1390,38 @@
         </div>
       </section>
 
-      <!-- LICENSES -->
+      <!-- LICENSES — tracker (FIX-009) -->
       <section id="view-lic" style="display:none">
         <div class="card">
           <h2>Licenses &amp; appointments</h2>
-          <p class="card-sub">Know before you submit. Status and dates only — no license numbers stored.</p>
+          <p class="card-sub">A tracker, not a register — what is current, what is due, and exactly when. Status and dates only — no license numbers stored.</p>
           <div id="licenses"></div>
+          <h3 class="lic-h">Add a license</h3>
           <div class="lic-form">
-            <input id="lfState" type="text" placeholder="Add a license — state (e.g. Florida)">
+            <input id="lfState" type="text" placeholder="State (e.g. Florida)" aria-label="State">
             <input id="lfExp" type="date" aria-label="Renewal date">
             <select id="lfCE" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
+            <select id="lfResident" aria-label="Resident status"><option value="unknown">Resident?</option><option value="resident">Resident</option><option value="nonresident">Nonresident</option></select>
+            <input id="lfLines" type="text" placeholder="Lines (Life, Accident &amp; Health…)" aria-label="Lines of authority">
             <button class="btn" onclick="addLicenseForm()">Add</button>
           </div>
-          <p class="dim" style="margin-top:8px">Or just tell Vera: “Add my Florida license, expires Jun 2028.”</p>
+          <p class="dim" style="margin-top:6px">Florida licenses are perpetual while appointed — leave the date blank and the tracker watches appointments &amp; CE instead.</p>
+          <h3 class="lic-h">Add an appointment</h3>
+          <div class="lic-form">
+            <select id="afState" aria-label="State" onchange="licSyncCounty()"></select>
+            <input id="afCarrier" type="text" placeholder="Carrier" aria-label="Carrier">
+            <span id="afCountyWrap" style="display:none"><input id="afCounty" type="text" placeholder="County (required in Florida)" aria-label="Florida county"></span>
+            <input id="afExp" type="date" aria-label="Appointment expiry (optional)">
+            <input id="afLines" type="text" placeholder="Lines (optional)" aria-label="Appointment lines">
+            <button class="btn" onclick="licAddAppointmentForm()">Add</button>
+          </div>
+          <h3 class="lic-h">Import a license register</h3>
+          <p class="dim">CSV/TSV in register layout (MASTER / APPOINTMENT rows). Preview first; license IDs in the file are discarded, never stored.</p>
+          <div class="lic-form">
+            <input id="licImportFile" type="file" accept=".csv,.tsv,.txt" onchange="licImportFile(event)" aria-label="Register file">
+          </div>
+          <div id="licImportPreview"></div>
+          <p class="dim" style="margin-top:8px">Or just tell Vera: “Add my Florida license” or “I’m appointed with Allianz in Texas for Life.”</p>
         </div>
       </section>
 
@@ -1576,6 +1637,11 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
+<!-- MANAGE DROPDOWN OPTIONS (FIX-008) — behavior in the vocab module below -->
+<div class="sheet-back" id="vocabBack" onclick="if(event.target===this)closeVocabManage()">
+  <div class="sheet" id="vocabSheet"></div>
+</div>
+
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
@@ -1711,14 +1777,16 @@ function quarterOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0
 function qKey(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() * 10 + Math.floor(d.getMonth() / 3) + 1; }
 function familyOf(p){
   p = (p || "").toLowerCase();
-  if (/dental/.test(p)) return "Dental";
+  if (/dental|vision/.test(p)) return "Dental / Vision";
   if (/medicare|med supp/.test(p)) return "Medicare";
   if (/annuit|myga|fia/.test(p)) return "Annuity";
   if (/advisor|managed|401/.test(p)) return "Advisory";
   if (/securit/.test(p)) return "Securities";
   if (/life|svul|gul/.test(p)) return "Life";
-  if (/health|aca|medical/.test(p)) return "Medical";
-  if (/plan/.test(p)) return "Plan";
+  if (/long[- ]term care|\bltc\b/.test(p)) return "Long-Term Care";
+  if (/group/.test(p)) return "Group Benefits";
+  if (/health|aca|medical/.test(p)) return "Health";
+  if (/plan/.test(p)) return "Financial Plan";
   if (/disab/.test(p)) return "Disability";
   return "Other";
 }
@@ -1755,7 +1823,7 @@ function renderFilters(){
 }
 function setFilter(l){ filter = l; renderFilters(); renderCases(); }
 function linePill(line){
-  const cls = line==="Annuity" ? "ann" : line==="Advisory" ? "adv" : line==="Securities" ? "adv" : line==="Medicare" ? "med" : line==="Medical" ? "mdc" : line==="Dental" ? "den" : line==="Plan" ? "pln" : line==="Disability" ? "mdc" : "";
+  const cls = line==="Annuity" ? "ann" : line==="Advisory" ? "adv" : line==="Securities" ? "adv" : line==="Medicare" ? "med" : (line==="Health" || line==="Medical") ? "mdc" : (line==="Dental / Vision" || line==="Dental") ? "den" : (line==="Financial Plan" || line==="Plan") ? "pln" : line==="Disability" ? "mdc" : line==="Long-Term Care" ? "med" : line==="Group Benefits" ? "adv" : "";
   return '<span class="pill ' + cls + '">' + line + '</span>';
 }
 function renderCases(){
@@ -1967,7 +2035,7 @@ function renderSheet(){
     ["Status", c.status + (c.detail ? " \u2014 " + c.detail : "")],
     ["Type", c.type || "\u2014"],
     c.company ? ["Company", c.company] : null,
-    c.product ? ["Product", c.product] : null,
+    (c.productCategory || c.product) ? ["Product", [c.productCategory, c.product].filter(Boolean).join(" \u00B7 ")] : null,
     ["App date", fmtDate(appDateOf(c)) + " \u00B7 " + c.age + " days in flight"],
     c.archivedAt ? ["Archived", archDate(c)] : null,
     c.deletedAt ? ["Deleted", delDate(c) + (c.deletedBy ? " \u00B7 by " + c.deletedBy : "") + " \u2014 use Bring back to restore it"] : null,
@@ -2097,6 +2165,235 @@ function deleteForeverCase(){
   S.cases = S.cases.filter(c => c.id !== id);
   closeSheet(); refreshBoard();
 }
+
+/* ============ DROPDOWN VOCABULARY (FIX-007 seeds + FIX-008 editable) ====
+   Dec 10, 2026 (Deploy 2). Canonical seed lists from the Dec 8 dropdown
+   research replace book-derived options (which inherited free-text junk
+   like Funding "Pending" / Waiting on "UW"). Every book starts from the
+   seeds; an agent can add / rename / remove options per list ("Manage
+   options…" in each dropdown) and only the customized lists are stored
+   (per book, cloud-synced via bookview-cloud.js into public.book_options;
+   localStorage in demo/local mode). Untouched books store nothing.
+   Legacy values (type "Medical" / "Dental" / "Plan", funding "Pending",
+   waiting-on "UW", …) are never rewritten: the case's current value is
+   always present and pre-selected in its dropdown, so an untouched
+   Edit → Save is byte-identical. New picks use the new words.
+   Product is two fields: Product category (curated per type) + Product
+   name (free text, learned suggestions) — carrier product names are
+   proprietary and a closed list would always be wrong. */
+const VOCAB_SEEDS = {
+  type: ["Life","Annuity","Advisory","Medicare","Health","Dental / Vision","Disability","Long-Term Care","Group Benefits","Financial Plan","Securities","Other"],
+  detail: {
+    "Prospect": ["Discovery Scheduled","Discovery Held","Fact-Finder Completed","Illustration Presented","Illustration Signed","Proposal Presented","Application Taken","Awaiting Client Decision"],
+    "Submitted": ["Application Submitted","Received by Carrier","In Good Order","NIGO — Requirements Outstanding","Suitability Review","Best-Interest Review","Appointment / Licensing Pending","Submitted — Awaiting Interview"],
+    "Pending": ["Requirements Outstanding","Interview Pending","Exam Pending","APS Pending","Labs Pending","Premium Pending","Suitability Pending","NIGO Correction Pending"],
+    "Underwriting": ["Phone Interview Scheduled","Phone Interview Completed","Paramed Exam Scheduled","Paramed Exam Completed","Labs Pending","APS Ordered","APS Received","Underwriter Review"],
+    "Awaiting Funds": ["Check Pending","EFT / Bank Draft Pending","1035 Exchange Requested","Transfer / Rollover Requested","Awaiting Surrendering Carrier","Awaiting Custodian / TPA","CD / Brokerage Transfer Pending","Partial Funds Received"],
+    "Deposited": ["Funds Received","Funds Received & Applied","Premium Deposited","Transfer Completed","Account Funded","Contract Issued","Initial Deposit Confirmed","Awaiting Issue"],
+    "Delivery Pending": ["Issued — Awaiting Delivery","Delivery Requirements Outstanding","Delivery Receipt Pending","Statement of Health Pending","Amendment Pending","Revised Illustration Pending","Premium Due at Delivery","eDelivery Sent — Awaiting Signature"],
+    "Delivered": ["Delivered & Accepted","Placed — In Force","Delivery Receipt Signed","All Delivery Requirements Received","Contract Delivered","Account Opened & Funded","In Free-Look Period"],
+    /* Declined outcomes are NOT synonyms to carriers — each is its own
+       detail (research §1). Stage name itself is unchanged (taxonomy
+       rename not picked yet). */
+    "Declined": ["Declined by Carrier","Postponed by Carrier","Not Taken","Withdrawn by Client","Offer Not Accepted","Incomplete — Requirements Not Received","Cancelled Before Issue","Client Declined — No Longer Interested"]
+  },
+  company: ["Allianz Life","Athene","Corebridge Financial","Equitable","Jackson","Lincoln Financial","MassMutual","National Life Group","Nationwide","New York Life","Northwestern Mutual","Pacific Life","Principal","Protective","Prudential"],
+  productCategory: {
+    "Life": ["Term","Whole Life","IUL","GUL","UL","VUL","Final Expense","Single Premium Life","Survivorship","Other"],
+    "Annuity": ["FIA","MYGA","Fixed Annuity","SPIA","DIA","VA","RILA","Other"],
+    "Medicare": ["Medicare Advantage","Medicare Supplement","Part D (PDP)","Other"],
+    "Health": ["ACA / Marketplace","Off-Exchange Individual","Short-Term Medical","Other"],
+    "Dental / Vision": ["Dental","Vision","Dental / Vision Combo"],
+    "Disability": ["Individual Disability","Group Disability","Business Overhead Expense","Other"],
+    "Long-Term Care": ["Traditional LTC","Hybrid / Asset-Based LTC","LTC Rider","Other"],
+    "Group Benefits": ["Group Health","Group Life","Group Dental / Vision","Group Disability","Voluntary Benefits","Other"]
+    /* Advisory / Securities / Financial Plan / Other: no category
+       dropdown — product name free text only (research §5). */
+  },
+  funding: ["New Money / Cash","Check","EFT / Bank Draft","1035 Exchange","IRA Transfer / Rollover","401(k) / Qualified Plan Rollover","Non-Qualified Transfer","Existing Cash Value","CD Maturity","Brokerage / Mutual Fund Transfer"],
+  waitingOn: ["Client","Carrier","Underwriter","Exam Company","Medical Records / APS Provider","Agent","Surrendering Carrier / Custodian","Third-Party Administrator (TPA)"]
+};
+/* Legacy type words → new canonical word, for NEW writes only (Vera /
+   fallback / import). Stored cases keep their stored value. */
+const TYPE_ALIASES = {"medical":"Health","dental":"Dental / Vision","plan":"Financial Plan","ltc":"Long-Term Care","long term care":"Long-Term Care","group":"Group Benefits"};
+function canonCaseType(v){
+  const t = String(v || "").trim();
+  const hit = VOCAB_SEEDS.type.find(x => x.toLowerCase() === t.toLowerCase());
+  if (hit) return hit;
+  return TYPE_ALIASES[t.toLowerCase()] || null;
+}
+/* Customized lists only: {type:[…], detail:{Stage:[…]}, company:[…],
+   productCategory:{Type:[…]}, funding:[…], waitingOn:[…]}.
+   Cloud mode: bookview-cloud.js loads/saves this via bvVocabLoad /
+   window.bvVocabPersist. Local/demo: localStorage. */
+let vocabCustom = {};
+try { vocabCustom = JSON.parse(localStorage.getItem("bvVocabOptions") || "{}") || {}; } catch(e){ vocabCustom = {}; }
+function vocabCleanList(v){
+  if (!Array.isArray(v)) return null;
+  const out = [], seen = new Set();
+  v.forEach(x => { const t = String(x == null ? "" : x).trim().slice(0, 120);
+    if (t && !seen.has(t.toLowerCase())){ seen.add(t.toLowerCase()); out.push(t); } });
+  return out.length ? out : null;
+}
+function vocabCleanCustom(raw){
+  const out = {};
+  if (!raw || typeof raw !== "object") return out;
+  ["type","company","funding","waitingOn"].forEach(k => {
+    const l = vocabCleanList(raw[k]); if (l) out[k] = l;
+  });
+  ["detail","productCategory"].forEach(k => {
+    if (raw[k] && typeof raw[k] === "object"){
+      const sub = {};
+      Object.keys(raw[k]).forEach(sk => { const l = vocabCleanList(raw[k][sk]); if (l) sub[sk] = l; });
+      if (Object.keys(sub).length) out[k] = sub;
+    }
+  });
+  return out;
+}
+vocabCustom = vocabCleanCustom(vocabCustom);
+function vocabSeedList(field, sub){
+  if (field === "detail") return (VOCAB_SEEDS.detail[sub] || []).slice();
+  if (field === "productCategory") return (VOCAB_SEEDS.productCategory[sub] || []).slice();
+  return (VOCAB_SEEDS[field] || []).slice();
+}
+/* The list an agent sees: their customized list if they made one,
+   else the seed. Company also appends learned book values (seed is a
+   suggestion list, never closed — research §7). */
+function vocabList(field, sub){
+  let custom = null;
+  if (field === "detail" || field === "productCategory")
+    custom = vocabCustom[field] && vocabCustom[field][sub];
+  else custom = vocabCustom[field];
+  const base = custom ? custom.slice() : vocabSeedList(field, sub);
+  if (field === "company"){
+    const have = new Set(base.map(x => x.toLowerCase()));
+    efBookValues(o => o.company).forEach(v => {
+      if (!have.has(v.toLowerCase())){ have.add(v.toLowerCase()); base.push(v); }
+    });
+  }
+  return base;
+}
+function vocabIsCustom(field, sub){
+  if (field === "detail" || field === "productCategory")
+    return !!(vocabCustom[field] && vocabCustom[field][sub]);
+  return !!vocabCustom[field];
+}
+function vocabReadOnly(){
+  return document.body.classList.contains("bv-ro") ||
+    (typeof window.bvVocabReadOnly === "function" && window.bvVocabReadOnly());
+}
+function vocabPersist(){
+  try { localStorage.setItem("bvVocabOptions", JSON.stringify(vocabCustom)); } catch(e){}
+  if (typeof window.bvVocabPersist === "function") window.bvVocabPersist(vocabCustom);
+}
+/* Pure list edits (tested): return the new list or null when invalid.
+   Rename/remove never touch stored case values — cases keep the word
+   they were saved with; it stays selectable as the current value. */
+function vocabAddOption(list, value){
+  const v = String(value || "").trim().slice(0, 120);
+  if (!v || list.some(x => x.toLowerCase() === v.toLowerCase())) return null;
+  return list.concat([v]);
+}
+function vocabRenameOption(list, i, value){
+  const v = String(value || "").trim().slice(0, 120);
+  if (!v || i < 0 || i >= list.length) return null;
+  if (list.some((x, j) => j !== i && x.toLowerCase() === v.toLowerCase())) return null;
+  const out = list.slice(); out[i] = v; return out;
+}
+function vocabRemoveOption(list, i){
+  if (i < 0 || i >= list.length || list.length <= 1) return null;
+  return list.filter((_, j) => j !== i);
+}
+function vocabSetList(field, sub, list){
+  if (field === "detail" || field === "productCategory"){
+    vocabCustom[field] = vocabCustom[field] || {};
+    if (list) vocabCustom[field][sub] = list; else delete vocabCustom[field][sub];
+    if (!Object.keys(vocabCustom[field]).length) delete vocabCustom[field];
+  } else {
+    if (list) vocabCustom[field] = list; else delete vocabCustom[field];
+  }
+  vocabPersist();
+}
+/* ---- Manage options editor (one list at a time) ---- */
+let vocabManage = null; /* {field, sub, title} */
+const VOCAB_TITLES = {type:"Type", detail:"Stage detail", company:"Company",
+  productCategory:"Product category", funding:"Funding", waitingOn:"Waiting on"};
+function openVocabManage(field, sub){
+  vocabManage = {field: field, sub: sub || "",
+    title: VOCAB_TITLES[field] + (sub ? " — " + sub : "")};
+  renderVocabManage("");
+  document.getElementById("vocabBack").classList.add("open");
+}
+function closeVocabManage(){
+  vocabManage = null;
+  document.getElementById("vocabBack").classList.remove("open");
+  if (sheetEditing) renderSheet(); /* dropdowns pick up the new lists */
+}
+function renderVocabManage(err){
+  if (!vocabManage) return;
+  const ro = vocabReadOnly();
+  /* Company editor edits the seed/custom base only — learned book
+     values are appended at render time and are not removable here. */
+  const base = (vocabManage.field === "company" && !vocabIsCustom("company"))
+    ? VOCAB_SEEDS.company.slice()
+    : (vocabManage.field === "company"
+        ? (vocabCustom.company || []).slice()
+        : vocabList(vocabManage.field, vocabManage.sub));
+  const rows = base.map((v, i) =>
+    '<div class="vo-row"><input class="ef-in" value="' + efEsc(v) + '"' +
+    (ro ? " disabled" : ' onchange="vocabRename(' + i + ',this.value)"') +
+    ' aria-label="Option ' + (i + 1) + '">' +
+    (ro ? "" : '<button class="btn plain" onclick="vocabRemove(' + i + ')">Remove</button>') +
+    '</div>').join("");
+  document.getElementById("vocabSheet").innerHTML =
+    '<button class="sheet-close" onclick="closeVocabManage()" aria-label="Close">&times;</button>' +
+    '<h3>Manage options — ' + efEsc(vocabManage.title) + '</h3>' +
+    '<p class="meta">' + (ro
+      ? "You have view-only access to this book, so these options are read-only."
+      : "These are your book's words for this dropdown — Vera uses them too. Renaming or removing an option never changes cases already saved with it.") + '</p>' +
+    '<div class="vo-list">' + rows + '</div>' +
+    (ro ? "" :
+      '<div class="vo-add"><input class="ef-in" id="voNew" placeholder="New option" ' +
+      'onkeydown="if(event.key===\'Enter\')vocabAdd()">' +
+      '<button class="btn" onclick="vocabAdd()">Add</button></div>' +
+      (vocabIsCustom(vocabManage.field, vocabManage.sub)
+        ? '<p class="vo-note"><button class="btn plain" onclick="vocabReset()">Reset to the standard list</button></p>' : "")) +
+    '<div class="vo-err' + (err ? " show" : "") + '">' + efEsc(err || "") + '</div>';
+}
+function vocabCurrentBase(){
+  if (vocabManage.field === "company")
+    return vocabIsCustom("company") ? (vocabCustom.company || []).slice()
+                                     : VOCAB_SEEDS.company.slice();
+  return vocabList(vocabManage.field, vocabManage.sub);
+}
+function vocabAdd(){
+  if (!vocabManage || vocabReadOnly()) return;
+  const el = document.getElementById("voNew");
+  const next = vocabAddOption(vocabCurrentBase(), el ? el.value : "");
+  if (!next) return renderVocabManage("That option is empty or already in the list.");
+  vocabSetList(vocabManage.field, vocabManage.sub, next);
+  renderVocabManage("");
+}
+function vocabRename(i, value){
+  if (!vocabManage || vocabReadOnly()) return;
+  const next = vocabRenameOption(vocabCurrentBase(), i, value);
+  if (!next) return renderVocabManage("Options can't be empty or repeat another option.");
+  vocabSetList(vocabManage.field, vocabManage.sub, next);
+  renderVocabManage("");
+}
+function vocabRemove(i){
+  if (!vocabManage || vocabReadOnly()) return;
+  const next = vocabRemoveOption(vocabCurrentBase(), i);
+  if (!next) return renderVocabManage("A dropdown needs at least one option.");
+  vocabSetList(vocabManage.field, vocabManage.sub, next);
+  renderVocabManage("");
+}
+function vocabReset(){
+  if (!vocabManage || vocabReadOnly()) return;
+  vocabSetList(vocabManage.field, vocabManage.sub, null);
+  renderVocabManage("");
+}
+
 /* ============ CASE EDIT — manual editing in the sheet (Dec 8, 2026) ============
    AJ: "we need to give them the ability to edit/update their cases
    manually." The sheet was display-only, so a mislabeled case (Vera's
@@ -2120,19 +2417,18 @@ let sheetEditErr = "";
 const LABEL_RE = /^[A-Za-z][A-Za-z'’-]*\s+[A-Za-z]\.?\s+[A-Za-z]\.?\s+\d+$/;
 /* AJ (Dec 8, 2026): "they should all be dropdowns — makes it easy to
    choose." Every Edit field whose value comes from a known or
-   book-derived vocabulary is a <select>: Type over the app's canonical
-   type list (same list the built-in assistant matches at typeFromText);
-   Company / Product / Funding / Waiting on over the distinct values
-   already in the book; Stage detail over the details the book uses at
-   the currently chosen stage (the data model defines no per-stage
-   detail sets, so the book's own usage is the vocabulary); split codes
+   vocabulary is a <select>: FIX-007 canonical seeds (or the agent's
+   FIX-008 customized lists) for Type / Stage detail (per stage) /
+   Company (+ learned book values) / Product category (per type) /
+   Funding / Waiting on; product NAME stays free text with learned
+   suggestions; split codes
    over the codes the book already splits with. Each of those also
    carries the case's current value (always present, always
    pre-selected, even when no list contains it) and an "Other…" entry
    that reveals a text input whose value is saved verbatim. Picking a
    value writes the same string the old text input wrote — a select is
    just a chooser; the cloud payload is unchanged. */
-const CASE_TYPES = ["Life", "Annuity", "Advisory", "Medicare", "Medical", "Dental"];
+const CASE_TYPES = VOCAB_SEEDS.type; /* FIX-007: the 12 canonical types */
 let efOther = {}; /* vocab fields currently in "Other…" free-text mode (UI-only, per edit session) */
 function efEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
 function efBookValues(fn){
@@ -2145,27 +2441,39 @@ function efSplitCodes(){
   (S.cases || []).forEach(c => (c.splits || []).forEach(s => { const v = String(s.code || "").trim(); if (v) seen.add(v); }));
   return Array.from(seen).sort((a, b) => a.localeCompare(b));
 }
-function efOptions(values, current, withOther, otherOn){
+function efOptions(values, current, withOther, otherOn, manage){
   const v = String(current || "");
   let h = '<option value=""' + (!otherOn && v === "" ? " selected" : "") + '>\u2014</option>';
   values.forEach(val => { h += '<option value="' + efEsc(val) + '"' + (!otherOn && val === v ? " selected" : "") + '>' + efEsc(val) + '</option>'; });
   if (!otherOn && v !== "" && values.indexOf(v) === -1)
     h += '<option value="' + efEsc(v) + '" selected>' + efEsc(v) + '</option>';
   if (withOther) h += '<option value="__other__"' + (otherOn ? " selected" : "") + '>Other\u2026</option>';
+  /* FIX-008: every managed dropdown carries its editor entry. Viewers
+     see it too — the editor opens read-only for them. */
+  if (manage) h += '<option value="__manage__">Manage options\u2026</option>';
   return h;
 }
-function efVocabHTML(k, values, ph){
+function efVocabHTML(k, values, ph, manageField, manageSub){
   const other = !!efOther[k];
-  let h = '<select class="ef-in" onchange="editVocab(\'' + k + '\',this.value)">' + efOptions(values, sheetDraft[k], true, other) + '</select>';
+  let h = '<select class="ef-in" onchange="editVocab(\'' + k + '\',this.value,\'' +
+    (manageField || "") + '\',\'' + efEsc(manageSub || "") + '\')">' +
+    efOptions(values, sheetDraft[k], true, other, !!manageField) + '</select>';
   if (other) h += '<input class="ef-in ef-other" id="efOther-' + k + '" type="text" placeholder="' + ph + '" value="' + efEsc(sheetDraft[k]) + '" oninput="editField(\'' + k + '\',this.value)">';
   return h;
 }
-function editVocab(k, v){
+function editVocab(k, v, manageField, manageSub){
   if (!sheetDraft) return;
+  if (v === "__manage__"){ renderSheet(); openVocabManage(manageField || k, manageSub || ""); return; }
   if (v === "__other__"){ efOther[k] = true; sheetDraft[k] = ""; }
   else { efOther[k] = false; sheetDraft[k] = v; }
   renderSheet();
   if (v === "__other__"){ const el = document.getElementById("efOther-" + k); if (el) el.focus(); }
+}
+function editType(v){
+  if (!sheetDraft) return;
+  if (v === "__manage__"){ renderSheet(); openVocabManage("type", ""); return; }
+  sheetDraft.type = v;
+  renderSheet(); /* product-category options follow the type */
 }
 function editStatus(v){ if (!sheetDraft) return; sheetDraft.status = v; renderSheet(); /* detail options follow the stage */ }
 function efSplitCodeHTML(s, i){
@@ -2201,6 +2509,7 @@ function startEdit(){
     type: c.type || "",
     company: c.company || "",
     product: c.product || "",
+    productCategory: c.productCategory || "",
     appDate: appDateOf(c),
     fyc: c.fyc || 0,
     sharePct: Math.round((c.share == null ? 1 : c.share) * 100),
@@ -2248,10 +2557,16 @@ function editFormHTML(c){
   return '<div class="ef-grid">' +
     row("Label", txt("who", d.who)) +
     row("Status", '<select class="ef-in" onchange="editStatus(this.value)">' + opt + '</select>') +
-    row("Stage detail", efVocabHTML("detail", efBookValues(o => o.status === d.status ? o.detail : ""), "New stage detail")) +
-    row("Type", '<select class="ef-in" onchange="editField(\'type\',this.value)">' + efOptions(CASE_TYPES, d.type, false, false) + '</select>') +
-    row("Company", efVocabHTML("company", efBookValues(o => o.company), "New company")) +
-    row("Product", efVocabHTML("product", efBookValues(o => o.product), "New product")) +
+    row("Stage detail", efVocabHTML("detail", vocabList("detail", d.status), "New stage detail", "detail", d.status)) +
+    row("Type", '<select class="ef-in" onchange="editType(this.value)">' + efOptions(vocabList("type"), d.type, false, false, true) + '</select>') +
+    row("Company", efVocabHTML("company", vocabList("company"), "New company", "company", "")) +
+    (vocabSeedList("productCategory", canonCaseType(d.type) || d.type).length || d.productCategory
+      ? row("Product category", efVocabHTML("productCategory",
+          vocabList("productCategory", canonCaseType(d.type) || d.type),
+          "New product category", "productCategory", canonCaseType(d.type) || d.type))
+      : "") +
+    row("Product name", '<input class="ef-in" type="text" list="efProductNames" placeholder="Carrier product name (e.g. Term 20)" value="' + efEsc(d.product) + '" oninput="editField(\'product\',this.value)">' +
+      '<datalist id="efProductNames">' + efBookValues(o => o.product).map(v => '<option value="' + efEsc(v) + '">').join("") + '</datalist>') +
     row("App date", '<input class="ef-in" type="date" value="' + efEsc(d.appDate) + '" onchange="editField(\'appDate\',this.value)">') +
     row("Age", '<span class="ef-ro" id="efAge">' + efAge() + ' days in flight — from the app date</span>') +
     row("FYC", num("fyc", d.fyc, ' min="0" step="any"')) +
@@ -2261,8 +2576,8 @@ function editFormHTML(c){
     row("Medical exam", '<input class="ef-in" type="date" value="' + efEsc(d.exam) + '" onchange="editField(\'exam\',this.value)">') +
     row("Case files", '<label class="ef-check"><input type="checkbox"' + (d.docs ? " checked" : "") + ' onchange="editCheck(\'docs\',this)"> Filed in cloud storage</label>') +
     row("Post-delivery files", '<label class="ef-check"><input type="checkbox"' + (d.postDocs ? " checked" : "") + ' onchange="editCheck(\'postDocs\',this)"> Stored in cloud</label>') +
-    row("Funding", efVocabHTML("funding", efBookValues(o => o.funding), "New funding source")) +
-    row("Waiting on", efVocabHTML("waitingOn", efBookValues(o => o.waitingOn), "Waiting on")) +
+    row("Funding", efVocabHTML("funding", vocabList("funding"), "New funding source", "funding", "")) +
+    row("Waiting on", efVocabHTML("waitingOn", vocabList("waitingOn"), "Waiting on", "waitingOn", "")) +
     (c.archivedAt ? row("Archived", '<span class="ef-ro">' + archDate(c) + ' — use Restore to unarchive</span>') : '') +
     row("Split with", '<div>' + splitRows + '<button class="btn plain" onclick="addSplit()">Add split</button></div>') +
     '</div>' +
@@ -2298,13 +2613,17 @@ function saveEdit(){
   c.type = (d.type || "").trim();
   c.company = (d.company || "").trim();
   c.product = (d.product || "").trim();
+  /* only write when changed, so an untouched Edit -> Save on a
+     pre-Deploy-2 case stays byte-identical (no new empty key) */
+  if ((d.productCategory || "").trim() !== (c.productCategory || ""))
+    c.productCategory = (d.productCategory || "").trim();
   c.age = Math.round((today - appD) / 86400000);
   c.fyc = fyc;
   c.size = size;
   c.share = pct / 100;
   if (d.exam) c.exam = d.exam; else delete c.exam;
   c.docs = !!d.docs;
-  c.postDocs = !!d.postDocs;
+  if (!!d.postDocs !== !!c.postDocs) c.postDocs = !!d.postDocs;
   c.funding = (d.funding || "").trim();
   c.waitingOn = (d.waitingOn || "").trim();
   c.splits = splits;
@@ -2314,18 +2633,628 @@ function saveEdit(){
 </script>
 
 <script>
-/* ============ LICENSES ============ */
+/* LICENSE TRACKER CORE START — FIX-009 (Deploy 2, Dec 10, 2026).
+   Pure tracker logic: normalization (legacy boolean appointments ->
+   structured entries, losslessly), due-next ordering, the 90/60/30/7
+   ladder, Can Sell derivation, and register-layout import parsing.
+   No license numbers / NPN are ever stored; import discards them.
+   Extracted verbatim by tests/license-tracker.test.mjs. */
+const LIC_LINES = ["Life", "Accident & Health", "Variable Life & Variable Annuity",
+  "Property", "Casualty", "Personal Lines", "Long-Term Care", "Medicare",
+  "Dental", "Disability", "Annuity", "Securities"];
+const LIC_LINE_ALIASES = {
+  "life": "Life", "l": "Life",
+  "health": "Accident & Health", "accident & health": "Accident & Health",
+  "accident and health": "Accident & Health", "a&h": "Accident & Health", "h": "Accident & Health",
+  "varann": "Variable Life & Variable Annuity", "varcon": "Variable Life & Variable Annuity",
+  "variable": "Variable Life & Variable Annuity",
+  "variable annuity": "Variable Life & Variable Annuity",
+  "variable life": "Variable Life & Variable Annuity",
+  "variable life & variable annuity": "Variable Life & Variable Annuity", "v": "Variable Life & Variable Annuity",
+  "property": "Property", "p": "Property", "casualty": "Casualty", "c": "Casualty",
+  "personal lines": "Personal Lines", "pl": "Personal Lines",
+  "ltc": "Long-Term Care", "long-term care": "Long-Term Care", "long term care": "Long-Term Care",
+  "medicare": "Medicare", "dental": "Dental", "disability": "Disability",
+  "annuity": "Annuity", "securities": "Securities"
+};
+function licNormLine(x){
+  const k = String(x || "").trim().toLowerCase().replace(/\s+/g, " ");
+  return LIC_LINE_ALIASES[k] || (LIC_LINES.find(L => L.toLowerCase() === k) || "");
+}
+function licNormLines(xs){
+  const out = [];
+  (Array.isArray(xs) ? xs : String(xs || "").split(/[,;\/|]/)).forEach(x => {
+    const n = licNormLine(x); if (n && !out.includes(n)) out.push(n);
+  });
+  return out;
+}
+function licDate(x){
+  const s = String(x || "").trim();
+  if (!s) return null;
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1] + "-" + m[2] + "-" + m[3];
+  m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m){ let y = +m[3]; if (y < 100) y += 2000;
+    return y + "-" + String(+m[1]).padStart(2, "0") + "-" + String(+m[2]).padStart(2, "0"); }
+  const months = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+  m = s.toLowerCase().match(/^([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/);
+  if (m && months[m[1].slice(0,3)])
+    return m[3] + "-" + String(months[m[1].slice(0,3)]).padStart(2, "0") + "-" + String(+m[2]).padStart(2, "0");
+  m = s.toLowerCase().match(/^([a-z]{3,9})\.?\s+(\d{4})$/);
+  if (m && months[m[1].slice(0,3)]){
+    const last = new Date(Date.UTC(+m[2], months[m[1].slice(0,3)], 0)).getUTCDate();
+    return m[2] + "-" + String(months[m[1].slice(0,3)]).padStart(2, "0") + "-" + String(last).padStart(2, "0");
+  }
+  return null;
+}
+function licDays(dateISO, todayISO){
+  if (!dateISO) return null;
+  const a = Date.parse(dateISO + "T00:00:00Z");
+  const b = Date.parse((todayISO || new Date().toISOString().slice(0, 10)) + "T00:00:00Z");
+  if (isNaN(a) || isNaN(b)) return null;
+  return Math.round((a - b) / 86400000);
+}
+function licAddMonths(dateISO, months){
+  if (!dateISO) return null;
+  const p = dateISO.split("-").map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1 + months, p[2]));
+  return d.toISOString().slice(0, 10);
+}
+function licCeStatus(x){
+  const s = String(x || "").toLowerCase();
+  if (/complete|done|current/.test(s)) return "CE complete";
+  if (/outstanding|overdue|short|remaining|not started/.test(s)) return "CE outstanding";
+  return "CE in progress";
+}
+function licNormAppt(v, state){
+  // Legacy boolean -> structured entry, losslessly (true = appointed,
+  // false = not appointed; no dates invented).
+  if (typeof v === "boolean" || typeof v === "number")
+    return {status: v ? "active" : "inactive", lines: [], counties: [],
+      issued_on: null, expires_on: null,
+      expiry_reason: v ? "until_terminated" : "not_appointed",
+      line_dates: {}, training_status: "unknown"};
+  const e = (v && typeof v === "object") ? v : {};
+  const lineDates = {};
+  if (e.line_dates && typeof e.line_dates === "object")
+    Object.keys(e.line_dates).forEach(k => {
+      const n = licNormLine(k); if (!n) return;
+      const d = e.line_dates[k] || {};
+      lineDates[n] = {issued_on: licDate(d.issued_on || d.issued),
+        expires_on: licDate(d.expires_on || d.expires),
+        status: String(d.status || "active").toLowerCase()};
+    });
+  const isFL = /^(fl|florida)$/i.test(String(state || "").trim());
+  return {
+    status: ["active","pending","inactive","terminated"].includes(String(e.status || "").toLowerCase())
+      ? String(e.status).toLowerCase() : "active",
+    lines: licNormLines(e.lines),
+    // County is Florida-only, appointment-level, multi-value.
+    counties: isFL ? (Array.isArray(e.counties) ? e.counties.map(String).filter(Boolean)
+      : (e.county ? [String(e.county)] : [])) : [],
+    issued_on: licDate(e.issued_on || e.issued),
+    expires_on: licDate(e.expires_on || e.expires),
+    expiry_reason: String(e.expiry_reason || (e.expires_on || e.expires ? "date" : "until_terminated")),
+    line_dates: lineDates,
+    training_status: ["complete","in progress","outstanding","unknown"].includes(String(e.training_status || "").toLowerCase())
+      ? String(e.training_status).toLowerCase() : "unknown"
+  };
+}
+function licNormLicense(L){
+  const src = (L && typeof L === "object") ? L : {};
+  const state = String(src.state || "").trim();
+  const perpetual = !!src.perpetual || /^(fl|florida)$/i.test(state) && !src.expires && !src.expires_on;
+  const appts = {};
+  Object.keys(src.appts || src.appointments || {}).forEach(k => {
+    appts[k] = licNormAppt((src.appts || src.appointments)[k], state);
+  });
+  const training = (Array.isArray(src.training) ? src.training : []).map(t => ({
+    name: String((t && t.name) || "").trim(),
+    line: licNormLine(t && t.line),
+    carrier: String((t && t.carrier) || "").trim(),
+    status: ["complete","in progress","outstanding"].includes(String((t && t.status) || "").toLowerCase())
+      ? String(t.status).toLowerCase() : "outstanding",
+    due: licDate(t && (t.due || t.due_on || t.expires_on))
+  })).filter(t => t.name);
+  const cl = (src.checklist && typeof src.checklist === "object") ? src.checklist : {};
+  const out = {
+    state,
+    expires: perpetual ? null : licDate(src.expires || src.expires_on),
+    perpetual,
+    issued: licDate(src.issued || src.issued_on),
+    resident: ["resident","nonresident"].includes(String(src.resident || src.resident_status || "").toLowerCase())
+      ? String(src.resident || src.resident_status).toLowerCase() : "unknown",
+    licClass: String(src.licClass || src.license_class || "").trim(),
+    lines: licNormLines(src.lines),
+    status: ["active","pending","expired","inactive","suspended","revoked"].includes(String(src.status || "").toLowerCase())
+      ? String(src.status).toLowerCase() : "active",
+    ce: licCeStatus(src.ce || src.ce_status),
+    ceDue: licDate(src.ceDue || src.ce_due_on),
+    finra: src.finra === true || src.finra_registered === true,
+    training,
+    checklist: {ce_done: !!cl.ce_done, ce_posted: !!cl.ce_posted,
+      filed: !!cl.filed, new_date: !!cl.new_date},
+    appts
+  };
+  if (src._id) out._id = src._id;
+  return out;
+}
+function licStatusFor(days){
+  if (days === null || days === undefined) return "current";
+  if (days < 0) return "expired";
+  if (days <= 90) return "due soon";
+  return "current";
+}
+function licLadder(days){
+  if (days === null || days === undefined) return "none";
+  if (days < 0) return "expired";
+  if (days <= 7) return "7";
+  if (days <= 30) return "30";
+  if (days <= 60) return "60";
+  if (days <= 90) return "90";
+  return "current";
+}
+function licApptActive(e, todayISO){
+  if (!e || e.status !== "active") return false;
+  const d = licDays(e.expires_on, todayISO);
+  return d === null || d >= 0;
+}
+function licDueItems(licenses, todayISO){
+  const today = todayISO || new Date().toISOString().slice(0, 10);
+  const items = [];
+  const push = (kind, L, title, date, extra) => {
+    if (!date) return;
+    const days = licDays(date, today);
+    items.push(Object.assign({kind, state: L.state, title, date, days,
+      status: licStatusFor(days), ladder: licLadder(days)}, extra || {}));
+  };
+  (licenses || []).map(licNormLicense).forEach(L => {
+    if (L.perpetual){
+      // Florida: license is perpetual while appointed; it expires
+      // after 48 months with no appointment. Track that clock.
+      const actives = Object.values(L.appts).filter(e => licApptActive(e, today));
+      if (!actives.length){
+        const ends = Object.values(L.appts).map(e => e.expires_on).filter(Boolean).sort();
+        if (ends.length) push("license", L,
+          L.state + " license — 48 months without an appointment ends it",
+          licAddMonths(ends[ends.length - 1], 48), {perpetual: true});
+        else items.push({kind: "license", state: L.state, perpetual: true,
+          title: L.state + " license — perpetual, but no active appointment tracked",
+          date: null, days: null, status: "due soon", ladder: "90"});
+      }
+    } else {
+      push("license", L, L.state + " license renewal", L.expires);
+    }
+    if (L.ce !== "CE complete")
+      push("ce", L, L.state + " CE — " + L.ce.replace(/^CE /, ""),
+        L.ceDue || L.expires);
+    else if (L.ceDue) push("ce", L, L.state + " CE deadline", L.ceDue);
+    L.training.forEach(t => {
+      if (t.status !== "complete" || t.due)
+        push("training", L, t.name + (t.carrier ? " (" + t.carrier + ")" : "") +
+          " — " + L.state, t.due || L.expires, {carrier: t.carrier, line: t.line});
+    });
+    Object.keys(L.appts).forEach(carrier => {
+      const e = L.appts[carrier];
+      if (e.status === "inactive" || e.status === "terminated") return;
+      push("appointment", L, carrier + " appointment — " + L.state +
+        " (carrier renews this — confirm with carrier/upline)",
+        e.expires_on, {carrier});
+      Object.keys(e.line_dates).forEach(line => {
+        const ld = e.line_dates[line];
+        if (ld.expires_on && ld.expires_on !== e.expires_on)
+          push("appointment", L, carrier + " " + line + " line — " + L.state,
+            ld.expires_on, {carrier, line});
+      });
+    });
+  });
+  // Expired pin to the top (most overdue first), then ascending due
+  // date; dateless warnings sit with the due-soon group.
+  return items.sort((a, b) => {
+    const rank = x => x.status === "expired" ? 0 : 1;
+    if (rank(a) !== rank(b)) return rank(a) - rank(b);
+    const da = a.days === null ? 45 : a.days, db = b.days === null ? 45 : b.days;
+    return da - db || String(a.title).localeCompare(String(b.title));
+  });
+}
+function licNearestDue(L, todayISO){
+  const items = licDueItems([L], todayISO).filter(i => i.days !== null);
+  return items.length ? items[0].days : Infinity;
+}
+function licCanSell(Lraw, carrier, line, todayISO){
+  const L = licNormLicense(Lraw);
+  const today = todayISO || new Date().toISOString().slice(0, 10);
+  const reasons = [];
+  const wantLine = line ? licNormLine(line) : "";
+  if (L.status !== "active") reasons.push("license " + L.status);
+  const licDaysLeft = licDays(L.expires, today);
+  if (!L.perpetual && licDaysLeft !== null && licDaysLeft < 0)
+    reasons.push(L.state + " license expired");
+  if (wantLine && L.lines.length && !L.lines.includes(wantLine))
+    reasons.push("no " + wantLine + " line on the " + L.state + " license");
+  if (wantLine === "Variable Life & Variable Annuity"){
+    if (L.lines.length && !L.lines.includes("Life"))
+      reasons.push("variable lines require an active Life line");
+    if (!L.finra) reasons.push("variable lines require FINRA registration");
+  }
+  const e = L.appts[carrier];
+  if (!e) reasons.push("not appointed with " + carrier + " in " + L.state);
+  else {
+    if (e.status !== "active") reasons.push(carrier + " appointment " + e.status);
+    const ad = licDays(e.expires_on, today);
+    if (ad !== null && ad < 0) reasons.push(carrier + " appointment expired");
+    if (wantLine && e.lines.length && !e.lines.includes(wantLine))
+      reasons.push(carrier + " appointment does not cover " + wantLine);
+    if (wantLine && e.line_dates[wantLine]){
+      const ld = licDays(e.line_dates[wantLine].expires_on, today);
+      if (ld !== null && ld < 0) reasons.push(carrier + " " + wantLine + " line expired");
+    }
+    if (/^(fl|florida)$/i.test(L.state) && e.status === "active" && !e.counties.length)
+      reasons.push("Florida appointment needs a county (or State Appointment Only)");
+    if (e.training_status === "outstanding")
+      reasons.push(carrier + " product training outstanding");
+  }
+  L.training.forEach(t => {
+    if (t.status === "complete") return;
+    if (t.carrier && t.carrier !== carrier) return;
+    if (wantLine && t.line && t.line !== wantLine) return;
+    if (t.carrier || t.line) reasons.push(t.name + " training " + t.status);
+  });
+  return {ok: reasons.length === 0, reasons};
+}
+/* ---- register-layout import (DWIS shape) ----
+   Columns: State, County, License, Type (MASTER/APPOINTMENT),
+   Lic ID, Issue Dt, Expire Dt, Line of Business block.
+   License IDs / NPN are counted and DISCARDED — never returned. */
+function licParseDelimited(text){
+  const s = String(text || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const delim = (s.split("\n")[0] || "").includes("\t") ? "\t" : ",";
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < s.length; i++){
+    const ch = s[i];
+    if (q){
+      if (ch === '"'){ if (s[i+1] === '"'){ cur += '"'; i++; } else q = false; }
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === delim){ row.push(cur); cur = ""; }
+    else if (ch === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += ch;
+  }
+  if (cur.length || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ""));
+}
+function licParseLob(blob){
+  // LOB blob entries: "Allianz LIFE 01/01/2025 12/31/2027; NYLIC HEALTH ..."
+  // or "Company: Line (issued .. expires ..)" separated by ; or newline.
+  const out = [];
+  String(blob || "").split(/[;\n]/).map(x => x.trim()).filter(Boolean).forEach(part => {
+    const dates = part.match(/\d{4}-\d{2}-\d{2}|\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}/g) || [];
+    let rest = part;
+    dates.forEach(d => { rest = rest.replace(d, " "); });
+    rest = rest.replace(/\b(issued?|expires?|expiry|effective)\b/gi, " ")
+      .replace(/[():]/g, " ").replace(/\s+/g, " ").trim();
+    const words = rest.split(" ");
+    let line = "", carrierWords = words;
+    for (let n = Math.min(4, words.length); n >= 1; n--){
+      const cand = words.slice(words.length - n).join(" ");
+      const norm = licNormLine(cand);
+      if (norm){ line = norm; carrierWords = words.slice(0, words.length - n); break; }
+    }
+    const carrier = carrierWords.join(" ").trim();
+    if (carrier || line) out.push({carrier, line,
+      issued_on: licDate(dates[0]), expires_on: licDate(dates[1])});
+  });
+  return out;
+}
+function licParseRegister(text){
+  const rows = licParseDelimited(text);
+  if (rows.length < 2) return {licenses: [], discardedIds: 0, warnings: ["No data rows found."]};
+  const head = rows[0].map(h => String(h).trim().toLowerCase());
+  const col = names => head.findIndex(h => names.some(n => h === n || h.includes(n)));
+  const cState = col(["state"]), cCounty = col(["county"]),
+    cType = col(["type"]), cLic = col(["license"]),
+    cIssue = col(["issue"]), cExpire = col(["expire", "expiry", "renewal"]),
+    cLob = col(["line of business", "lob", "lines"]),
+    cCarrier = col(["carrier", "company"]),
+    cResident = col(["resident"]), cClass = col(["class"]);
+  const idCols = head.map((h, i) =>
+    /(lic(ense)?\s*(id|no|number|#)|npn|crd)/.test(h) ? i : -1).filter(i => i >= 0);
+  let discardedIds = 0;
+  const byState = new Map();
+  const warnings = [];
+  const getLic = state => {
+    const key = state.toLowerCase();
+    if (!byState.has(key)) byState.set(key, licNormLicense({state, appts: {}}));
+    return byState.get(key);
+  };
+  rows.slice(1).forEach((r, ri) => {
+    idCols.forEach(i => { if (String(r[i] || "").trim()) discardedIds++; });
+    const state = cState >= 0 ? String(r[cState] || "").trim() : "";
+    if (!state){ warnings.push("Row " + (ri + 2) + " skipped — no state."); return; }
+    const type = cType >= 0 ? String(r[cType] || "").trim().toUpperCase() : "";
+    const issued = cIssue >= 0 ? licDate(r[cIssue]) : null;
+    const expires = cExpire >= 0 ? licDate(r[cExpire]) : null;
+    const county = cCounty >= 0 ? String(r[cCounty] || "").trim() : "";
+    const lob = cLob >= 0 ? licParseLob(r[cLob]) : [];
+    const L = getLic(state);
+    if (type.includes("APPOINT")){
+      const carrierCol = cCarrier >= 0 ? String(r[cCarrier] || "").trim() : "";
+      const entries = lob.length ? lob : [{carrier: carrierCol, line: "",
+        issued_on: issued, expires_on: expires}];
+      entries.forEach(en => {
+        const carrier = en.carrier || carrierCol ||
+          (cLic >= 0 ? String(r[cLic] || "").trim() : "");
+        if (!carrier){ warnings.push("Row " + (ri + 2) + " appointment skipped — no carrier."); return; }
+        const prev = L.appts[carrier] || licNormAppt(true, state);
+        if (en.line && !prev.lines.includes(en.line)) prev.lines.push(en.line);
+        if (en.line) prev.line_dates[en.line] = {
+          issued_on: en.issued_on || issued, expires_on: en.expires_on || expires,
+          status: "active"};
+        prev.issued_on = prev.issued_on || en.issued_on || issued;
+        prev.expires_on = prev.expires_on || en.expires_on || expires;
+        prev.expiry_reason = prev.expires_on ? "date" : "until_terminated";
+        prev.status = "active";
+        if (/^(fl|florida)$/i.test(state) && county &&
+            !prev.counties.includes(county)) prev.counties.push(county);
+        L.appts[carrier] = prev;
+        if (en.line && !L.lines.includes(en.line)) L.lines.push(en.line);
+      });
+    } else {
+      // MASTER (or untyped) row: the state license itself.
+      if (issued) L.issued = issued;
+      if (expires){ L.expires = expires; L.perpetual = false; }
+      if (/^(fl|florida)$/i.test(state) && !expires) L.perpetual = true;
+      if (cResident >= 0){
+        const rv = String(r[cResident] || "").toLowerCase();
+        if (rv.includes("non")) L.resident = "nonresident";
+        else if (rv.includes("resident")) L.resident = "resident";
+      }
+      if (cClass >= 0 && String(r[cClass] || "").trim())
+        L.licClass = String(r[cClass]).trim();
+      lob.forEach(en => { if (en.line && !L.lines.includes(en.line)) L.lines.push(en.line); });
+    }
+  });
+  const licenses = [...byState.values()].map(L => {
+    if (/^(fl|florida)$/i.test(L.state))
+      Object.keys(L.appts).forEach(c => {
+        if (!L.appts[c].counties.length)
+          warnings.push(L.state + " / " + c + ": Florida appointment has no county — add one (or State Appointment Only).");
+      });
+    return licNormLicense(L);
+  });
+  return {licenses, discardedIds, warnings};
+}
+function licMergeImport(existing, imported){
+  // Preview-then-apply merge: imported states replace same-state
+  // rows (appointments merged by carrier), other states untouched.
+  const out = (existing || []).map(licNormLicense);
+  (imported || []).forEach(imp => {
+    const i = out.findIndex(L => L.state.toLowerCase() === imp.state.toLowerCase());
+    if (i < 0){ out.push(licNormLicense(imp)); return; }
+    const merged = Object.assign({}, out[i], imp,
+      {appts: Object.assign({}, out[i].appts, imp.appts),
+       _id: out[i]._id});
+    out[i] = licNormLicense(merged);
+    if (out[i] && merged._id) out[i]._id = merged._id;
+  });
+  return out;
+}
+/* LICENSE TRACKER CORE END */
+
+/* ============ LICENSES — tracker (FIX-009, Deploy 2) ============ */
+let licFilter = {q: "", kind: "all", status: "all"};
+let licImportPreview = null;
+function licEsc(x){ return String(x == null ? "" : x)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+  .replace(/"/g, "&quot;"); }
+function licToday(){ return isoOf(new Date()); }
+function licCountdown(days){
+  if (days === null || days === undefined) return "no date tracked";
+  if (days < 0) return "expired " + (-days) + "d ago";
+  if (days === 0) return "due today";
+  return days + "d left";
+}
+function licBadge(status, ladder){
+  const cls = status === "expired" ? "lic-b-expired"
+    : status === "due soon" ? "lic-b-soon" : "lic-b-current";
+  const label = status === "expired" ? "Expired"
+    : status === "due soon" ? "Due soon" + (ladder && ladder !== "none" ? " · " + ladder + "d alert" : "")
+    : "Current";
+  return '<span class="lic-badge ' + cls + '">' + label + "</span>";
+}
+function licSetFilter(k, v){ licFilter[k] = v; renderLicenses(); }
+function licToggleCheck(state, key, on){
+  const L = S.licenses.find(l => l.state === state); if (!L) return;
+  const n = licNormLicense(L); n.checklist[key] = !!on;
+  Object.assign(L, n); save(); renderLicenses();
+}
+function licDeleteLicense(state){
+  S.licenses = S.licenses.filter(l => l.state !== state);
+  save(); renderLicenses(); renderCalendar();
+  botMsg("Removed the " + state + " license from your tracker.");
+}
+function licDeleteAppt(state, carrier){
+  const L = S.licenses.find(l => l.state === state); if (!L) return;
+  const n = licNormLicense(L); delete n.appts[carrier];
+  Object.assign(L, n); save(); renderLicenses(); renderCalendar();
+}
+function licAddAppointmentForm(){
+  const state = document.getElementById("afState").value;
+  const carrier = document.getElementById("afCarrier").value.trim();
+  const countyEl = document.getElementById("afCounty");
+  const county = countyEl ? countyEl.value.trim() : "";
+  const exp = document.getElementById("afExp").value || null;
+  const lines = licNormLines(document.getElementById("afLines").value);
+  const L = S.licenses.find(l => l.state === state);
+  if (!L || !carrier){ botMsg("Pick a tracked state and name the carrier to add an appointment."); return; }
+  if (/^(fl|florida)$/i.test(state) && !county){
+    botMsg("Florida appointments need a county — or enter “State Appointment Only” for telesales."); return;
+  }
+  const n = licNormLicense(L);
+  n.appts[carrier] = licNormAppt({status: "active", lines,
+    counties: county ? county.split(",").map(x => x.trim()).filter(Boolean) : [],
+    expires_on: exp, expiry_reason: exp ? "date" : "until_terminated"}, state);
+  lines.forEach(l => { if (!n.lines.includes(l)) n.lines.push(l); });
+  Object.assign(L, n); save(); renderLicenses(); renderCalendar();
+  botMsg("Added — " + carrier + " appointment in " + state + " is on your tracker.");
+}
+function licImportFile(ev){
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => licPreviewImport(String(r.result || ""));
+  r.readAsText(f);
+}
+function licPreviewImport(text){
+  const parsed = licParseRegister(text);
+  licImportPreview = parsed;
+  const el = document.getElementById("licImportPreview");
+  if (!parsed.licenses.length){
+    el.innerHTML = '<p class="dim">Nothing importable found. ' +
+      licEsc(parsed.warnings.join(" ")) + "</p>"; return;
+  }
+  const rows = parsed.licenses.map(L =>
+    "<div class=\"lic-imp-row\"><b>" + licEsc(L.state) + "</b> · " +
+    (L.perpetual ? "perpetual license" : "expires " + licEsc(L.expires || "—")) +
+    (L.lines.length ? " · " + licEsc(L.lines.join(", ")) : "") +
+    " · " + Object.keys(L.appts).length + " appointment" +
+    (Object.keys(L.appts).length === 1 ? "" : "s") +
+    (Object.keys(L.appts).length ? " (" + licEsc(Object.keys(L.appts).join(", ")) + ")" : "") +
+    "</div>").join("");
+  el.innerHTML = "<p class=\"dim\" style=\"margin:10px 0 4px\">Preview — nothing saved yet. " +
+    parsed.discardedIds + " license ID" + (parsed.discardedIds === 1 ? "" : "s") +
+    " in the file will be discarded, never stored.</p>" + rows +
+    (parsed.warnings.length ? '<p class="dim">' + licEsc(parsed.warnings.join(" ")) + "</p>" : "") +
+    '<div style="display:flex;gap:8px;margin-top:10px">' +
+    '<button class="btn" onclick="licApplyImport()">Import into tracker</button>' +
+    '<button class="btn plain" onclick="licCancelImport()">Cancel</button></div>';
+}
+function licApplyImport(){
+  if (!licImportPreview) return;
+  S.licenses = licMergeImport(S.licenses, licImportPreview.licenses);
+  const n = licImportPreview.licenses.length;
+  licImportPreview = null;
+  document.getElementById("licImportPreview").innerHTML = "";
+  save(); renderLicenses(); renderCalendar();
+  botMsg("Imported " + n + " state" + (n === 1 ? "" : "s") +
+    " into your license tracker. License numbers from the file were discarded — status and dates only.");
+}
+function licCancelImport(){
+  licImportPreview = null;
+  document.getElementById("licImportPreview").innerHTML = "";
+}
 function renderLicenses(){
-  document.getElementById("licenses").innerHTML = S.licenses.length ? S.licenses.map(L => {
-    const d = daysUntil(L.expires);
-    const cls = d <= 45 ? "soon" : "ok";
-    const chips = Object.keys(L.appts).map(k =>
-      '<span class="chip ' + (L.appts[k] ? "" : "no") + '">' + (L.appts[k] ? "✓ " : "✕ ") + k + '</span>').join("");
-    return '<div class="lic"><div class="lic-head"><span class="lic-state">' + L.state + '</span>' +
-      '<span class="lic-exp ' + cls + '">Renews ' + fmtDate(L.expires) + ' · ' + d + ' days left</span></div>' +
-      '<div class="lic-ce">' + L.ce + '</div>' +
-      '<div class="chips"><span class="chip-lbl">Carrier appointments</span>' + chips + '</div></div>';
-  }).join("") : '<div class="dim" style="padding:6px 2px">No licenses tracked yet — add your first one below, or ask Vera.</div>';
+  const host = document.getElementById("licenses");
+  if (!host) return;
+  S.licenses = (S.licenses || []).map(licNormLicense);
+  const today = licToday();
+  const due = licDueItems(S.licenses, today);
+  const counts = {expired: 0, soon: 0, current: 0};
+  due.forEach(i => { counts[i.status === "due soon" ? "soon" : i.status]++; });
+  const q = licFilter.q.toLowerCase();
+  const shownDue = due.filter(i =>
+    (licFilter.kind === "all" || i.kind === licFilter.kind ||
+      (licFilter.kind === "ce-training" && (i.kind === "ce" || i.kind === "training"))) &&
+    (licFilter.status === "all" || i.status === licFilter.status) &&
+    (!q || (i.title + " " + i.state).toLowerCase().includes(q)));
+  const kindLbl = {license: "License", appointment: "Appointment", ce: "CE", training: "Training"};
+  let html = '<div class="lic-summary">' +
+    '<div class="lic-sum"><b class="' + (counts.expired ? "lic-red" : "") + '">' + counts.expired + '</b><span>Expired</span></div>' +
+    '<div class="lic-sum"><b class="' + (counts.soon ? "lic-amber" : "") + '">' + counts.soon + '</b><span>Due in 90 days</span></div>' +
+    '<div class="lic-sum"><b>' + counts.current + '</b><span>Current</span></div>' +
+    '<div class="lic-sum"><b>' + S.licenses.length + '</b><span>States tracked</span></div></div>';
+  html += '<div class="lic-tools">' +
+    '<input type="search" placeholder="Search state, carrier…" value="' + licEsc(licFilter.q) +
+      '" oninput="licSetFilter(\'q\', this.value)" aria-label="Search licenses">' +
+    '<select onchange="licSetFilter(\'kind\', this.value)" aria-label="Filter by type">' +
+      ["all|All", "license|Licenses", "appointment|Appointments", "ce-training|CE & training"]
+        .map(o => { const p = o.split("|");
+          return '<option value="' + p[0] + '"' + (licFilter.kind === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") +
+    "</select>" +
+    '<select onchange="licSetFilter(\'status\', this.value)" aria-label="Filter by status">' +
+      ["all|All statuses", "expired|Expired", "due soon|Due soon", "current|Current"]
+        .map(o => { const p = o.split("|");
+          return '<option value="' + p[0] + '"' + (licFilter.status === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") +
+    "</select></div>";
+  html += '<h3 class="lic-h">Due next — soonest first</h3>';
+  html += shownDue.length ? shownDue.map(i =>
+    '<div class="lic-due lic-due-' + i.status.replace(" ", "-") + '">' +
+    '<span class="lic-kind">' + kindLbl[i.kind] + "</span>" +
+    '<span class="lic-due-t">' + licEsc(i.title) + "</span>" +
+    '<span class="lic-due-d">' + (i.date ? fmtDate(i.date) + " · " : "") + licCountdown(i.days) + "</span>" +
+    licBadge(i.status, i.ladder) + "</div>").join("")
+    : '<div class="dim" style="padding:6px 2px">' +
+      (S.licenses.length ? "Nothing matches that filter." :
+        "No licenses tracked yet — add your first one below, import a register, or ask Vera.") + "</div>";
+  const states = S.licenses.slice().sort((a, b) =>
+    licNearestDue(a, today) - licNearestDue(b, today) || a.state.localeCompare(b.state));
+  html += '<h3 class="lic-h">By state — nearest due first</h3>';
+  html += states.map(L => {
+    const d = licDays(L.expires, today);
+    const head = L.perpetual
+      ? "Perpetual license — tracked through appointments & CE"
+      : "Renews " + fmtDate(L.expires) + " · " + licCountdown(d);
+    const meta = [L.resident !== "unknown" ? L.resident : "", L.licClass,
+      L.issued ? "issued " + fmtDate(L.issued) : "",
+      L.lines.length ? L.lines.join(" · ") : "lines not recorded",
+      L.ce + (L.ceDue ? " · CE due " + fmtDate(L.ceDue) : ""),
+      L.finra ? "FINRA registered" : ""].filter(Boolean).join(" · ");
+    const appts = Object.keys(L.appts).sort((a, b) => {
+      const da = licDays(L.appts[a].expires_on, today), db = licDays(L.appts[b].expires_on, today);
+      return (da === null ? Infinity : da) - (db === null ? Infinity : db) || a.localeCompare(b);
+    }).map(carrier => {
+      const e = L.appts[carrier];
+      const ad = licDays(e.expires_on, today);
+      const cs = licCanSell(L, carrier, "", today);
+      const lineBadges = (e.lines.length ? e.lines : [""]).map(line => {
+        const r = licCanSell(L, carrier, line, today);
+        return '<span class="lic-can ' + (r.ok ? "ok" : "no") + '" title="' +
+          licEsc(r.ok ? "Licensed, appointed, training current" : r.reasons.join("; ")) + '">' +
+          (r.ok ? "✓ Can sell" : "✕ Can’t sell") + (line ? " · " + licEsc(line) : "") + "</span>";
+      }).join(" ");
+      return '<div class="lic-appt"><span class="lic-appt-c">' + licEsc(carrier) + "</span>" +
+        '<span class="lic-appt-m">' + licEsc(e.status) +
+        (e.counties.length ? " · " + licEsc(e.counties.join(", ")) : "") +
+        (e.expires_on ? " · expires " + fmtDate(e.expires_on) + " · " + licCountdown(ad)
+          : e.expiry_reason === "until_terminated" ? " · until terminated" : "") +
+        "</span>" + lineBadges +
+        (cs.ok ? "" : '<span class="lic-why">' + licEsc(cs.reasons.join("; ")) + "</span>") +
+        '<button class="lic-x" title="Remove appointment" onclick="licDeleteAppt(\'' +
+          licEsc(L.state) + "','" + licEsc(carrier).replace(/'/g, "\\'") + "')\">×</button></div>";
+    }).join("");
+    const cl = [["ce_done", "CE Done"], ["ce_posted", "CE Posted"],
+      ["filed", "Filed"], ["new_date", "New Date Entered"]].map(p =>
+      '<label class="lic-check"><input type="checkbox"' +
+      (L.checklist[p[0]] ? " checked" : "") +
+      ' onchange="licToggleCheck(\'' + licEsc(L.state) + "','" + p[0] +
+      "', this.checked)\"> " + p[1] + "</label>").join("");
+    return '<div class="lic"><div class="lic-head"><span class="lic-state">' +
+      licEsc(L.state) + '</span><span class="lic-exp ' +
+      (d !== null && d <= 90 ? "soon" : "ok") + '">' + licEsc(head) + "</span>" +
+      (L.perpetual ? "" : licBadge(licStatusFor(d), licLadder(d))) +
+      '<button class="lic-x" title="Remove license" onclick="licDeleteLicense(\'' +
+      licEsc(L.state) + "')\">×</button></div>" +
+      '<div class="lic-ce">' + licEsc(meta) + "</div>" +
+      (L.training.length ? '<div class="lic-ce">Training: ' + L.training.map(t =>
+        licEsc(t.name) + " — " + licEsc(t.status) +
+        (t.due ? " · due " + fmtDate(t.due) : "")).join("; ") + "</div>" : "") +
+      '<div class="lic-appts"><span class="chip-lbl">Carrier appointments</span>' +
+      (appts || '<span class="dim">None tracked yet.</span>') + "</div>" +
+      '<div class="lic-checks"><span class="chip-lbl">Renewal checklist</span>' + cl + "</div></div>";
+  }).join("");
+  host.innerHTML = html;
+  const af = document.getElementById("afState");
+  if (af){
+    const cur = af.value;
+    af.innerHTML = states.map(L => '<option' + (L.state === cur ? " selected" : "") +
+      ">" + licEsc(L.state) + "</option>").join("");
+    licSyncCounty();
+  }
+}
+function licSyncCounty(){
+  const af = document.getElementById("afState");
+  const wrap = document.getElementById("afCountyWrap");
+  if (!af || !wrap) return;
+  wrap.style.display = /^(fl|florida)$/i.test(af.value || "") ? "" : "none";
 }
 
 /* ============ CALENDAR (week + month, Google-Calendar style) ============ */
@@ -2336,7 +3265,7 @@ function allDated(){
   const items = [];
   S.events.forEach(e => { const d = new Date(); d.setDate(d.getDate() + e.off); items.push({date: isoOf(d), time: e.time || "", kind: e.kind || "", title: e.title}); });
   S.renewals.forEach(r => items.push({date: r.date, time: "", kind: "ren", title: "Renewal — " + r.who + " (" + r.carrier + ")"}));
-  S.licenses.forEach(L => items.push({date: L.expires, time: "", kind: "lic", title: L.state + " license renewal"}));
+  licDueItems(S.licenses, isoOf(new Date())).forEach(i => { if (i.date) items.push({date: i.date, time: "", kind: "lic", title: i.title}); });
   S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + c.who}); }); });
   return items;
 }
@@ -2559,16 +3488,20 @@ function renamedWho(c, first, mi, li){
    mirrors cloud Vera's update_case — same field set, same strict
    validation, draft → confirm, never a duplicate create. Field keys
    match the va function's payload keys (my_share is a PERCENT). */
-const UPDATE_CASE_TYPES = ["Life","Annuity","Advisory","Medicare","Medical","Dental","Plan","Securities"];
+const UPDATE_CASE_TYPES = VOCAB_SEEDS.type; /* FIX-007 12; legacy words alias in canonCaseType */
 function parseUpdateFactsFB(text){
   const fields = {};
   const t = text.toLowerCase();
   let type = null;
-  if (/financial plan/.test(t)) type = "Plan";
+  if (/financial plan/.test(t)) type = "Financial Plan";
+  else if (/long[- ]term care|\bltc\b/.test(t)) type = "Long-Term Care";
+  else if (/group benefits/.test(t)) type = "Group Benefits";
+  else if (/\bdisability\b/.test(t)) type = "Disability";
+  else if (/\bdental\b|\bvision\b/.test(t)) type = "Dental / Vision";
   else {
-    const m = t.match(/\b(life|annuity|medicare|dental|securities|advisory)\b/);
+    const m = t.match(/\b(life|annuity|medicare|securities|advisory)\b/);
     if (m) type = m[1][0].toUpperCase() + m[1].slice(1);
-    else if (/\b(health|medical|aca)\b/.test(t)) type = "Medical";
+    else if (/\b(health|medical|aca)\b/.test(t)) type = "Health";
   }
   if (type) fields.type = type;
   const money = re => {
@@ -2635,11 +3568,11 @@ function normalizeUpdateFieldsFB(raw){
     switch (key) {
       case "type": {
         if (typeof v !== "string") return null;
-        const canon = UPDATE_CASE_TYPES.find(x => x.toLowerCase() === v.trim().toLowerCase());
+        const canon = canonCaseType(v);
         if (!canon) return null;
         out.type = canon; break;
       }
-      case "company": case "product": {
+      case "company": case "product": case "product_category": {
         if (typeof v !== "string" || v.trim().length > 120) return null;
         out[key] = v.trim(); break;
       }
@@ -2684,7 +3617,9 @@ function applyUpdateFieldsFB(c, fields){
   const parts = [];
   const has = k => Object.prototype.hasOwnProperty.call(fields, k);
   const textMap = { type: ["type", "type"], company: ["company", "company"],
-    product: ["product", "product"], detail: ["detail", "stage detail"],
+    product: ["product", "product name"],
+    product_category: ["productCategory", "product category"],
+    detail: ["detail", "stage detail"],
     funding_source: ["funding", "funding"], waiting_on: ["waitingOn", "waiting on"] };
   for (const key of Object.keys(textMap)) {
     if (!has(key)) continue;
@@ -2911,16 +3846,20 @@ function handleAI(raw){
       let exp = null;
       if (isoM) exp = isoM[0];
       else { const mn = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(20\d{2})\b/); if (mn) { const mi = MONTHS.indexOf(mn[1]); exp = isoOf(new Date(+mn[2], mi + 1, 0)); } }
-      if (exp && !S.licenses.find(l => l.state === st)) {
-        draftCard("<b>New license:</b> " + st + " · renews " + fmtDate(exp) + " · CE in progress · no appointments yet", () => {
+      const perpetual = st === "Florida" && !exp;
+      if ((exp || perpetual) && !S.licenses.find(l => l.state === st)) {
+        draftCard("<b>New license:</b> " + st + (perpetual
+          ? " · perpetual license · tracked through appointments & CE"
+          : " · renews " + fmtDate(exp)) + " · CE in progress · no appointments yet", () => {
           if (!S.licenses.find(l => l.state === st))
-            S.licenses.push({state: st, expires: exp, ce: "CE in progress", appts: {}});
+            S.licenses.push(licNormLicense({state: st, expires: exp, perpetual, ce: "CE in progress", appts: {}}));
           save(); renderLicenses(); renderCalendar();
-          botMsg("Added — " + st + " is on your Licenses tab, and its renewal is on the calendar.");
+          botMsg("Added — " + st + " is on your Licenses tab" + (perpetual ? ", tracked through its appointments and CE." : ", and its renewal is on the calendar."));
         }, { key: "license:" + st.toLowerCase() });
         return;
       }
-      if (exp) { botMsg("You're already tracking " + st + " — it renews " + fmtDate(S.licenses.find(l => l.state === st).expires) + "."); return; }
+      if (exp || perpetual) { const cur = licNormLicense(S.licenses.find(l => l.state === st));
+        botMsg("You're already tracking " + st + (cur.perpetual ? " — perpetual license, tracked through appointments & CE." : " — it renews " + fmtDate(cur.expires) + ".")); return; }
       botMsg("I can add it — tell me the renewal month too, like “add my Texas license, expires Mar 2028”."); return;
     }
   }
@@ -2955,7 +3894,7 @@ function handleAI(raw){
   if (stHit || /\bstatus\b|\bpipeline\b/.test(t)) { botMsg(statusText(stHit)); return; }
   /* --- add a case --- */
   if (/add.*case|new case/.test(t)) {
-    const type = /annuit|myga|fia/.test(t) ? "Annuity" : /medicare/.test(t) ? "Medicare" : /dental/.test(t) ? "Dental" : /financial plan/.test(t) ? "Plan" : /securit/.test(t) ? "Securities" : /health|aca/.test(t) ? "Medical" : /advisor|rollover|managed|401/.test(t) ? "Advisory" : "Life";
+    const type = /annuit|myga|fia/.test(t) ? "Annuity" : /medicare/.test(t) ? "Medicare" : /long[- ]term care|\bltc\b/.test(t) ? "Long-Term Care" : /group benefits/.test(t) ? "Group Benefits" : /dental|vision/.test(t) ? "Dental / Vision" : /financial plan/.test(t) ? "Financial Plan" : /disab/.test(t) ? "Disability" : /securit/.test(t) ? "Securities" : /health|aca|medical/.test(t) ? "Health" : /advisor|rollover|managed|401/.test(t) ? "Advisory" : "Life";
     const companies = [["New York Life", /nyl|new york life/], ["Northwestern Mutual", /northwestern/], ["MassMutual", /massmutual|mass mutual/], ["Allianz", /allianz/], ["Athene", /athene/], ["North American", /north american/], ["Foresters", /foresters/], ["Transamerica", /transamerica/], ["Protective", /protective/], ["Lincoln", /lincoln/], ["National Life", /national life/], ["Mutual of Omaha", /mutual of omaha/], ["Fidelity", /fidelity/], ["BlackRock", /blackrock/], ["Vanguard", /vanguard/], ["Schwab", /schwab/], ["UnitedHealthcare", /uhc|unitedhealthcare|united healthcare/], ["Humana", /humana/], ["Anthem", /anthem/], ["Aetna", /aetna/], ["Cigna", /cigna/], ["Delta Dental", /delta/]];
     const hit = companies.find(([n, r]) => r.test(t));
     const company = hit ? hit[0] : "";
@@ -3015,21 +3954,30 @@ function handleAI(raw){
   if (/what/.test(t) && dayMatch) { botMsg(findDayEvents(dayMatch[1])); return; }
   /* --- license queries --- */
   if (/appoint/.test(t)) {
-    const L = S.licenses.find(l => t.includes(l.state.toLowerCase()));
-    const carriers = ["North American","Foresters","Mutual of Omaha","Allianz","Transamerica","Protective","National Life","Athene","UnitedHealthcare","Humana"];
+    const Lraw = S.licenses.find(l => t.includes(l.state.toLowerCase()));
+    const carriers = [...new Set(S.licenses.flatMap(l => Object.keys(licNormLicense(l).appts))
+      .concat(["North American","Foresters","Mutual of Omaha","Allianz","Transamerica","Protective","National Life","Athene","UnitedHealthcare","Humana"]))];
     const car = carriers.find(c => t.includes(c.toLowerCase()));
-    if (L && car) {
-      botMsg(L.appts[car] ? "Yes — you\u2019re appointed with " + car + " in " + L.state + ", and your " + L.state + " license is current until " + fmtDate(L.expires) + "."
-                          : "No — you\u2019re not appointed with " + car + " in " + L.state + " yet. Don\u2019t submit there until the appointment is in. Your license itself is current until " + fmtDate(L.expires) + ".");
+    if (Lraw && car) {
+      const L = licNormLicense(Lraw);
+      const cs = licCanSell(L, car, "", licToday());
+      botMsg(cs.ok
+        ? "Yes — you can sell with " + car + " in " + L.state + ": licensed, appointed, training current" +
+          (L.perpetual ? " (perpetual license)." : ", license current until " + fmtDate(L.expires) + ".")
+        : "Not yet with " + car + " in " + L.state + " — " + cs.reasons.join("; ") +
+          ". Don't submit there until that's cleared.");
       return;
     }
   }
   if (/license|licence|renew/.test(t)) {
-    const L = S.licenses.find(l => t.includes(l.state.toLowerCase()));
-    if (L) { botMsg("Your " + L.state + " license renews " + fmtDate(L.expires) + " — " + daysUntil(L.expires) + " days left. " + L.ce + "."); return; }
-    const soon = S.licenses.slice().sort((a,b) => daysUntil(a.expires) - daysUntil(b.expires))[0];
-    botMsg("Soonest renewal: " + soon.state + ", " + fmtDate(soon.expires) + " (" + daysUntil(soon.expires) + " days). " + soon.ce);
-    return;
+    const Lraw = S.licenses.find(l => t.includes(l.state.toLowerCase()));
+    if (Lraw) { const L = licNormLicense(Lraw);
+      botMsg(L.perpetual
+        ? "Your " + L.state + " license is perpetual while appointed — the tracker watches its appointments and CE. " + L.ce + "."
+        : "Your " + L.state + " license renews " + fmtDate(L.expires) + " — " + licDays(L.expires, licToday()) + " days left. " + L.ce + ".");
+      return; }
+    const next = licDueItems(S.licenses, licToday())[0];
+    if (next) { botMsg("Next due: " + next.title + (next.date ? " — " + fmtDate(next.date) + " (" + licCountdown(next.days) + ")" : "") + "."); return; }
   }
   /* --- commissions --- */
   if (/commission|owed|pending money/.test(t)) {
@@ -3277,13 +4225,16 @@ function inferStatus(raw){
   return "Pending";
 }
 function inferLine(product, carrier, given){
-  if (given) { const g = ["Life","Annuity","Advisory","Medicare","Medical","Dental"].find(L => given.toLowerCase().includes(L.toLowerCase())); if (g) return g; }
+  if (given) { const g = canonCaseType(given) ||
+      VOCAB_SEEDS.type.find(L => given.toLowerCase().includes(L.toLowerCase())); if (g) return g; }
   const x = ((product || "") + " " + (carrier || "")).toLowerCase();
-  if (/dental/.test(x)) return "Dental";
+  if (/dental|vision/.test(x)) return "Dental / Vision";
   if (/medicare|advantage|med supp|supplement/.test(x)) return "Medicare";
   if (/annuit|myga|fia|fixed index/.test(x)) return "Annuity";
   if (/advisor|rollover|managed|401\(k\)|ira/.test(x)) return "Advisory";
-  if (/aca|medical|health/.test(x)) return "Medical";
+  if (/long[- ]term care|\bltc\b/.test(x)) return "Long-Term Care";
+  if (/group/.test(x)) return "Group Benefits";
+  if (/aca|medical|health/.test(x)) return "Health";
   return "Life";
 }
 function deriveLabel(name, n){
@@ -3304,11 +4255,13 @@ function typeName(x){
   if (/annuit/i.test(x)) return "Annuity";
   if (/life|svul/i.test(x)) return "Life";
   if (/securit/i.test(x)) return "Securities";
-  if (/dental/i.test(x)) return "Dental";
+  if (/dental|vision/i.test(x)) return "Dental / Vision";
   if (/medicare|med supp/i.test(x)) return "Medicare";
-  if (/health|medical|aca/i.test(x)) return "Medical";
+  if (/long[- ]term care|\bltc\b/i.test(x)) return "Long-Term Care";
+  if (/group/i.test(x)) return "Group Benefits";
+  if (/health|medical|aca/i.test(x)) return "Health";
   if (/disab/i.test(x)) return "Disability";
-  if (/plan/i.test(x)) return "Plan";
+  if (/plan/i.test(x)) return "Financial Plan";
   if (/401|advisor/i.test(x)) return "Advisory";
   return x;
 }
@@ -3323,7 +4276,7 @@ function splitFused(raw){
   const advMap = {fidelity: "Fidelity", vanguard: "Vanguard", blackrock: "BlackRock", schwab: "Schwab"};
   const advHit = Object.keys(advMap).find(k => s.toLowerCase().startsWith(k));
   if (advHit) return {type: "Advisory", company: advMap[advHit], name: ""};
-  if (/financial plan/i.test(s)) return {type: "Plan", company: "", name: ""};
+  if (/financial plan/i.test(s)) return {type: "Financial Plan", company: "", name: ""};
   return {type: typeName(s), company: "", name: ""};
 }
 function impParts(r){
@@ -3370,14 +4323,20 @@ function doImport(){
 }
 function addLicenseForm(){
   const st = document.getElementById("lfState").value.trim();
-  const exp = document.getElementById("lfExp").value;
+  const exp = document.getElementById("lfExp").value || null;
   const ce = document.getElementById("lfCE").value;
-  if (!st || !exp) { botMsg("To add a license on the Licenses tab, I need the state and its renewal date."); return; }
+  const resident = document.getElementById("lfResident").value;
+  const lines = licNormLines(document.getElementById("lfLines").value);
+  const perpetual = /^(fl|florida)$/i.test(st) && !exp;
+  if (!st || (!exp && !perpetual)) { botMsg("To add a license, I need the state and its renewal date (Florida can skip the date — it's perpetual while appointed)."); return; }
   if (S.licenses.find(l => l.state.toLowerCase() === st.toLowerCase())) { botMsg("You're already tracking " + st + "."); return; }
-  S.licenses.push({state: st, expires: exp, ce: ce, appts: {}});
+  S.licenses.push(licNormLicense({state: st, expires: exp, perpetual, ce, resident, lines, appts: {}}));
   document.getElementById("lfState").value = ""; document.getElementById("lfExp").value = "";
+  document.getElementById("lfLines").value = "";
   save(); renderLicenses(); renderCalendar();
-  botMsg("Added — " + st + " is on your Licenses tab, renewal " + fmtDate(exp) + ", and it's on the calendar.");
+  botMsg("Added — " + st + " is on your Licenses tab" + (perpetual
+    ? ", tracked through its appointments and CE."
+    : ", renewal " + fmtDate(exp) + ", and it's on the calendar."));
 }
 
 function frChoose(mode){

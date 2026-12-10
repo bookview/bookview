@@ -194,6 +194,7 @@
       type: r.type || "",
       company: r.company || "",
       product: r.product || "",
+      productCategory: r.product_category || "",
       status: r.status,
       detail: r.detail || "",
       age: Math.max(0, daysBetween(new Date(r.app_date + "T12:00:00"), today)),
@@ -220,10 +221,21 @@
   function renewalRowToState(r) {
     return { who: r.label, line: r.line || "", carrier: r.carrier || "", date: r.renewal_date, premium: Number(r.premium) || 0, _id: r.id };
   }
+  // FIX-009 tracker: appointments are structured entries; legacy
+  // boolean rows normalize losslessly (true = active, false =
+  // inactive, no dates invented). New columns may be absent on a
+  // pre-migration backend — every read defaults safely.
   function licenseRowToState(r) {
-    var appts = {};
-    Object.keys(r.appointments || {}).forEach(function (k) { appts[k] = r.appointments[k] ? 1 : 0; });
-    return { state: r.state, expires: r.expires_on, ce: r.ce_status || "", appts: appts, _id: r.id };
+    var lic = licNormLicense({
+      state: r.state, expires: r.expires_on, perpetual: !!r.perpetual,
+      issued: r.issued_on, resident: r.resident_status,
+      licClass: r.license_class, lines: r.lines, status: r.status,
+      ce: r.ce_status || "", ceDue: r.ce_due_on,
+      finra: r.finra_registered, training: r.training,
+      checklist: r.renewal_checklist, appts: r.appointments || {}
+    });
+    lic._id = r.id;
+    return lic;
   }
   function eventRowToState(r, today) {
     return {
@@ -337,6 +349,10 @@
         // initialized during the initial script run, before boot's
         // async session callbacks can reach loadBoard.
         nbLoad();
+        // FIX-008: the book's customized dropdown options ride the
+        // board load the same way (fire and forget; seeds apply
+        // until/unless a customized row exists).
+        bvVocabLoad();
         // The member list feeds the book bar only — fire and
         // forget, so first-run/sample timing never waits on it.
         bvLoadMembers().then(function () {
@@ -421,6 +437,7 @@
       type: c.type || "",
       company: c.company || "",
       product: c.product || "",
+      product_category: c.productCategory || "",
       status: c.status || "Pending",
       detail: c.detail || "",
       app_date: isoOf(app),
@@ -463,9 +480,24 @@
     return { board_id: board, owner_id: owner, label: r.who, line: r.line || "", carrier: r.carrier || "", renewal_date: r.date, premium: r.premium || 0 };
   }
   function licensePayload(r, board, owner) {
+    var lic = licNormLicense(r);
+    return { board_id: board, owner_id: owner, state: lic.state,
+      expires_on: lic.expires, perpetual: lic.perpetual,
+      issued_on: lic.issued, resident_status: lic.resident,
+      license_class: lic.licClass, lines: lic.lines, status: lic.status,
+      ce_status: lic.ce || "", ce_due_on: lic.ceDue,
+      finra_registered: lic.finra, training: lic.training,
+      renewal_checklist: lic.checklist, appointments: lic.appts };
+  }
+  // Pre-FIX-009 backend shape, for the sync retry below.
+  function licensePayloadLegacy(r, board, owner) {
+    var lic = licNormLicense(r);
     var appts = {};
-    Object.keys(r.appts || {}).forEach(function (k) { appts[k] = !!r.appts[k]; });
-    return { board_id: board, owner_id: owner, state: r.state, expires_on: r.expires, ce_status: r.ce || "", appointments: appts };
+    Object.keys(lic.appts).forEach(function (k) {
+      appts[k] = lic.appts[k].status === "active";
+    });
+    return { board_id: board, owner_id: owner, state: lic.state,
+      expires_on: lic.expires, ce_status: lic.ce || "", appointments: appts };
   }
   function eventPayload(e, board, owner, today) {
     var d = new Date(today); d.setDate(d.getDate() + (e.off || 0));
@@ -967,6 +999,17 @@
             chain = chain.then(function () {
               return sb.from(table).insert(payload).select("id, updated_at")
                 .then(function (r) {
+                  if (r.error && table === "licenses") {
+                    // Pre-FIX-009 backend: retry the legacy shape so
+                    // the license still syncs; tracker fields join
+                    // once the migration lands.
+                    return sb.from(table)
+                      .insert(licensePayloadLegacy(s, board, owner))
+                      .select("id, updated_at");
+                  }
+                  return r;
+                })
+                .then(function (r) {
                   if (r.error) throw r.error;
                   var row = r.data && r.data[0];
                   if (row) {
@@ -981,6 +1024,13 @@
           chain = chain.then(function () {
             return guardedUpdate(table, s._id, b.ua, payload).then(function (g) {
               if (g.status === "ok") { b.ua = g.ua; b.payload = payload; bumpCursor(g.ua); return; }
+              if (g.status === "error" && table === "licenses") {
+                // Pre-FIX-009 backend: legacy-shape update (see insert).
+                return unguardedUpdate(table, s._id,
+                  licensePayloadLegacy(s, board, owner)).then(function (ua) {
+                  b.ua = ua; b.payload = payload; bumpCursor(ua);
+                });
+              }
               return unguardedUpdate(table, s._id, payload).then(function (ua) {
                 b.ua = ua; b.payload = payload; bumpCursor(ua);
                 if (g.status === "conflict") {
@@ -1204,6 +1254,45 @@
         }
       });
     });
+  };
+
+
+  // ------------------------------------------------- dropdown options
+  // FIX-008 (Deploy 2): per-book customized dropdown lists in
+  // public.book_options (owner_id pk, options jsonb). Only lists the
+  // agent actually customized are stored; everything else resolves
+  // to the canonical seeds in app.html. Members read, owner/editor
+  // write, viewer read-only (RLS backstops all three). Graceful
+  // absence: pre-migration the query errors and seeds simply apply.
+  window.bvVocabReadOnly = function () { return BV.role === "viewer"; };
+  function bvVocabLoad() {
+    if (!BV.bookOwnerId) return Promise.resolve(false);
+    return sb.from("book_options").select("options")
+      .eq("owner_id", BV.bookOwnerId).maybeSingle()
+      .then(function (res) {
+        if (res.error) return false; // table not there yet: seeds
+        if (res.data && typeof vocabCleanCustom === "function") {
+          vocabCustom = vocabCleanCustom(res.data.options || {});
+          try { localStorage.setItem("bvVocabOptions", JSON.stringify(vocabCustom)); } catch (e) {}
+          if (typeof sheetEditing !== "undefined" && sheetEditing) renderSheet();
+        }
+        return true;
+      })
+      .catch(function () { return false; });
+  }
+  window.bvVocabPersist = function (custom) {
+    if (!BV.bookOwnerId || BV.role === "viewer") return Promise.resolve(false);
+    return sb.from("book_options")
+      .upsert({ owner_id: BV.bookOwnerId, options: custom || {} },
+              { onConflict: "owner_id" })
+      .then(function (res) {
+        if (res.error) console.warn("[BookView] options save failed", res.error);
+        return !res.error;
+      })
+      .catch(function (e) {
+        console.warn("[BookView] options save failed", e);
+        return false;
+      });
   };
 
   // ------------------------------------------------------------ Vera's notebook
