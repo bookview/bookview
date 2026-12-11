@@ -1211,6 +1211,45 @@
   /* viewers read the notebook; they never write it (cloud JS also
      withholds the controls — this is the chrome-level backstop) */
   body.bv-ro .va-nb-add,body.bv-ro .va-nb-acts{display:none}
+  /* Vera's background patrol digest (Deploy 5): a calm card at the
+     top of the Vera panel. Headline items are new/escalated since
+     yesterday; carried items are still open but do not re-nag.
+     Hidden until the cloud layer confirms the digest tables answer,
+     so demo mode and pre-migration backends never show a dead UI. */
+  .va-digest{border:1px solid var(--hair);border-radius:12px;background:#fff;
+    padding:12px 14px;margin:10px 0 4px}
+  .va-digest[hidden]{display:none}
+  .va-digest-h{display:flex;align-items:center;gap:7px;font:600 13px inherit;color:var(--navy)}
+  .va-digest-h i{width:9px;height:9px;flex:none;border:1.5px solid var(--violet);border-radius:50%}
+  .va-digest-date{margin-left:auto;font-weight:500;font-size:12px;color:var(--faint)}
+  .va-digest-summary{font-size:13.5px;line-height:1.5;color:var(--ink);margin-top:6px}
+  .va-digest-empty{font-size:13.5px;color:var(--faint);margin-top:6px}
+  .va-digest-list{list-style:none;margin:8px 0 0;padding:0}
+  .va-digest-item{padding:9px 0;border-top:1px solid var(--line2)}
+  .va-digest-item.carried{opacity:.72}
+  .va-digest-meta{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+  .va-digest-sev{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+    border-radius:999px;padding:2px 8px;background:var(--fill);color:var(--sub)}
+  .va-digest-sev.blocked{background:var(--red-bg);color:var(--red)}
+  .va-digest-sev.stuck{background:#fff3e0;color:#8a5200}
+  .va-digest-sev.watch{background:#fff8e6;color:#7a5200}
+  .va-digest-new{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--blue)}
+  .va-digest-text{font-size:13.5px;line-height:1.5;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+  .va-digest-task{font-size:12.5px;color:var(--sub);margin-top:3px}
+  .va-digest-acts{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+  .va-digest-acts button{border:0;font:600 13px inherit;padding:7px 14px;border-radius:999px;cursor:pointer}
+  .va-digest-acts .ok{background:var(--blue);color:#fff}
+  .va-digest-acts .quiet{background:rgba(15,30,58,.06);color:var(--ink)}
+  .va-digest-acts button:disabled{opacity:.55;cursor:default}
+  .va-digest-err{display:none;color:var(--red);background:var(--red-bg);border-radius:8px;
+    padding:8px 11px;font-size:13px;margin-top:10px}
+  .va-digest-err.show{display:block}
+  body.bv-ro .va-digest-acts{display:none}
+  /* unseen digest badge on Vera's bottom-bar slot */
+  #tab-va{position:relative}
+  .va-badge{position:absolute;top:1px;right:calc(50% - 22px);min-width:18px;height:18px;
+    border-radius:999px;background:#e2445c;color:#fff;font-size:11px;font-weight:700;
+    line-height:18px;text-align:center;padding:0 5px;border:2px solid #fff;box-sizing:content-box}
 </style>
 </head>
 <body>
@@ -1473,6 +1512,14 @@
       <h2><span class="orb-tile lg"><canvas class="va-orb" width="76" height="76"></canvas></span>Vera<button class="va-x" onclick="closeVA()" aria-label="Close Vera">×</button></h2>
       <p class="card-sub">Your Virtual Assistant. Talk instead of typing into forms — drafts are shown before anything is saved.</p>
       <div class="va-credits" id="vaCredits"></div>
+      <!-- Vera's background patrol digest (Deploy 5): latest "needs
+           you" card. Behavior in bookview-cloud.js; hidden until the
+           cloud layer confirms the digest tables answer. -->
+      <section class="va-digest" id="vaDigest" hidden aria-label="Needs you">
+        <div class="va-digest-h"><i aria-hidden="true"></i>Needs you<span class="va-digest-date" id="vaDigestDate"></span></div>
+        <div id="vaDigestBody"></div>
+        <div class="va-digest-err" id="vaDigestErr" role="alert"></div>
+      </section>
       <div class="chat" id="chat"></div>
       <div class="chips-ai" id="chips"></div>
       <div class="ai-input">

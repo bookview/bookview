@@ -355,6 +355,10 @@
         // initialized during the initial script run, before boot's
         // async session callbacks can reach loadBoard.
         nbLoad();
+        // Deploy 5: Vera's patrol digest rides the board load too
+        // (fire and forget; hidden pre-migration), so the Vera nav
+        // badge is right before the panel is ever opened.
+        dgLoad();
         // FIX-008: the book's customized dropdown options ride the
         // board load the same way (fire and forget; seeds apply
         // until/unless a customized row exists).
@@ -1215,6 +1219,31 @@
     })]);
   }
 
+  // Deploy 5 (FIX-015): research answers carry citations. Render
+  // answer text escaped (model/source text is never trusted HTML),
+  // line breaks preserved, and https URLs linkified so sources are
+  // one tap away. Non-research answers render identically to before,
+  // minus the old raw-HTML passthrough.
+  function bvAnswerHTML(text) {
+    var esc = (typeof supEsc === "function") ? supEsc : function (s) {
+      return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;",
+          '"': "&quot;", "'": "&#39;" }[c];
+      });
+    };
+    return esc(text)
+      .replace(/https:\/\/[^\s<]+/g, function (url) {
+        var trail = "";
+        while (/[.,;:!?)]$/.test(url)) {
+          trail = url.slice(-1) + trail;
+          url = url.slice(0, -1);
+        }
+        return '<a href="' + url + '" target="_blank" ' +
+          'rel="noopener noreferrer">' + url + "</a>" + trail;
+      })
+      .replace(/\n/g, "<br>");
+  }
+
   function applyBalance(bal) {
     if (bal && typeof bal.tasks_left === "number") {
       S.vaCredits = bal.tasks_left;
@@ -1308,7 +1337,7 @@
       // no draft exists (draft_id is null), nothing to confirm.
       // It renders exactly like an answer.
       if (act.type === "answer" || data.clarification) {
-        botMsg((act.payload && act.payload.text) || "Done.");
+        botMsg(bvAnswerHTML((act.payload && act.payload.text) || "Done."));
         return;
       }
       // FIX-002: the server amended this fact into an open draft and
@@ -1320,7 +1349,7 @@
       if (!data.draft_id) {
         // Defensive (Batch 1): a non-answer with no draft must never
         // reach the confirm path. Show whatever text came back.
-        botMsg((act.payload && act.payload.text) || act.summary || "Done.");
+        botMsg(bvAnswerHTML((act.payload && act.payload.text) || act.summary || "Done."));
         return;
       }
       var payload = act.payload || {};
@@ -1417,6 +1446,269 @@
         return false;
       });
   };
+
+  // ------------------------------------------------- Vera's patrol digest
+  // Deploy 5 (FIX-016 B5): background Vera patrols the book daily
+  // and stores a "needs you" digest (vera_digests + vera_digest_items
+  // snapshots over persistent vera_attention_items). This layer only
+  // renders the latest digest and routes the agent's decisions:
+  //   * Confirm on a pre-drafted task -> existing va confirm flow
+  //     (draft -> confirm; the patrol never wrote the task itself).
+  //   * Dismiss / Snooze -> va digest_state (owner/editor server-side).
+  //   * Opening the panel marks headline items seen (va digest_seen),
+  //     which clears the nav badge. Carried items never badge.
+  // Viewers read the digest; no controls render for them and the va
+  // function refuses their writes server-side too.
+  // Graceful absence: pre-migration the query errors, the card and
+  // badge stay hidden, and Vera chat is unaffected. All digest text
+  // reaches the DOM via textContent — never innerHTML.
+  var DG = {
+    digest: null,     // latest vera_digests row
+    items: [],        // [{rank, disposition, severity, text, item}]
+    loading: null,
+    busy: false,
+    seenSentFor: null // digest id already marked seen this session
+  };
+
+  function dgEl(id) { return document.getElementById(id); }
+  function dgReadOnly() { return BV.role === "viewer"; }
+  function dgErr(msg) {
+    var e = dgEl("vaDigestErr");
+    if (!e) return;
+    e.textContent = msg || "";
+    e.className = "va-digest-err" + (msg ? " show" : "");
+  }
+  function dgUnseenCount() {
+    return DG.items.filter(function (row) {
+      return row.disposition === "headline" && row.item &&
+        row.item.status === "active" && !row.item.seen_at;
+    }).length;
+  }
+  function dgBadgeRender() {
+    var tab = dgEl("tab-va");
+    if (!tab) return;
+    var badge = tab.querySelector(".va-badge");
+    var n = dgUnseenCount();
+    if (!n) {
+      if (badge) badge.remove();
+      tab.setAttribute("aria-label", "Vera");
+      return;
+    }
+    if (!badge) {
+      badge = document.createElement("span");
+      badge.className = "va-badge";
+      tab.appendChild(badge);
+    }
+    badge.textContent = n > 9 ? "9+" : String(n);
+    tab.setAttribute("aria-label",
+      "Vera — " + n + " new item" + (n === 1 ? "" : "s") + " need" +
+      (n === 1 ? "s" : "") + " you");
+  }
+  function dgBtn(label, cls, fn) {
+    var b = document.createElement("button");
+    b.type = "button";
+    if (cls) b.className = cls;
+    b.textContent = label;
+    b.disabled = DG.busy;
+    b.addEventListener("click", fn);
+    return b;
+  }
+  function dgRender() {
+    var section = dgEl("vaDigest");
+    var body = dgEl("vaDigestBody");
+    var date = dgEl("vaDigestDate");
+    if (!section || !body) return;
+    if (!DG.digest) { section.hidden = true; dgBadgeRender(); return; }
+    section.hidden = false;
+    if (date) {
+      date.textContent = DG.digest.patrol_date
+        ? String(DG.digest.patrol_date).slice(0, 10) : "";
+    }
+    body.textContent = "";
+    var visible = DG.items.filter(function (row) {
+      return row.item && row.item.status === "active";
+    });
+    if (!visible.length) {
+      var empty = document.createElement("div");
+      empty.className = "va-digest-empty";
+      empty.textContent = "Nothing needs you.";
+      body.appendChild(empty);
+      dgBadgeRender();
+      return;
+    }
+    if (DG.digest.summary) {
+      var sum = document.createElement("div");
+      sum.className = "va-digest-summary";
+      sum.textContent = DG.digest.summary;
+      body.appendChild(sum);
+    }
+    var list = document.createElement("ul");
+    list.className = "va-digest-list";
+    visible.forEach(function (row) {
+      var item = row.item;
+      var li = document.createElement("li");
+      li.className = "va-digest-item" +
+        (row.disposition === "carried" ? " carried" : "");
+      var meta = document.createElement("div");
+      meta.className = "va-digest-meta";
+      var sev = document.createElement("span");
+      var severity = row.severity_snapshot || item.severity || "watch";
+      sev.className = "va-digest-sev " + severity;
+      sev.textContent = severity;
+      meta.appendChild(sev);
+      if (row.disposition === "headline") {
+        var tag = document.createElement("span");
+        tag.className = "va-digest-new";
+        tag.textContent = "New";
+        meta.appendChild(tag);
+      } else {
+        var still = document.createElement("span");
+        still.className = "va-digest-new";
+        still.textContent = "Still open";
+        meta.appendChild(still);
+      }
+      li.appendChild(meta);
+      var text = document.createElement("div");
+      text.className = "va-digest-text";
+      text.textContent = (item.case_label ? item.case_label + " — " : "") +
+        (row.text_snapshot || item.text || "");
+      li.appendChild(text);
+      if (item.suggested_task) {
+        var task = document.createElement("div");
+        task.className = "va-digest-task";
+        task.textContent = "Drafted task: “" + item.suggested_task + "”";
+        li.appendChild(task);
+      }
+      if (!dgReadOnly()) {
+        var acts = document.createElement("div");
+        acts.className = "va-digest-acts";
+        if (item.draft_id && item.suggested_task) {
+          acts.appendChild(dgBtn("Confirm task", "ok", function () {
+            dgConfirm(item);
+          }));
+        }
+        acts.appendChild(dgBtn("Snooze 3 days", "quiet", function () {
+          dgState(item, "snoozed", 3);
+        }));
+        acts.appendChild(dgBtn("Dismiss", "quiet", function () {
+          dgState(item, "dismissed", null);
+        }));
+        li.appendChild(acts);
+      }
+      list.appendChild(li);
+    });
+    body.appendChild(list);
+    dgBadgeRender();
+  }
+  function dgLoad() {
+    var section = dgEl("vaDigest");
+    if (!section || !BV.bookOwnerId) return Promise.resolve(false);
+    if (DG.loading) return DG.loading;
+    DG.loading = sb.from("vera_digests")
+      .select("id,patrol_date,generated_at,summary,item_count,new_count,escalated_count,unchanged_count")
+      .eq("owner_id", BV.bookOwnerId)
+      .order("patrol_date", { ascending: false })
+      .limit(1)
+      .then(function (res) {
+        if (res.error) throw res.error;
+        DG.digest = (res.data && res.data[0]) || null;
+        if (!DG.digest) { DG.items = []; return null; }
+        return sb.from("vera_digest_items")
+          .select("rank,disposition,severity_snapshot,text_snapshot," +
+            "item:vera_attention_items(id,rule_id,severity,case_label,text," +
+            "suggested_task,draft_id,status,seen_at,snoozed_until)")
+          .eq("digest_id", DG.digest.id)
+          .eq("owner_id", BV.bookOwnerId)
+          .order("rank", { ascending: true });
+      })
+      .then(function (res) {
+        DG.loading = null;
+        if (res && res.error) throw res.error;
+        DG.items = (res && res.data) || [];
+        dgErr("");
+        dgRender();
+        return true;
+      })
+      .catch(function (e) {
+        DG.loading = null;
+        DG.digest = null;
+        DG.items = [];
+        section.hidden = true;
+        dgBadgeRender();
+        console.warn("[BookView] patrol digest unavailable — card hidden", e);
+        return false;
+      });
+    return DG.loading;
+  }
+  window.bvRefreshDigest = function () { return dgLoad(); };
+  function dgBusyRun(op, failMsg) {
+    if (dgReadOnly() || DG.busy) return Promise.resolve(false);
+    DG.busy = true;
+    dgErr("");
+    dgRender();
+    return op().then(function (res) {
+      DG.busy = false;
+      if (!res || res.error) throw new Error((res && res.error) || "failed");
+      return res;
+    }).catch(function (e) {
+      DG.busy = false;
+      console.warn("[BookView] digest action failed", e);
+      dgErr(failMsg);
+      dgRender();
+      return null;
+    });
+  }
+  function dgConfirm(item) {
+    return dgBusyRun(function () {
+      return invokeVA({ action: "confirm", draft_id: item.draft_id }, 60000);
+    }, "Couldn’t confirm that task — please try again.").then(function (res) {
+      if (!res) return;
+      botMsg(res.applied || "Saved.");
+      applyBalance(res.balance);
+      loadBoard();
+    });
+  }
+  function dgState(item, state, snoozeDays) {
+    return dgBusyRun(function () {
+      return invokeVA({
+        action: "digest_state", item_id: item.id, state: state,
+        snooze_days: snoozeDays
+      }, 30000);
+    }, "Couldn’t update that item — please try again.").then(function (res) {
+      if (res) dgLoad();
+    });
+  }
+  // Opening Vera = seeing the digest: mark headline items seen once
+  // per digest per session so the badge clears and stays cleared.
+  function dgMarkSeen() {
+    if (!DG.digest || dgReadOnly()) return;
+    if (DG.seenSentFor === DG.digest.id) return;
+    if (!dgUnseenCount()) return;
+    DG.seenSentFor = DG.digest.id;
+    invokeVA({ action: "digest_seen", digest_id: DG.digest.id }, 30000)
+      .then(function (res) {
+        if (res && !res.error) {
+          DG.items.forEach(function (row) {
+            if (row.item && row.disposition === "headline" &&
+                !row.item.seen_at) {
+              row.item.seen_at = new Date().toISOString();
+            }
+          });
+          dgBadgeRender();
+        } else {
+          DG.seenSentFor = null;
+        }
+      })
+      .catch(function () { DG.seenSentFor = null; });
+  }
+  function dgReset() {
+    DG.digest = null;
+    DG.items = [];
+    DG.seenSentFor = null;
+    var section = dgEl("vaDigest");
+    if (section) section.hidden = true;
+    dgBadgeRender();
+  }
 
   // ------------------------------------------------------------ Vera's notebook
   // Batch 1 (context + memory): the durable notes Vera carries for
@@ -1714,6 +2006,7 @@
     window.openVA = function () {
       localOpenVA();
       nbLoad();
+      dgLoad().then(function () { dgMarkSeen(); });
     };
   }
 
@@ -2598,6 +2891,7 @@
   function shareReset() {
     BV.bookOwnerId = null; BV.role = "owner"; BV.members = []; BV.bookOwnerLabel = "";
     nbReset(); // Batch 1: the notebook belongs to the book just left
+    dgReset(); // Deploy 5: so does the patrol digest + badge
     var bar = document.getElementById("bvBookBar");
     if (bar) bar.style.display = "none";
     document.body.classList.remove("bv-ro");
