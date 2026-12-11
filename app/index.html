@@ -176,6 +176,9 @@
   .draft .row{display:flex;gap:8px}
   .draft button{border:0;font:600 13.5px -apple-system,sans-serif;padding:7px 15px;border-radius:999px;cursor:pointer}
   .draft .ok{background:var(--blue);color:#fff}.draft .no{background:#eef0f3;color:var(--ink)}
+  .draft-flags{background:#fff8e6;border:1px solid #f2d492;border-radius:10px;padding:9px 11px;margin:0 0 10px;color:#7a5200}
+  .draft-flags-h{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;margin-bottom:4px}
+  .draft-flags ul{margin:0;padding-left:17px;font-size:13.5px;line-height:1.45}
   .chips-ai{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
   .chips-ai button{border:1px solid var(--hair);background:#fff;color:var(--blue);
     font:500 13px -apple-system,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer}
@@ -1500,7 +1503,7 @@
   </div>
 
   <div class="reset" onclick="resetDemo()">Reset demo data</div>
-  <footer>BookView LLC prototype v4.1 — a dashboard, not a CRM. Built for validation conversations.</footer>
+  <footer>BookView LLC — a dashboard, not a CRM.</footer>
 </div>
 
 <!-- MOBILE TAB BAR (app format) -->
@@ -1593,7 +1596,7 @@
     </div>
     <div class="bv-wstep" data-step="2" style="display:none">
       <h3>2 · Meet Vera</h3>
-      <p class="dim">Vera is your assistant — ask her what's stuck, or tell her to add a case, and she drafts the change for your OK before anything is saved. Cloud Vera isn't switched on yet — for now she answers with the built-in assistant while setup finishes.</p>
+      <p class="dim">Vera is your assistant — ask her what's stuck, or tell her to add a case, and she drafts the change for your OK before anything is saved.</p>
     </div>
     <div class="bv-wstep" data-step="3" style="display:none">
       <h3>3 · Import your cases</h3>
@@ -1744,7 +1747,7 @@ let filter = "All";
 function renderKPIs(){
   const active = S.cases.filter(c => !c.archivedAt && !c.deletedAt);
   const inflight = active.filter(c => INFLIGHT.includes(statusOf(c)));
-  const stuck = active.filter(c => c.stuck && INFLIGHT.includes(statusOf(c)));
+  const stuck = active.filter(c => isStuck(c)); /* FIX-018: same definition as Vera's findings */
   const pending = inflight.reduce((a,c) => a + myFyc(c), 0);
   const stuckMoney = stuck.reduce((a,c) => a + myFyc(c), 0);
   const q = quarterOf({age: 0});
@@ -1790,18 +1793,197 @@ function familyOf(p){
   if (/disab/.test(p)) return "Disability";
   return "Other";
 }
+/* DEPLOY4 CORE START — case state (FIX-011) + stuck benchmarks
+   (FIX-018) + draft verify flags. Pure logic, no DOM; extracted
+   verbatim by tests/deploy4-app.test.mjs. */
+const CASE_STATE_OPTIONS = [
+  ["AL","Alabama"],["AK","Alaska"],["AZ","Arizona"],["AR","Arkansas"],
+  ["CA","California"],["CO","Colorado"],["CT","Connecticut"],["DE","Delaware"],
+  ["DC","District of Columbia"],["FL","Florida"],["GA","Georgia"],["HI","Hawaii"],
+  ["ID","Idaho"],["IL","Illinois"],["IN","Indiana"],["IA","Iowa"],
+  ["KS","Kansas"],["KY","Kentucky"],["LA","Louisiana"],["ME","Maine"],
+  ["MD","Maryland"],["MA","Massachusetts"],["MI","Michigan"],["MN","Minnesota"],
+  ["MS","Mississippi"],["MO","Missouri"],["MT","Montana"],["NE","Nebraska"],
+  ["NV","Nevada"],["NH","New Hampshire"],["NJ","New Jersey"],["NM","New Mexico"],
+  ["NY","New York"],["NC","North Carolina"],["ND","North Dakota"],["OH","Ohio"],
+  ["OK","Oklahoma"],["OR","Oregon"],["PA","Pennsylvania"],["PR","Puerto Rico"],
+  ["RI","Rhode Island"],["SC","South Carolina"],["SD","South Dakota"],["TN","Tennessee"],
+  ["TX","Texas"],["UT","Utah"],["VT","Vermont"],["VA","Virginia"],
+  ["WA","Washington"],["WV","West Virginia"],["WI","Wisconsin"],["WY","Wyoming"]
+];
+function normCaseState(v){
+  const t = String(v == null ? "" : v).trim().replace(/\.$/, "");
+  if (!t) return "";
+  const hit = CASE_STATE_OPTIONS.find(([code, name]) =>
+    code === t.toUpperCase() || name.toLowerCase() === t.toLowerCase());
+  return hit ? hit[0] : "";
+}
+function caseStateName(code){
+  const hit = CASE_STATE_OPTIONS.find(([c]) => c === normCaseState(code));
+  return hit ? hit[1] : "";
+}
+function bvEscHtml(v){
+  return String(v == null ? "" : v).replace(/[&<>"']/g,
+    ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function caseStateSelectHTML(selected){
+  const sel = normCaseState(selected);
+  return '<option value=""' + (sel ? "" : " selected") + '>— Not set —</option>' +
+    CASE_STATE_OPTIONS.map(([code, name]) =>
+      '<option value="' + code + '"' + (code === sel ? " selected" : "") + '>' +
+      code + " — " + name + "</option>").join("");
+}
+/* "Florida case" / "case in Florida" / "in FL" / "state is FL".
+   Codes must be uppercase in the message, so ordinary words that
+   happen to be codes ("in", "or", "me") never match. */
+function parseCaseStatePhrase(text){
+  const s = String(text || "");
+  const explicit = s.match(/\bstate\s*(?:is|:|=)\s*([A-Za-z][A-Za-z .]{1,30})/i);
+  if (explicit){
+    const c = normCaseState(explicit[1].replace(/\b(case|license|application)\b.*$/i, ""));
+    if (c) return c;
+  }
+  const names = CASE_STATE_OPTIONS.slice().sort((a, b) => b[1].length - a[1].length);
+  for (const [code, name] of names){
+    const n = name.replace(/ /g, "\\s+");
+    if (new RegExp("\\b" + n + "\\s+(case|application|submission)\\b", "i").test(s) ||
+        new RegExp("\\b(?:in|from)\\s+" + n + "\\b", "i").test(s)) return code;
+  }
+  const m = s.match(/\b(?:in|from)\s+([A-Z]{2})\b/) ||
+            s.match(/\b([A-Z]{2})\s+(?:case|application|submission)\b/);
+  return m ? normCaseState(m[1]) : "";
+}
+function importStateOf(raw){
+  const t = String(raw == null ? "" : raw).trim();
+  const code = normCaseState(t);
+  return { code, invalid: !!t && !code };
+}
+/* FIX-018: stall benchmarks replicated from the server knowledge
+   layer (_shared/knowledge-data.ts STALL_BENCHMARKS, Deploy 3) so
+   the board Stuck KPI, the Stuck-only filter, card flags and the
+   built-in assistant agree with Vera's findings. warnDays is the
+   at-risk midpoint (Vera's "watch"); stuckDays is the upper bound
+   the KPI counts. Basis: "app-age" ages from the app date (the
+   case age field when no app date is carried); "last-touch" ages
+   from the last recorded movement (updated_at when the cloud row
+   carries it, else the age field). Prospect follows the server's
+   prospect-aging check, which ages from the app date. */
+const STALL_BENCHMARKS = [
+  {stage:"Submitted", lines:["Life","Annuity","Disability","Long-Term Care","Group Benefits","Advisory","Financial Plan","Securities","Dental / Vision","Other"], warnDays:3, stuckDays:5, basis:"app-age"},
+  {stage:"Submitted", lines:["Medicare","Health"], warnDays:7, stuckDays:14, basis:"app-age"},
+  {stage:"Pending", lines:["Life"], warnDays:30, stuckDays:56, basis:"app-age"},
+  {stage:"Underwriting", lines:["Life"], warnDays:30, stuckDays:56, basis:"app-age"},
+  {stage:"Pending", lines:["Disability"], warnDays:21, stuckDays:42, basis:"app-age"},
+  {stage:"Underwriting", lines:["Disability"], warnDays:21, stuckDays:42, basis:"app-age"},
+  {stage:"Pending", lines:["Long-Term Care"], warnDays:28, stuckDays:56, basis:"app-age"},
+  {stage:"Underwriting", lines:["Long-Term Care"], warnDays:28, stuckDays:56, basis:"app-age"},
+  {stage:"Pending", lines:["Annuity"], warnDays:5, stuckDays:10, basis:"app-age"},
+  {stage:"Underwriting", lines:["Annuity"], warnDays:5, stuckDays:10, basis:"app-age"},
+  {stage:"Awaiting Funds", lines:["Life","Annuity","Advisory","Securities","Financial Plan"], warnDays:14, stuckDays:42, basis:"app-age"},
+  {stage:"Deposited", lines:["all"], warnDays:2, stuckDays:5, basis:"last-touch"},
+  {stage:"Delivery Pending", lines:["all"], warnDays:7, stuckDays:30, basis:"last-touch"},
+  {stage:"Prospect", lines:["all"], warnDays:30, stuckDays:60, basis:"last-touch"}
+];
+const CASE_LINE_ALIASES = {medical:"Health", dental:"Dental / Vision",
+  vision:"Dental / Vision", plan:"Financial Plan", ltc:"Long-Term Care"};
+function caseLineOf(c){
+  const t = String((c && c.type) || "").trim();
+  if (t) return CASE_LINE_ALIASES[t.toLowerCase()] || t;
+  return familyOf((c && (c.productCategory || c.product)) || "");
+}
+function bvDayMs(v){
+  if (v instanceof Date) return Date.UTC(v.getFullYear(), v.getMonth(), v.getDate());
+  const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null;
+}
+function bvTodayMs(today){
+  const ms = bvDayMs(today);
+  return ms === null ? bvDayMs(new Date()) : ms;
+}
+function caseAgeDays(c, today){
+  const app = bvDayMs(c && (c.appDate || c.app_date));
+  if (app !== null) return Math.round((bvTodayMs(today) - app) / 86400000);
+  return c && typeof c.age === "number" && isFinite(c.age) ? c.age : null;
+}
+function caseLastTouchDays(c, today){
+  const upd = bvDayMs(c && (c.updatedAt || c.updated_at));
+  return upd === null ? null : Math.round((bvTodayMs(today) - upd) / 86400000);
+}
+function stallBenchmarkFor(c){
+  const stage = statusOf(c), line = caseLineOf(c);
+  const cands = STALL_BENCHMARKS.filter(b => b.stage === stage &&
+    (b.lines.includes("all") || b.lines.includes(line)));
+  cands.sort((a, b) =>
+    (b.lines.includes("all") ? 0 : 1) - (a.lines.includes("all") ? 0 : 1) ||
+    a.stuckDays - b.stuckDays);
+  return cands[0] || null;
+}
+/* One stuck definition for the whole board (FIX-018): the manual
+   flag still forces stuck, and past the stage/line benchmark a
+   case is stuck on its own — unless a follow-up task is already
+   scheduled (open task due today or later), which downgrades it
+   exactly as Vera's findings do. Delivered/Declined/archived/
+   deleted cases are never stuck. */
+function isStuck(c, today){
+  if (!c || c.archivedAt || c.deletedAt) return false;
+  const stage = statusOf(c);
+  if (stage === "Delivered" || stage === "Declined") return false;
+  if (c.stuck) return true;
+  const bench = stallBenchmarkFor(c);
+  if (!bench) return false;
+  const age = (bench.basis === "app-age" || stage === "Prospect")
+    ? caseAgeDays(c, today)
+    : (caseLastTouchDays(c, today) ?? caseAgeDays(c, today));
+  if (age === null || age < bench.stuckDays) return false;
+  const todayISO = new Date(bvTodayMs(today)).toISOString().slice(0, 10);
+  const scheduled = (c.tasks || []).some(t =>
+    !t.done && t.due && String(t.due).slice(0, 10) >= todayISO);
+  return !scheduled;
+}
+/* Draft verify flags (Deploy 4 taste layer): the server may attach
+   flags[] / warnings[] to a draft (on the response, the action, or
+   its payload). Collect defensively from every plausible shape;
+   rendering is amber verify styling and never blocks Confirm. */
+function draftFlagsOf(){
+  const out = [], seen = new Set();
+  const push = v => {
+    const t = typeof v === "string" ? v.trim()
+      : v && typeof v === "object"
+        ? String(v.text || v.message || v.label || "").trim() : "";
+    if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+  };
+  const walk = (o, depth) => {
+    if (!o || typeof o !== "object" || depth > 3) return;
+    ["flags", "warnings"].forEach(k => {
+      if (Array.isArray(o[k])) o[k].forEach(push);
+      else if (typeof o[k] === "string") push(o[k]);
+    });
+    if (typeof o.flag === "string") push(o.flag);
+    walk(o.payload, depth + 1); walk(o.draft, depth + 1); walk(o.action, depth + 1);
+  };
+  for (const a of arguments) walk(a, 0);
+  return out;
+}
+function draftFlagsHTML(flags){
+  const list = draftFlagsOf({flags: flags || []});
+  if (!list.length) return "";
+  return '<div class="draft-flags" role="note">' +
+    '<div class="draft-flags-h">Verify before you confirm</div><ul>' +
+    list.map(f => "<li>" + bvEscHtml(f) + "</li>").join("") + "</ul></div>";
+}
+/* DEPLOY4 CORE END */
 function caseVisible(c){
   if (c.archivedAt) return false;
   if (c.deletedAt) return false;
   if (filter === "All") return true;
-  if (filter === "Stuck only") return c.stuck;
+  if (filter === "Stuck only") return isStuck(c);
   if (filter === "Completed") return DONE.includes(statusOf(c));
   return statusOf(c) === filter;
 }
 function statusSums(rows){
   const one = rows.filter(c => !c.recurring).reduce((a,c) => a + myFyc(c), 0);
   const rec = rows.filter(c => c.recurring).reduce((a,c) => a + myFyc(c), 0);
-  const st = rows.filter(c => c.stuck).length;
+  const st = rows.filter(c => isStuck(c)).length;
   return (one ? money(one) + " FYC" : "") + (rec ? (one ? " + " : "") + money(rec) + "/yr" : "") + (st ? ' \u00B7 <span class="sstuck">' + st + " stuck</span>" : "");
 }
 function renderFilters(){
@@ -1810,7 +1992,7 @@ function renderFilters(){
     if (l === "Deleted") return S.cases.filter(c => c.deletedAt).length;
     if (l === "Archived") return S.cases.filter(c => c.archivedAt && !c.deletedAt).length;
     if (l === "All") return S.cases.filter(c => !c.archivedAt && !c.deletedAt).length;
-    if (l === "Stuck only") return S.cases.filter(c => !c.archivedAt && !c.deletedAt && c.stuck).length;
+    if (l === "Stuck only") return S.cases.filter(c => isStuck(c)).length;
     if (l === "Completed") return S.cases.filter(c => !c.archivedAt && !c.deletedAt && DONE.includes(statusOf(c))).length;
     return S.cases.filter(c => !c.archivedAt && !c.deletedAt && statusOf(c) === l).length;
   };
@@ -1841,8 +2023,8 @@ function renderCases(){
   const total = groups.reduce((a,g) => a + g.rows.length, 0);
   const flagOf = c => {
     const ot = openTasks(c).length;
-    if (c.stuck && ot === 0) return '<span class="flag court">\u25CF<span class="ftxt"> carrier\u2019s court</span></span>';
-    if (c.stuck) return '<span class="flag">\u25CF<span class="ftxt"> stuck</span></span>';
+    if (isStuck(c) && ot === 0) return '<span class="flag court">\u25CF<span class="ftxt"> carrier\u2019s court</span></span>';
+    if (isStuck(c)) return '<span class="flag">\u25CF<span class="ftxt"> stuck</span></span>';
     if (ot) return '<span class="dim">' + ot + " open task" + (ot>1?"s":"") + '</span>';
     return "";
   };
@@ -1858,8 +2040,8 @@ function renderCases(){
   const listRow = c => {
     const ot = openTasks(c).length;
     let flag = "";
-    if (c.stuck && ot === 0) flag = ' \u00B7 <span class="flag court">\u25CF carrier\u2019s court</span>';
-    else if (c.stuck) flag = ' \u00B7 <span class="flag">\u25CF stuck</span>';
+    if (isStuck(c) && ot === 0) flag = ' \u00B7 <span class="flag court">\u25CF carrier\u2019s court</span>';
+    else if (isStuck(c)) flag = ' \u00B7 <span class="flag">\u25CF stuck</span>';
     else if (ot) flag = ' \u00B7 <span class="dim">' + ot + " open task" + (ot > 1 ? "s" : "") + '</span>';
     return '<div class="crow" onclick="openCase(' + c.id + ')">' +
       '<div class="crow-top"><span class="who">' + c.who + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') +
@@ -1954,6 +2136,7 @@ function bvCard(c){
       tone = d <= 0 ? "urgent" : d <= 2 ? "soon" : "later";
     } else { pill = "No date"; tone = "closed"; }
   } else if (statusOf(c) === "Declined"){ ask = "Closed"; pill = c.age + "d"; tone = "closed"; }
+  else if (isStuck(c)){ ask = c.detail || "No next step"; pill = "Stuck \u00B7 " + c.age + "d"; tone = "urgent"; }
   else { ask = c.detail || "No next step"; pill = c.age + "d"; tone = "closed"; }
   const prod = [c.product || c.type, c.company].filter(Boolean).join(" \u00B7 ");
   const file = c.docs
@@ -2035,6 +2218,7 @@ function renderSheet(){
     ["Status", c.status + (c.detail ? " \u2014 " + c.detail : "")],
     ["Type", c.type || "\u2014"],
     c.company ? ["Company", c.company] : null,
+    normCaseState(c.state) ? ["State", caseStateName(c.state) + " (" + normCaseState(c.state) + ")"] : null,
     (c.productCategory || c.product) ? ["Product", [c.productCategory, c.product].filter(Boolean).join(" \u00B7 ")] : null,
     ["App date", fmtDate(appDateOf(c)) + " \u00B7 " + c.age + " days in flight"],
     c.archivedAt ? ["Archived", archDate(c)] : null,
@@ -2052,7 +2236,7 @@ function renderSheet(){
     '<button class="sheet-close" onclick="closeSheet()">\u2715</button>' +
     '<h3>' + c.who + (c.product ? ' \u2014 ' + c.product : '') + '</h3>' +
     (sheetEditing ? editFormHTML(c) : '<div class="dgrid">' + rows.map(r => '<div class="dk">' + r[0] + '</div><div>' + r[1] + '</div>').join("") + '</div>') +
-    (c.stuck && open.length === 0 && !c.deletedAt
+    (isStuck(c) && open.length === 0 && !c.deletedAt
       ? '<div class="court-banner">\u23F3 This case is stalled with <b>no open tasks on your side</b> \u2014 the ball is in the carrier\u2019s court. A status call is the only move.</div>' : '') +
     '<div class="stack-lbl">Task stack \u2014 open (' + open.length + ')</div>' +
     (open.length ? open.map(taskRow).join("") : '<p class="dim" style="padding:6px 0">No open tasks.</p>') +
@@ -2064,7 +2248,7 @@ function renderSheet(){
 }
 function toggleTask(i){
   const t = sheetCase.tasks[i]; t.done = !t.done;
-  if (openTasks(sheetCase).length || !sheetCase.stuck) { /* stuck flag stays until stage moves in the real product */ }
+  if (openTasks(sheetCase).length || !isStuck(sheetCase)) { /* computed stuck clears itself as the case moves */ }
   save(); renderSheet(); renderCases(); renderKPIs(); renderTasks();
 }
 /* Per-task delete (Dec 8, 2026): tasks had no remove control at all,
@@ -2510,6 +2694,7 @@ function startEdit(){
     company: c.company || "",
     product: c.product || "",
     productCategory: c.productCategory || "",
+    state: normCaseState(c.state),
     appDate: appDateOf(c),
     fyc: c.fyc || 0,
     sharePct: Math.round((c.share == null ? 1 : c.share) * 100),
@@ -2567,6 +2752,7 @@ function editFormHTML(c){
       : "") +
     row("Product name", '<input class="ef-in" type="text" list="efProductNames" placeholder="Carrier product name (e.g. Term 20)" value="' + efEsc(d.product) + '" oninput="editField(\'product\',this.value)">' +
       '<datalist id="efProductNames">' + efBookValues(o => o.product).map(v => '<option value="' + efEsc(v) + '">').join("") + '</datalist>') +
+    row("State", '<select class="ef-in" onchange="editField(\'state\',this.value)">' + caseStateSelectHTML(d.state) + '</select>') +
     row("App date", '<input class="ef-in" type="date" value="' + efEsc(d.appDate) + '" onchange="editField(\'appDate\',this.value)">') +
     row("Age", '<span class="ef-ro" id="efAge">' + efAge() + ' days in flight — from the app date</span>') +
     row("FYC", num("fyc", d.fyc, ' min="0" step="any"')) +
@@ -2617,6 +2803,9 @@ function saveEdit(){
      pre-Deploy-2 case stays byte-identical (no new empty key) */
   if ((d.productCategory || "").trim() !== (c.productCategory || ""))
     c.productCategory = (d.productCategory || "").trim();
+  /* same only-when-changed rule for state (FIX-011) */
+  if (normCaseState(d.state) !== normCaseState(c.state))
+    c.state = normCaseState(d.state);
   c.age = Math.round((today - appD) / 86400000);
   c.fyc = fyc;
   c.size = size;
@@ -3375,6 +3564,11 @@ function draftKeyForLabel(who){
 }
 function draftCard(summary, onOk, opts){
   opts = opts || {};
+  // Deploy 4: server also appends flags to the summary ("⚠ Check: …")
+  // for older clients; when flags render in their own box, strip the
+  // suffix so the agent doesn't read every flag twice.
+  if (opts.flags && opts.flags.length)
+    summary = String(summary).replace(/\s*\u26a0 Check:[\s\S]*$/, "");
   const key = opts.key || ("draft:" + Math.random().toString(36).slice(2));
   pending = onOk;
   const existing = openDrafts.get(key);
@@ -3389,6 +3583,9 @@ function draftCard(summary, onOk, opts){
     // a misaligned splice could leave a superseded step confirmable.
     existing.draftIds.push(opts.draftId || null);
     existing.onCancels.push(opts.onCancel || null);
+    existing.flagSets.push(draftFlagsOf({flags: opts.flags || []}));
+    const flagsEl = existing.el.querySelector(".draft-flags-slot");
+    if (flagsEl) flagsEl.innerHTML = draftFlagsHTML(existing.flagSets.flat());
     existing.el.querySelector(".draft-intro").textContent =
       "Updated draft \u2014 nothing is saved until you confirm:";
     existing.el.querySelector(".dt").innerHTML = existing.summaries.join("<br>");
@@ -3398,9 +3595,11 @@ function draftCard(summary, onOk, opts){
   }
   const entry = { el: null, label: opts.label || "", summaries: [summary], fns: [onOk],
     draftIds: [opts.draftId || null],
-    onCancels: [opts.onCancel || null] };
+    onCancels: [opts.onCancel || null],
+    flagSets: [draftFlagsOf({flags: opts.flags || []})] };
   const d = document.createElement("div"); d.className = "msg bot";
   d.innerHTML = '<span class="draft-intro">Here\u2019s the draft \u2014 nothing is saved until you confirm:</span><div class="draft"><div class="dt">' + summary + '</div>' +
+    '<div class="draft-flags-slot">' + draftFlagsHTML(entry.flagSets.flat()) + '</div>' +
     '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
   entry.el = d;
   openDrafts.set(key, entry);
@@ -3442,11 +3641,14 @@ window.__bvDiscardDraft = function(draftId){
     e.fns.splice(i, 1);
     e.summaries.splice(i, 1);
     e.onCancels.splice(i, 1);
+    if (e.flagSets) e.flagSets.splice(i, 1);
     if (!e.fns.length) {
       openDrafts.delete(key);
       const card = e.el.querySelector(".draft"); if (card) card.remove();
     } else {
       e.el.querySelector(".dt").innerHTML = e.summaries.join("<br>");
+      const flagsEl = e.el.querySelector(".draft-flags-slot");
+      if (flagsEl) flagsEl.innerHTML = draftFlagsHTML((e.flagSets || []).flat());
     }
     done = true;
   });
@@ -3546,6 +3748,8 @@ function parseUpdateFactsFB(text){
   if (funding) fields.funding_source = funding;
   const waiting = textField(/\bwaiting on\s+([^,.;]+)/i);
   if (waiting) fields.waiting_on = waiting.replace(/^the\s+/i, "");
+  const stateCode = parseCaseStatePhrase(text);
+  if (stateCode) fields.state = stateCode;
   if (/\b(?:docs?|case files)\s+(?:are\s+)?(?:filed|uploaded|in the cloud)\b/i.test(text))
     fields.docs_in_cloud = true;
   if (/\bpost[- ]delivery\s+(?:docs|files)\s+(?:are\s+)?(?:stored|filed|uploaded)\b/i.test(text))
@@ -3575,6 +3779,12 @@ function normalizeUpdateFieldsFB(raw){
       case "company": case "product": case "product_category": {
         if (typeof v !== "string" || v.trim().length > 120) return null;
         out[key] = v.trim(); break;
+      }
+      case "state": {
+        if (typeof v !== "string") return null;
+        const code = normCaseState(v);
+        if (!code && v.trim() !== "") return null;
+        out.state = code; break;
       }
       case "detail": case "funding_source": case "waiting_on": {
         if (typeof v !== "string" || v.trim().length > 200) return null;
@@ -3620,7 +3830,8 @@ function applyUpdateFieldsFB(c, fields){
     product: ["product", "product name"],
     product_category: ["productCategory", "product category"],
     detail: ["detail", "stage detail"],
-    funding_source: ["funding", "funding"], waiting_on: ["waitingOn", "waiting on"] };
+    funding_source: ["funding", "funding"], waiting_on: ["waitingOn", "waiting on"],
+    state: ["state", "state"] };
   for (const key of Object.keys(textMap)) {
     if (!has(key)) continue;
     const [prop, name] = textMap[key];
@@ -3676,7 +3887,7 @@ document.getElementById("chips").innerHTML = "";
 function chipSend(b){ document.getElementById("aiText").value = b.textContent; sendAI(); }
 
 function stuckText(){
-  const st = S.cases.filter(c => c.stuck);
+  const st = S.cases.filter(c => isStuck(c));
   if (!st.length) return "Nothing is stuck right now. Clean board.";
   return "You have " + st.length + " stuck cases:\n" + st.map(c => {
     const ot = openTasks(c).length;
@@ -3687,13 +3898,13 @@ function stuckText(){
 function statusText(st){
   if (!st) return "Here\u2019s where everything stands:\n" + STATUSES.map(s => {
     const rows = S.cases.filter(c => statusOf(c) === s);
-    const stk = rows.filter(c => c.stuck).length;
+    const stk = rows.filter(c => isStuck(c)).length;
     return "\u2022 " + s + " \u2014 " + rows.length + " case" + (rows.length === 1 ? "" : "s") + (stk ? " (" + stk + " stuck)" : "");
   }).join("\n");
   const rows = S.cases.filter(c => statusOf(c) === st).slice().sort((a,b) => b.age - a.age);
   if (!rows.length) return "Nothing is " + st.toLowerCase() + " right now.";
   return rows.length + " case" + (rows.length === 1 ? "" : "s") + " " + st.toLowerCase() + ":\n" + rows.map(c =>
-    "\u2022 " + c.who + " \u2014 " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + (c.detail || c.status).toLowerCase() + ", " + c.age + "d, " + money(myFyc(c)) + (c.recurring ? "/yr" : "") + (c.stuck ? " \u2014 stuck" : "")).join("\n");
+    "\u2022 " + c.who + " \u2014 " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + (c.detail || c.status).toLowerCase() + ", " + c.age + "d, " + money(myFyc(c)) + (c.recurring ? "/yr" : "") + (isStuck(c) ? " \u2014 stuck" : "")).join("\n");
 }
 function findDayEvents(name){
   const now = new Date();
@@ -3904,7 +4115,8 @@ function handleAI(raw){
     const who = lm ? lm[1].charAt(0).toUpperCase() + lm[1].slice(1).toLowerCase() + " " + lm[2].toUpperCase() + ". " + lm[3].toUpperCase() + ". " + lm[4] : "John M. S. " + nextNum;
     const commText = lm ? text.replace(lm[0], " ") : text;
     const comm = (commText.match(/\$?\s?([\d,]{3,})/) || [null,"1,500"])[1].replace(/,/g,"");
-    const bits = [type, company, name].filter(Boolean).join(" \u00B7 ");
+    const stateCode = parseCaseStatePhrase(text);
+    const bits = [type, company, name, stateCode ? caseStateName(stateCode) : ""].filter(Boolean).join(" \u00B7 ");
     draftCard("<b>New case:</b> " + who + " \u00B7 " + bits + " \u00B7 status: Pending \u00B7 FYC " + money(parseInt(comm,10)),
       () => {
         // Amend-safe (FIX-002): if this card was amended by later
@@ -3915,12 +4127,13 @@ function handleAI(raw){
           if (type) existing.type = type;
           if (company) existing.company = company;
           if (name) existing.product = name;
+          if (stateCode) existing.state = stateCode;
           if (parseInt(comm,10)) existing.fyc = parseInt(comm,10);
           save(); renderKPIs(); renderCases(); renderTasks();
           botMsg("Saved. " + existing.who + " is updated on the board.");
           return;
         }
-        S.cases.push({id: Date.now(), who, type, company, product: name, status: "Pending", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
+        S.cases.push({id: Date.now(), who, type, company, product: name, state: stateCode, status: "Pending", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
         save(); renderKPIs(); renderCases(); renderTasks();
         botMsg("Saved. " + who + " is on the board \u2014 I\u2019ll start aging it from today. Add its first task any time: \u201Cadd a task to " + who + "\u201D.");
       }, { key: draftKeyForLabel(who), label: who });
@@ -3946,7 +4159,7 @@ function handleAI(raw){
   }
   /* --- add a task --- */
   if (/add a task|remind me/.test(t)) {
-    botMsg("Open the case from the dashboard and use the task box at the bottom of its stack — or tell me the case label and the task, and I\u2019ll draft it. (In the full product, I\u2019d just take it from this chat.)");
+    botMsg("Open the case from the dashboard and use the task box at the bottom of its stack — or tell me the case label and the task, and I\u2019ll draft it. (Naming the case label lets me draft it from here.)");
     return;
   }
   /* --- calendar queries --- */
@@ -3983,7 +4196,7 @@ function handleAI(raw){
   if (/commission|owed|pending money/.test(t)) {
     const pend = S.cases.filter(c => INFLIGHT.includes(statusOf(c)));
     const pending = pend.reduce((a,c) => a + myFyc(c), 0);
-    const stuckM = pend.filter(c => c.stuck).reduce((a,c) => a + myFyc(c), 0);
+    const stuckM = pend.filter(c => isStuck(c)).reduce((a,c) => a + myFyc(c), 0);
     botMsg("Your commissions pending: " + money(pending) + " (your share) across " + pend.length + " in-flight cases — " + money(stuckM) + " of it is stuck.");
     return;
   }
@@ -3991,7 +4204,7 @@ function handleAI(raw){
     botMsg("I can:\n• Report what\u2019s stuck\n• Add a case (try \u201Cadd a case, MassMutual life, Thomas J. B. 24, 1800\u201D)\n• Update a case (try \u201Cits a Life case, FYC is 5000, company is Allianz\u201D)\n• Close a task (\u201Cthe paramed exam is scheduled\u201D)\n• Answer license & appointment questions\n• Tell you what\u2019s on any day this week\nI draft first — nothing saves without your confirm.");
     return;
   }
-  botMsg("I didn\u2019t catch that one — this prototype understands a defined set of commands (the full product won\u2019t have that limit). Try one of the suggestions below, or type \u201Chelp\u201D.");
+  botMsg("I didn\u2019t catch that one. Try one of the suggestions below, or type \u201Chelp\u201D to see what I can do.");
 }
 let recog = null, micOn = false;
 function toggleMic(){
@@ -4110,7 +4323,7 @@ function findOrCreateCase(label){
   if (!norm) return null;
   let c = S.cases.find(x => !x.archivedAt && !x.deletedAt && x.who.toUpperCase() === norm);
   if (!c) {
-    c = {id: Date.now(), who: norm, type: "", company: "", product: "", status: "Pending", detail: "New case", age: 0, fyc: 0, credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []};
+    c = {id: Date.now(), who: norm, type: "", company: "", product: "", state: "", status: "Pending", detail: "New case", age: 0, fyc: 0, credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []};
     S.cases.push(c);
   }
   return c;
@@ -4135,13 +4348,13 @@ renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderRenewals(); r
 const STATES = ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
 const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
 
-const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount,Agent Share,Notes\n" +
-"Daniel R Kim,000-12-3456,Awaiting Funds,Allianz: Annuity,4100,212000,0.4,Funds coming from account 778899 - rollover\n" +
-"Maria L Torres,000-23-4567,Underwriting,Northwestern Mutual: Life,2900,40000,0.5,APS pending at clinic\n" +
-"James P O'Neil,000-34-5678,Pending,Transamerica: Life,1350,20000,1,New money\n" +
-"Kavita S Nair,000-45-6789,Deposited,Fidelity,2100,225000,1,Transfer in from Schwab\n" +
-"Tom W Becker,000-56-7890,Delivered,Delta Dental: Dental,95,1200,1,\n" +
-"Angela D Ruiz,000-67-8901,Submitted,New York Life: Annuity,3300,150000,0.95,IndexFlex VA - bank acct ending 4417";
+const SAMPLE_CSV = "Client Name,SSN,Status,Product,State,FYC,Premium/Investment Amount,Agent Share,Notes\n" +
+"Daniel R Kim,000-12-3456,Awaiting Funds,Allianz: Annuity,Florida,4100,212000,0.4,Funds coming from account 778899 - rollover\n" +
+"Maria L Torres,000-23-4567,Underwriting,Northwestern Mutual: Life,CA,2900,40000,0.5,APS pending at clinic\n" +
+"James P O'Neil,000-34-5678,Pending,Transamerica: Life,Texas,1350,20000,1,New money\n" +
+"Kavita S Nair,000-45-6789,Deposited,Fidelity,AZ,2100,225000,1,Transfer in from Schwab\n" +
+"Tom W Becker,000-56-7890,Delivered,Delta Dental: Dental,Nevada,95,1200,1,\n" +
+"Angela D Ruiz,000-67-8901,Submitted,New York Life: Annuity,FL,3300,150000,0.95,IndexFlex VA - bank acct ending 4417";
 
 function parseCSV(text){
   const rows = []; let row = [], cur = "", q = false;
@@ -4164,6 +4377,7 @@ function guessField(h){
   const x = " " + h.toLowerCase().trim() + " ";
   if (PII_COL.test(h)) return "pii";
   if (/note/.test(x)) return "notes";
+  if (/\bstate\b|submitted in/.test(x)) return "state";
   if (/label|case\s*ref|reference/.test(x)) return "label";
   if (/name|client/.test(x)) return "name";
   if (h.toLowerCase().trim() === "app" || /app.*date/.test(x)) return "appdate";
@@ -4184,8 +4398,8 @@ function openImport(){ document.getElementById("importBack").classList.add("open
 function closeImport(){ document.getElementById("importBack").classList.remove("open"); }
 function backImport(){ document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
 function downloadTemplate(){
-  const csv = "Client Name,Status,Type,Company,Product,FYC,Premium/Investment Amount,Agent Share,App Date,Notes\n" +
-    "Example Client,Awaiting Funds,Annuity,New York Life,Index Annuity,2500,100000,1,2026-11-01,\n";
+  const csv = "Client Name,Status,Type,Company,Product,State,FYC,Premium/Investment Amount,Agent Share,App Date,Notes\n" +
+    "Example Client,Awaiting Funds,Annuity,New York Life,Index Annuity,FL,2500,100000,1,2026-11-01,\n";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
   a.download = "bookview-template.csv";
@@ -4199,9 +4413,9 @@ function downloadTemplate(){
 function downloadBook(){
   if (!S.cases.length){ botMsg("Your board is empty — there's nothing to download yet. Import a CSV, load the sample book, or tell Vera to add a case first."); return; }
   const esc = v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-  const lines = ["Client Name,Status,Type,Company,Product,FYC,Premium/Investment Amount,Agent Share,App Date,Notes"];
+  const lines = ["Client Name,Status,Type,Company,Product,State,FYC,Premium/Investment Amount,Agent Share,App Date,Notes"];
   S.cases.slice().sort((a, b) => a.id - b.id).forEach(c => {
-    lines.push([c.who, statusOf(c), c.type || "", c.company || "", c.product || "", c.fyc || 0, c.size || 0, c.share == null ? 1 : c.share, appDateOf(c), c.detail || ""].map(esc).join(","));
+    lines.push([c.who, statusOf(c), c.type || "", c.company || "", c.product || "", normCaseState(c.state), c.fyc || 0, c.size || 0, c.share == null ? 1 : c.share, appDateOf(c), c.detail || ""].map(esc).join(","));
   });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/csv"}));
@@ -4293,25 +4507,29 @@ function previewImport(){
   const rows = parseCSV(document.getElementById("csvText").value);
   if (rows.length < 2){ botMsg("That CSV needs a header row plus at least one case row."); return; }
   impHeaders = rows[0]; impData = rows.slice(1); impFields = impHeaders.map(guessField);
-  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", appdate:"App date", age:"Age (days)", skip:"Not imported"};
+  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", appdate:"App date", age:"Age (days)", state: "State \u2014 saved as its code (FL, CA\u2026)", skip: "Not imported"};
   let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
     '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + h + '</td><td>' + fieldName[impFields[i]] + '</td></tr>').join("") + '</table>';
   html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes never shown, never saved:</p>';
-  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); return '<div class="improw">' + impLabelFor(r, ri) + ' \u00B7 ' + [pp.type, pp.company, pp.name].filter(Boolean).join(" \u00B7 ") + ' \u00B7 ' + inferStatus(impCell(r, "status")) + ' \u00B7 FYC ' + money(Math.round((parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0) * shareOf(r))) + '</div>'; }).join("");
+  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); const st = importStateOf(impCell(r, "state")); return '<div class="improw">' + impLabelFor(r, ri) + ' \u00B7 ' + [pp.type, pp.company, pp.name, st.code].filter(Boolean).join(" \u00B7 ") + ' \u00B7 ' + inferStatus(impCell(r, "status")) + ' \u00B7 FYC ' + money(Math.round((parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0) * shareOf(r))) + (st.invalid ? ' \u00B7 <span class="dim">state not recognized \u2014 left blank</span>' : '') + '</div>'; }).join("");
+  const badStates = impData.filter(r => importStateOf(impCell(r, "state")).invalid).length;
+  if (badStates) html += '<p class="dim" style="margin:8px 0 0">' + badStates + ' row' + (badStates === 1 ? "" : "s") + ' ha' + (badStates === 1 ? "s" : "ve") + ' a state BookView doesn\u2019t recognize \u2014 those cases import with the state left blank.</p>';
   document.getElementById("importPreview").innerHTML = html;
   document.getElementById("importGo").textContent = "Import " + impData.length + " case" + (impData.length === 1 ? "" : "s");
   document.getElementById("importStep1").style.display = "none";
   document.getElementById("importStep2").style.display = "block";
 }
 function doImport(){
-  let added = 0, skipped = 0;
+  let added = 0, skipped = 0, badStates = 0;
   impData.forEach((r, ri) => {
     const who = impLabelFor(r, ri);
     const pp = impParts(r);
     if ((!pp.type && !pp.company && !pp.name) || !who || S.cases.find(c => c.who === who)){ skipped++; return; }
     let age = parseInt(impCell(r, "age"), 10);
     if (isNaN(age)) { const ad = impCell(r, "appdate"); const d = ad ? new Date(ad) : null; age = d && !isNaN(d) ? Math.max(0, Math.round((Date.now() - d.getTime()) / 86400000)) : 0; }
-    S.cases.push({id: Date.now() + ri, who, type: pp.type, company: pp.company, product: pp.name, status: inferStatus(impCell(r, "status")), detail: "",
+    const st = importStateOf(impCell(r, "state"));
+    if (st.invalid) badStates++;
+    S.cases.push({id: Date.now() + ri, who, type: pp.type, company: pp.company, product: pp.name, state: st.code, status: inferStatus(impCell(r, "status")), detail: "",
       age: age || 0, fyc: parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0, credits: 0,
       size: parseInt(String(impCell(r, "size")).replace(/[^0-9]/g, ""), 10) || 0, share: shareOf(r), splits: [],
       docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
@@ -4319,7 +4537,7 @@ function doImport(){
   });
   save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar();
   closeImport();
-  botMsg("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device and never saved.");
+  botMsg("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (badStates ? " \u2014 " + badStates + " row" + (badStates === 1 ? "" : "s") + " had an unrecognized state, left blank" : "") + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device and never saved.");
 }
 function addLicenseForm(){
   const st = document.getElementById("lfState").value.trim();

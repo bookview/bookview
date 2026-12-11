@@ -1,21 +1,23 @@
 /* BookView Stage 2 — cloud wiring layer.
  *
- * Loaded AFTER the v4.1 app script in app.html. In demo mode (no anon
- * key in config.js) it does nothing and the prototype behaves exactly
- * as before. In cloud mode it:
+ * Loaded AFTER the app script in app.html. In demo mode (no anon
+ * key in config.js) it does nothing and the built-in assistant
+ * behaves exactly as before. In cloud mode it:
  *   1. Gates the app behind Google sign-in (Supabase Auth).
  *   2. Enforces invite-only in the UI: the database already enforces
  *      it (no profiles row -> RLS denies everything); here an
  *      uninvited account simply gets the "invite only" screen.
  *   3. Replaces localStorage persistence with Supabase: the board is
  *      loaded from Postgres on sign-in and every save() syncs back.
- *   4. Routes VA messages to the `va` Edge Function (draft -> confirm
- *      -> write, server-side). If the function reports it is not
- *      configured (MODEL_API_KEY not set yet), it falls back to the
- *      prototype's built-in demo assistant so the app still works.
+ *   4. Routes Vera messages to the `va` Edge Function (draft ->
+ *      confirm -> write, server-side). If the function reports it
+ *      is not configured, the built-in assistant answers and says
+ *      so; a cloud failure/timeout says so plainly and offers a
+ *      retry (FIX-017) instead of pretending not to understand.
  *
- * No-PII note: this layer moves exactly the fields the prototype
- * already had — labels, statuses, amounts, agent codes. There is no
+ * No-PII note: this layer moves exactly the fields the app
+ * already had — labels, statuses, amounts, agent codes, and the
+ * case's state code (FIX-011; geography, never an address). There is no
  * client-identifier field anywhere in the payload shapes below,
  * mirroring the database schema.
  */
@@ -195,6 +197,10 @@
       company: r.company || "",
       product: r.product || "",
       productCategory: r.product_category || "",
+      // FIX-011: absent pre-migration -> blank, never guessed.
+      state: (typeof normCaseState === "function" ? normCaseState(r.state) : (r.state || "")),
+      // FIX-018: last recorded movement, for last-touch stall basis.
+      updatedAt: r.updated_at || undefined,
       status: r.status,
       detail: r.detail || "",
       age: Math.max(0, daysBetween(new Date(r.app_date + "T12:00:00"), today)),
@@ -425,9 +431,26 @@
   //    The same builders produce the base snapshot's payloads (from
   //    server rows, via the row->state converters), so a diff is
   //    always apples-to-apples.
+  // FIX-011 degradation: against a backend that has not applied
+  // migration 0013 yet, writes carrying cases.state error. The
+  // first such error flips BV.caseStateUnsupported and the write
+  // retries without the column (the licensePayloadLegacy pattern);
+  // the local case keeps its state for the session, and the next
+  // session after the migration syncs it normally.
+  function isMissingStateColumn(err) {
+    if (!err) return false;
+    var msg = String(err.message || err.details || err.hint || "");
+    return err.code === "PGRST204" || err.code === "42703" ||
+      /state/.test(msg) && /column|schema cache|does not exist/i.test(msg);
+  }
+  function stripStatePayload(payload) {
+    var out = Object.assign({}, payload);
+    delete out.state;
+    return out;
+  }
   function casePayload(c, board, owner, today) {
     var app = new Date(today); app.setDate(app.getDate() - (c.age || 0));
-    return {
+    var payload = {
       id: c._uuid,
       board_id: board,
       owner_id: owner,
@@ -456,6 +479,61 @@
       archived_at: c.archivedAt || null,
       deleted_at: c.deletedAt || null
     };
+    if (!BV.caseStateUnsupported) {
+      payload.state = (typeof normCaseState === "function"
+        ? normCaseState(c.state) : (c.state || "")) || null;
+    }
+    return payload;
+  }
+  // Insert a case row, retrying without state on a pre-0013
+  // backend. Resolves {data, payload} — payload is what actually
+  // landed, so the base snapshot stays apples-to-apples.
+  function insertCaseRow(payload) {
+    return sb.from("cases").insert(payload).select("id, updated_at")
+      .then(function (r) {
+        if (!r.error) return { data: r.data, payload: payload };
+        if ("state" in payload && isMissingStateColumn(r.error)) {
+          BV.caseStateUnsupported = true;
+          var stripped = stripStatePayload(payload);
+          return sb.from("cases").insert(stripped).select("id, updated_at")
+            .then(function (r2) {
+              if (r2.error) throw r2.error;
+              return { data: r2.data, payload: stripped };
+            });
+        }
+        // Id somehow already exists: upsert (pre-existing fallback).
+        return sb.from("cases").upsert(payload, { onConflict: "id" })
+          .select("id, updated_at")
+          .then(function (r2) {
+            if (!r2.error) return { data: r2.data, payload: payload };
+            if ("state" in payload && isMissingStateColumn(r2.error)) {
+              BV.caseStateUnsupported = true;
+              var stripped = stripStatePayload(payload);
+              return sb.from("cases").upsert(stripped, { onConflict: "id" })
+                .select("id, updated_at")
+                .then(function (r3) {
+                  if (r3.error) throw r3.error;
+                  return { data: r3.data, payload: stripped };
+                });
+            }
+            throw r2.error;
+          });
+      });
+  }
+  // Unguarded case update with the same pre-0013 retry. Resolves
+  // {ua, payload}.
+  function unguardedCaseUpdate(id, payload) {
+    return unguardedUpdate("cases", id, payload)
+      .then(function (ua) { return { ua: ua, payload: payload }; })
+      .catch(function (err) {
+        if ("state" in payload && isMissingStateColumn(err)) {
+          BV.caseStateUnsupported = true;
+          var stripped = stripStatePayload(payload);
+          return unguardedUpdate("cases", id, stripped)
+            .then(function (ua) { return { ua: ua, payload: stripped }; });
+        }
+        throw err;
+      });
   }
   function taskPayload(t, caseUuid, owner, pos) {
     return { case_id: caseUuid, owner_id: owner, title: t.t, done: !!t.done, due_date: t.due || null, position: pos };
@@ -851,19 +929,12 @@
           // New case: insert (uuid is client-generated). Fall back
           // to an upsert if the id somehow already exists.
           chain = chain.then(function () {
-            return sb.from("cases").insert(payload).select("id, updated_at")
-              .then(function (r) {
-                if (r.error) {
-                  return sb.from("cases").upsert(payload, { onConflict: "id" }).select("id, updated_at")
-                    .then(function (r2) { if (r2.error) throw r2.error; return r2; });
-                }
-                return r;
-              })
+            return insertCaseRow(payload)
               .then(function (r) {
                 var ua = (r.data && r.data[0] && r.data[0].updated_at) || null;
                 BV.base.cases[c._uuid] = BV.base.cases[c._uuid] || { ua: null, payload: null, tasks: [] };
                 BV.base.cases[c._uuid].ua = ua;
-                BV.base.cases[c._uuid].payload = payload;
+                BV.base.cases[c._uuid].payload = r.payload;
                 bumpCursor(ua);
               });
           });
@@ -876,9 +947,11 @@
               return;
             }
             if (g.status === "error") {
-              // Guard unusable (pre-0008 backend): write plainly.
-              return unguardedUpdate("cases", c._uuid, payload).then(function (ua) {
-                b.ua = ua; b.payload = payload; bumpCursor(ua);
+              // Guard unusable (pre-0008 backend) or pre-0013
+              // state column: write plainly, retrying without
+              // state when that is what the backend rejected.
+              return unguardedCaseUpdate(c._uuid, payload).then(function (r) {
+                b.ua = r.ua; b.payload = r.payload; bumpCursor(r.ua);
               });
             }
             // Conflict: a teammate's write landed first. Per-case
@@ -893,8 +966,8 @@
                 renderAll();
                 return;
               }
-              return unguardedUpdate("cases", c._uuid, payload).then(function (ua) {
-                b.ua = ua; b.payload = payload; bumpCursor(ua);
+              return unguardedCaseUpdate(c._uuid, payload).then(function (r) {
+                b.ua = r.ua; b.payload = r.payload; bumpCursor(r.ua);
                 notes.push((c.who || "A case") + " had a newer change from a teammate — your edit was kept on top (both are in History).");
               });
             });
@@ -1102,12 +1175,29 @@
   };
 
   var localHandleAI = window.handleAI;
+  // FIX-017: the message whose cloud call last failed, for the
+  // Try again / Use built-in help buttons on the honest message.
+  var lastCloudMiss = "";
+  window.bvRetryVera = function () {
+    if (!lastCloudMiss) return;
+    var inp = document.getElementById("aiText");
+    if (inp) inp.value = lastCloudMiss;
+    lastCloudMiss = "";
+    window.sendAI();
+  };
+  window.bvBuiltInHelp = function () {
+    if (!lastCloudMiss) return;
+    var v = lastCloudMiss;
+    lastCloudMiss = "";
+    botMsg("Answering with the built-in assistant:");
+    localHandleAI(v);
+  };
   window.demoTopUp = function () {
     botMsg("Top-ups open when billing switches on — for now, Vera tasks refill to 1,000 each month and unused ones bank (up to 3,000).");
   };
 
-  function invokeVA(body) {
-    return sb.functions.invoke(CFG.VA_FUNCTION || "va", { body: body })
+  function invokeVA(body, timeoutMs) {
+    var call = sb.functions.invoke(CFG.VA_FUNCTION || "va", { body: body })
       .then(function (res) {
         if (!res.error) return res.data;
         var ctx = res.error && res.error.context;
@@ -1117,6 +1207,12 @@
         return { error: "invoke_failed" };
       })
       .catch(function () { return { error: "invoke_failed" }; });
+    if (!timeoutMs) return call;
+    // A hung cloud call must surface as an honest, retryable
+    // failure (FIX-017), not an eternal "…".
+    return Promise.race([call, new Promise(function (resolve) {
+      setTimeout(function () { resolve({ error: "invoke_timeout" }); }, timeoutMs);
+    })]);
   }
 
   function applyBalance(bal) {
@@ -1178,7 +1274,7 @@
     // fact about the same case amends the open draft (one card per
     // case) instead of leaving a stale card behind.
     var openDraftIds = (window.__bvOpenDraftIds && window.__bvOpenDraftIds()) || [];
-    invokeVA({ action: "draft", message: v, history: history, open_draft_ids: openDraftIds }).then(function (data) {
+    invokeVA({ action: "draft", message: v, history: history, open_draft_ids: openDraftIds }, 60000).then(function (data) {
       if (thinking && thinking.parentNode) thinking.remove();
       if (!data || data.error) {
         if (data && data.error === "out_of_tasks") {
@@ -1186,12 +1282,20 @@
           botMsg("You're out of Vera tasks. Your board works as normal — tasks only cover Vera. They refill to 1,000 next month (unused ones bank, up to 3,000).");
           return;
         }
-        // Not configured / unreachable: fall back to the built-in
-        // demo assistant so the app never dead-ends.
+        // Genuinely not configured: the built-in assistant answers,
+        // and says that is what is happening.
         if (data && data.error === "va_not_configured") {
           botMsg("Cloud Vera isn't switched on yet — answering with the built-in assistant.");
+          localHandleAI(v);
+          return;
         }
-        localHandleAI(v);
+        // FIX-017: a cloud failure/timeout is NOT Vera failing to
+        // understand. Say so plainly, offer a retry, and only use
+        // the built-in assistant if the agent asks for it.
+        lastCloudMiss = v;
+        botMsg("I couldn't reach Vera's cloud brain just now — try again in a moment." +
+          '<br><button class="okbtn" onclick="bvRetryVera()">Try again</button> ' +
+          '<button class="okbtn" onclick="bvBuiltInHelp()">Use built-in help</button>');
         return;
       }
       applyBalance(data.balance);
@@ -1235,17 +1339,36 @@
       draftCard("<b>Vera draft:</b> " + (act.summary || act.type), function () {
         return invokeVA({ action: "confirm", draft_id: data.draft_id }).then(function (res) {
           if (res && res.ok) {
-            botMsg(res.applied || "Saved.");
+            // Read-back (Deploy 4): show the server's old -> new
+            // confirmation in full; never truncate it.
+            var applied = res.applied || res.readback || res.summary || "Saved.";
+            if (res.applied && res.readback &&
+                String(res.applied).indexOf(String(res.readback)) < 0) {
+              applied += "\n" + res.readback;
+            }
+            if (Array.isArray(res.changes) && res.changes.length) {
+              applied += "\n" + res.changes.map(function (ch) {
+                return typeof ch === "string" ? ch
+                  : (ch && (ch.text || ch.summary)) || "";
+              }).filter(Boolean).join("\n");
+            }
+            botMsg(applied);
             applyBalance(res.balance);
             loadBoard();
             // A confirmed draft may have written a notebook note
             // ("remember…") — refresh the list behind the chat.
             window.bvRefreshNotebook();
+          } else if (res && /^invoke_/.test(res.error || "")) {
+            botMsg("I couldn't reach Vera's cloud brain just now — try again in a moment.");
           } else {
             botMsg("Couldn't save that — " + ((res && res.error) || "please try again") + ". Nothing was written.");
           }
         });
       }, {
+        // Deploy 4 verify flags: wherever the server attached them
+        // (response / action / payload), they render on the card.
+        flags: (typeof draftFlagsOf === "function")
+          ? draftFlagsOf(data, act, payload) : [],
         key: draftLabel && window.draftKeyForLabel ? draftKeyForLabel(draftLabel) : undefined,
         label: draftLabel || undefined,
         draftId: data.draft_id,
@@ -2014,10 +2137,8 @@
 
   // The 3-step welcome: 1 Your board, 2 Meet Vera, 3 Import your
   // cases. Once per account; any exit (Done, Skip, ×, backdrop)
-  // records it as seen. Vera's step reuses the app's own honest
-  // unavailable-state language ("Cloud Vera isn't switched on yet —
-  // answering with the built-in assistant") so a first-run user is
-  // never promised a live Vera we don't have yet.
+  // records it as seen. Cloud Vera is live (FIX-017 retired the
+  // "isn't switched on yet" welcome copy).
   var welcomeStep = 1;
   function welcomeKey() { return "bvWelcomeV1:" + (BV.user ? BV.user.id : "anon"); }
   function welcomeRender() {
@@ -2409,8 +2530,7 @@
       // archived_at rides along: a case deleted from Archived
       // recovers back to Archived, matching Bring back.
     });
-    sb.from("cases").insert(row).then(function (res) {
-      if (res.error) throw res.error;
+    insertCaseRow(row).then(function (res) {
       var tasks = (snap.tasks || []).map(function (t, pos) {
         return {
           case_id: newId, owner_id: BV.bookOwnerId,
