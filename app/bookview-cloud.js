@@ -1207,8 +1207,13 @@
         var ctx = res.error && res.error.context;
         if (ctx && typeof ctx.json === "function") {
           return ctx.json().then(function (body) {
+            // Log status + code: handler errors carry {error},
+            // platform gateway rejections carry {code,message}
+            // (Deploy 5 fix2: ES256 user JWT vs verify_jwt — the
+            // gateway code is the diagnosis, never swallow it).
             console.warn("[BookView] Vera call failed:",
-              (body && body.error) || "invoke_failed");
+              (ctx.status || "?") + " " +
+              ((body && (body.error || body.code)) || "invoke_failed"));
             return body && body.error ? body : { error: "invoke_failed" };
           }).catch(function () { return { error: "invoke_failed" }; });
         }
