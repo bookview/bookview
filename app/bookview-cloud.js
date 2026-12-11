@@ -1206,7 +1206,11 @@
         if (!res.error) return res.data;
         var ctx = res.error && res.error.context;
         if (ctx && typeof ctx.json === "function") {
-          return ctx.json().catch(function () { return { error: "invoke_failed" }; });
+          return ctx.json().then(function (body) {
+            console.warn("[BookView] Vera call failed:",
+              (body && body.error) || "invoke_failed");
+            return body && body.error ? body : { error: "invoke_failed" };
+          }).catch(function () { return { error: "invoke_failed" }; });
         }
         return { error: "invoke_failed" };
       })
@@ -1668,12 +1672,60 @@
       loadBoard();
     });
   }
+  // Deploy 5 fix (Dec 10, 2026 smoke): snooze/dismiss/seen all
+  // failed live through the va invoke path while digest reads
+  // (direct PostgREST under RLS) worked. The migration already
+  // fences authenticated UPDATE to exactly the state columns
+  // (status/snoozed_until/dismissed_at/seen_at/updated_at) with an
+  // owner/editor policy, so when va is unreachable the app writes
+  // the transition directly — same columns, same guardrails, no
+  // Vera task either way. Dismiss also cancels the patrol draft
+  // directly (va_drafts cancel policy: owner/editor, pending ->
+  // cancelled). draft_id itself is outside the column fence and
+  // stays for the next patrol/va pass to clear.
+  function dgDirectState(item, state, snoozeDays) {
+    var now = new Date().toISOString();
+    var patch = state === "snoozed"
+      ? { status: "snoozed",
+          snoozed_until: new Date(Date.now() +
+            Math.min(90, Math.max(1, snoozeDays || 3)) * 86400000)
+            .toISOString().slice(0, 10),
+          dismissed_at: null, updated_at: now }
+      : { status: "dismissed", dismissed_at: now,
+          snoozed_until: null, updated_at: now };
+    return sb.from("vera_attention_items").update(patch)
+      .eq("id", item.id).eq("owner_id", BV.bookOwnerId)
+      .select("id")
+      .then(function (res) {
+        if (res.error || !res.data || !res.data.length) {
+          return { error: (res.error && res.error.message) ||
+            "digest_direct_update_no_row" };
+        }
+        if (state === "dismissed" && item.draft_id) {
+          return sb.from("va_drafts").update({ status: "cancelled" })
+            .eq("id", item.draft_id).eq("owner_id", BV.bookOwnerId)
+            .eq("status", "pending")
+            .then(function () { return { ok: true, via: "direct" }; })
+            .catch(function () { return { ok: true, via: "direct" }; });
+        }
+        return { ok: true, via: "direct" };
+      })
+      .catch(function (e) {
+        return { error: String((e && e.message) || e) };
+      });
+  }
   function dgState(item, state, snoozeDays) {
     return dgBusyRun(function () {
       return invokeVA({
         action: "digest_state", item_id: item.id, state: state,
         snooze_days: snoozeDays
-      }, 30000);
+      }, 30000).then(function (res) {
+        if (res && !res.error) return res;
+        console.warn("[BookView] digest_state via Vera failed (" +
+          ((res && res.error) || "no response") +
+          ") — writing the transition directly");
+        return dgDirectState(item, state, snoozeDays);
+      });
     }, "Couldn’t update that item — please try again.").then(function (res) {
       if (res) dgLoad();
     });
@@ -1686,6 +1738,34 @@
     if (!dgUnseenCount()) return;
     DG.seenSentFor = DG.digest.id;
     invokeVA({ action: "digest_seen", digest_id: DG.digest.id }, 30000)
+      .then(function (res) {
+        if (res && !res.error) return res;
+        // Deploy 5 fix: same direct-write fallback as dgState, so
+        // the badge clears on open even if the va invoke path is
+        // down. seen_at/updated_at are inside the column fence.
+        console.warn("[BookView] digest_seen via Vera failed (" +
+          ((res && res.error) || "no response") +
+          ") — marking seen directly");
+        var ids = DG.items.filter(function (row) {
+          return row.item && row.disposition === "headline" &&
+            !row.item.seen_at;
+        }).map(function (row) { return row.item.id; });
+        if (!ids.length) return { ok: true, via: "direct" };
+        var now = new Date().toISOString();
+        return sb.from("vera_attention_items")
+          .update({ seen_at: now, updated_at: now })
+          .eq("owner_id", BV.bookOwnerId).in("id", ids)
+          .select("id")
+          .then(function (r) {
+            return (r.error || !r.data || !r.data.length)
+              ? { error: (r.error && r.error.message) ||
+                  "digest_direct_seen_no_row" }
+              : { ok: true, via: "direct" };
+          })
+          .catch(function (e) {
+            return { error: String((e && e.message) || e) };
+          });
+      })
       .then(function (res) {
         if (res && !res.error) {
           DG.items.forEach(function (row) {
