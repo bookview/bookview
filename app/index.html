@@ -645,6 +645,15 @@
   .sup-when.me{align-self:flex-end}
   .sup-when.them{align-self:flex-start}
   .sup-privacy{padding:9px 20px 0;font-size:12px;color:#666a80}
+  /* FIX-001 (Phase 2, Dec 12 2026): Support is one ongoing chat for
+     every signed-in user, reached from the bottom bar — the unread
+     badge lives on that tab now (the floating pill stays retired),
+     positioned like Vera's digest badge. Send failures surface
+     inline above the composer (audit Top 10 #7), never console-only. */
+  #tab-support{position:relative}
+  .sup-tab-badge{position:absolute;top:1px;right:calc(50% - 22px);min-width:18px;height:18px;border-radius:999px;background:#e2445c;color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;padding:0 5px;border:2px solid #fff;box-sizing:content-box}
+  .sup-err{margin:10px 16px 0;color:#d92d20;background:#fef3f2;border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.45}
+  .sup-err .okbtn{margin-top:6px}
   .sup-composer{display:flex;gap:8px;padding:12px 16px 16px;align-items:center}
   .sup-composer input{flex:1;border:1px solid #d4d8e6;border-radius:999px;padding:11px 16px;font-size:14.5px;font-family:inherit;outline:none;min-width:0}
   .sup-composer input:focus{border-color:#0073ea}
@@ -1250,20 +1259,118 @@
   .va-badge{position:absolute;top:1px;right:calc(50% - 22px);min-width:18px;height:18px;
     border-radius:999px;background:#e2445c;color:#fff;font-size:11px;font-weight:700;
     line-height:18px;text-align:center;padding:0 5px;border:2px solid #fff;box-sizing:content-box}
+
+  /* ===== Phase 2 Batch 1 (Dec 12, 2026) — audit Top 10 #1 + #4 =====
+     #4 logo proportions + #1 uncrowd the Vera panel. This layer
+     supersedes the earlier logo/panel rules at equal specificity by
+     coming last; earlier layers are left for the audit #9 CSS
+     collapse, not edited piecemeal here. */
+  /* #4 — header lockup: flex-centered mark + wordmark, no baseline
+     hack. Mark 30x17 (trimmed asset ratio 748x420); tagline quiet
+     under it; header padding 18/14. */
+  header{padding:18px 2px 14px;gap:0}
+  .logo{display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:21px;font-weight:650;letter-spacing:-.02em;line-height:1.15}
+  .logo-mark{width:30px;height:17px;margin:0;vertical-align:initial;flex:none}
+  .tagline{font-size:13px;margin-top:6px}
+  @media(max-width:640px){
+    .logo{font-size:20px}
+    .logo-mark{width:28px;height:16px}
+  }
+  /* #4 — sign-in gate, same proportion system scaled to its 31px
+     wordmark (mark width = wordmark x 30/21): 44x25, mobile 42x24
+     beside the 30px wordmark. Weight matches the header's 650. */
+  #authGate .gate-logo{font-weight:650}
+  #authGate .gate-mark{width:44px;height:25px}
+  @media(max-width:860px){
+    #authGate .gate-mark{width:42px;height:24px;margin:0 0 12px}
+  }
+  /* #4 — Vera's ring is the centerpiece: >=22px at every width
+     (phone was 18px, smaller than the 19px nav glyphs). */
+  .seg .orb-tile.tab{width:24px;height:24px}
+  @media(max-width:640px){
+    .seg .orb-tile.tab{width:22px;height:22px}
+    .va-badge{right:calc(50% - 24px)}
+  }
+  /* #1 — Vera panel column: chat is the only flexible region;
+     digest strip, notebook strip and composer never shrink, and
+     the composer is the last row, pinned to the panel bottom
+     (markup order: chat, chips, notebook, composer). */
+  .ai>*{flex:none}
+  .ai>.chat{flex:1 1 auto;min-height:0}
+  /* 16px stops iOS focus zoom (was 15.5px). Notebook add-note too. */
+  .ai-input input{font-size:16px}
+  .va-nb{margin-top:8px}
+  /* expanded digest/notebook may shrink (their bodies scroll)
+     before the composer ever moves */
+  .ai>.va-digest:not([hidden]),.ai>.va-nb:not([hidden]){
+    display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
+  .va-digest-toggle,.va-nb-toggle{flex:none}
+  #vaDigestBody{min-height:0}
+  .va-nb-body:not([hidden]){display:flex;flex-direction:column;
+    max-height:min(32dvh,260px)}
+  .va-nb-list{max-height:none;min-height:0;flex:1 1 auto;overflow-y:auto}
+  .va-nb-add{flex:none}
+  .va-nb-add input{font-size:16px}
+  /* #1 — digest as a collapsed one-line strip ("Needs you · N"),
+     expanding on tap; the badge already did the alerting, so
+     opening Vera lands on chat. Expanded body is height-capped
+     with its own scroll — the composer stays reachable. */
+  .va-digest{padding:0}
+  .va-digest-toggle{display:flex;align-items:center;gap:7px;width:100%;
+    background:none;border:0;padding:10px 14px;cursor:pointer;
+    font:600 13px inherit;color:var(--navy);text-align:left}
+  .va-digest-toggle i{width:9px;height:9px;flex:none;
+    border:1.5px solid var(--violet);border-radius:50%}
+  .va-digest-chev{color:var(--faint);font-size:11px;
+    transition:transform 150ms ease-out}
+  .va-digest.open .va-digest-chev{transform:rotate(180deg)}
+  #vaDigestBody{max-height:min(38dvh,320px);overflow-y:auto;
+    padding:0 14px 12px}
+  #vaDigestBody[hidden]{display:none}
+  .va-digest .va-digest-err{margin:0 14px 12px}
+  /* #1 — desktop panel clears the bottom bar: centered in the
+     space above it (top edge 24px, bottom edge 100px from the
+     viewport bottom at full height) and stacked below the bar
+     (z 39 < 40) so the bar's slots are never covered. dvh so
+     browser chrome never clips the composer. */
+  @media(min-width:901px){
+    .ai{top:calc((100dvh - 76px)/2);
+      height:min(760px,calc(100dvh - 124px));z-index:39}
+  }
+  /* #1 — phone panel height is keyboard-safe: --bv-vvh tracks
+     visualViewport.height (script by openVA), so the panel — and
+     the composer pinned to its bottom — shrink above the
+     keyboard instead of hiding behind it. dvh fallback first. */
+  @media(max-width:900px){
+    .ai{height:calc(100vh - 200px);
+      height:max(300px,calc(var(--bv-vvh,100dvh) - 200px))}
+    /* phone: subtitle retires, tighter panel padding — with the
+       keyboard up every fixed row is taken from the chat */
+    #vaPanel{padding:16px}
+    .ai .card-sub{display:none}
+  }
+  @media(max-width:900px) and (orientation:landscape) and (max-height:540px){
+    .ai{height:calc(100dvh - 36px)}
+  }
+  /* #1 sibling — sync pill fades out on success (cloud JS timers);
+     errors stay sticky and tappable to retry. */
+  #bvSyncPill{transition:opacity 200ms ease-out}
+  #bvSyncPill.err{cursor:pointer}
 </style>
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
-<div id="authGate" style="display:none">
+<div id="authGate">
   <div class="gate-main">
     <div class="gate-card">
     <div id="gateLoading">
-      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
+      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p>Loading your board…</p>
     </div>
     <div id="gateSignIn" style="display:none">
-      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
+      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p class="gate-h">Your whole pipeline. One screen.</p>
       <p class="gate-sub">Sign in with the account your invitation was sent to — Google, or a sign-in link emailed to any inbox.</p>
@@ -1286,13 +1393,13 @@
       <p style="font-size:12.5px;margin-top:8px">Need help signing in? <a href="mailto:support@bookview.llc">support@bookview.llc</a></p>
     </div>
     <div id="gateInvite" style="display:none">
-      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
+      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p><b>BookView is invite-only.</b><br>This account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>. Think this is a mistake? Email us at <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
       <button class="gbtn ghost" onclick="bvSignOut()">Sign out</button>
     </div>
     <div id="gateError" style="display:none">
-      <img class="gate-mark" src="../assets/logo-mark.png" alt="">
+      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p>Something went wrong loading your board. Refresh to try again — your data is saved in the cloud, not in this tab.</p>
       <button class="gbtn ghost" onclick="location.reload()">Refresh</button>
@@ -1346,7 +1453,7 @@
 
 <div class="wrap">
   <header>
-    <div class="logo"><img class="logo-mark" src="../assets/logo-mark.png" alt="">Book<span>View</span></div>
+    <div class="logo"><img class="logo-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">Book<span>View</span></div>
     <div class="tagline">Your whole pipeline. One screen.</div>
     
   </header>
@@ -1358,7 +1465,15 @@
       <button id="tab-lic" onclick="showTab('lic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>Licenses</button>
       <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
       <button id="tab-cal" onclick="showTab('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
-      <button id="tab-support" style="display:none" onclick="bvShowSupport()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support</button>
+      <!-- FIX-001 (AJ, Dec 12 2026): Support visible to EVERY
+           signed-in user — one ongoing chat, no tickets. Always
+           rendered, so the bar always has 7 slots and Vera stays
+           dead-center (audit contradiction #5). bvSupportTab()
+           routes by role: agents (incl. viewers) get their one
+           persistent thread panel; staff get the inbox. The
+           window guard keeps the tab inert in demo mode, where
+           the cloud layer (and its handlers) never loads. -->
+      <button id="tab-support" onclick="window.bvSupportTab&&bvSupportTab()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button>
       <!-- AJ (Dec 5): Sign out lives in the bar too, so everything sits
            in one place — same bvSignOut() handler as the floating pill.
            (Dec 8: the bar is now at the bottom at EVERY width and the
@@ -1495,6 +1610,7 @@
             <p class="card-sub" id="supThreadMeta" style="margin-bottom:12px"></p>
             <div class="sup-msgs" id="supThreadMsgs"></div>
             <div class="sup-privacy">Don&rsquo;t include client account numbers or full names.</div>
+            <div class="sup-err" id="supReplyErr" role="alert" style="display:none"></div>
             <div class="sup-composer">
               <input id="supReplyText" type="text" placeholder="Reply as BookView Support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
               <button onclick="bvSupportSendReply()" aria-label="Send reply">&uarr;</button>
@@ -1516,20 +1632,25 @@
            you" card. Behavior in bookview-cloud.js; hidden until the
            cloud layer confirms the digest tables answer. -->
       <section class="va-digest" id="vaDigest" hidden aria-label="Needs you">
-        <div class="va-digest-h"><i aria-hidden="true"></i>Needs you<span class="va-digest-date" id="vaDigestDate"></span></div>
-        <div id="vaDigestBody"></div>
+        <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
+             expanding on tap. Behavior in bookview-cloud.js. -->
+        <button class="va-digest-toggle" id="vaDigestToggle" type="button"
+          aria-expanded="false" aria-controls="vaDigestBody">
+          <i aria-hidden="true"></i><span id="vaDigestTitle">Needs you</span>
+          <span class="va-digest-date" id="vaDigestDate"></span>
+          <span class="va-digest-chev" aria-hidden="true">▾</span>
+        </button>
+        <div id="vaDigestBody" hidden></div>
         <div class="va-digest-err" id="vaDigestErr" role="alert"></div>
       </section>
       <div class="chat" id="chat"></div>
       <div class="chips-ai" id="chips"></div>
-      <div class="ai-input">
-        <input id="aiText" type="text" placeholder="Message Vera" autocomplete="off">
-        <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
-        <button onclick="sendAI()" aria-label="Send">↑</button>
-      </div>
       <!-- Vera's notebook (Batch 1): durable notes Vera carries.
            Behavior in bookview-cloud.js; hidden until the cloud
-           layer confirms the notes table answers. -->
+           layer confirms the notes table answers. Phase 2 Batch 1
+           (audit #1): sits ABOVE the composer, collapsed by
+           default and height-capped when open, so it can never
+           squeeze the chat or push the composer off the panel. -->
       <section class="va-nb" id="vaNotebook" hidden aria-label="Notebook">
         <button class="va-nb-toggle" id="vaNotebookToggle" type="button"
           aria-expanded="false" aria-controls="vaNotebookBody">
@@ -1546,6 +1667,11 @@
           <div class="va-nb-err" id="vaNotebookErr" role="alert"></div>
         </div>
       </section>
+      <div class="ai-input">
+        <input id="aiText" type="text" placeholder="Message Vera" autocomplete="off">
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+        <button onclick="sendAI()" aria-label="Send">↑</button>
+      </div>
     </aside>
   </div>
 
@@ -1588,6 +1714,7 @@
   <div class="sup-msgs" id="bvSupportMsgs"></div>
   <div class="sup-empty" id="bvSupportEmpty">No messages yet.<br>Message the BookView team — we usually reply within a day.</div>
   <div class="sup-privacy">Don&rsquo;t include client account numbers or full names.</div>
+  <div class="sup-err" id="bvSupportErr" role="alert" style="display:none"></div>
   <div class="sup-composer">
     <input id="bvSupportText" type="text" placeholder="Message support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
     <button onclick="bvSupportSend()" aria-label="Send support message">&uarr;</button>
@@ -1693,6 +1820,47 @@
 </div>
 
 <script>
+/* Phase 2 (audit Top 10 #2): ONE shared escaper for every innerHTML
+   interpolation of user/book/Vera text, in this script and in
+   bookview-cloud.js (which loads after this script and uses the
+   global, with its own fallback). Covers & < > " ' so the same esc()
+   is safe in text and in double/single-quoted attribute contexts.
+   Intentional HTML (icons, structure, the draft card's bold prefix)
+   is built by the renderers themselves — data never goes in raw.
+   Inline handlers take numeric ids / indexes, never interpolated
+   strings, because HTML-escaping cannot protect JS code context. */
+function esc(v){
+  return String(v == null ? "" : v).replace(/[&<>"']/g,
+    ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+/* Phase 2 (audit Top 10 #5): local caches are scoped per user+book.
+   Signed-out/demo use keeps its own "local" scope (offline behavior
+   unchanged); bookview-cloud.js switches the scope to
+   u:<user id>:b:<board id> once the book is known, and clears every
+   key for the user on sign-out (viewers included). The old unscoped
+   keys are deleted on first run and never imported — they may hold
+   another account's book on a shared computer. */
+const BV_CACHE_BASES = ["bookviewV8", "bvDeletedSnapshots", "bvVocabOptions"];
+let bvCacheScope = "local";
+function bvCacheKey(base, scope){ return base + ":" + (scope || bvCacheScope); }
+function bvCacheScopeFor(userId, bookId){ return "u:" + userId + ":b:" + bookId; }
+function bvCacheSetScope(scope){ bvCacheScope = scope || "local"; }
+function bvCacheClearScope(scope){
+  try { BV_CACHE_BASES.forEach(b => localStorage.removeItem(bvCacheKey(b, scope))); }
+  catch(e){}
+}
+function bvCacheClearUser(userId){
+  /* Every book this user touched on this device, whatever the scope
+     currently is — sign-out must not leave a viewer's copy behind. */
+  try {
+    const prefixes = BV_CACHE_BASES.map(b => b + ":u:" + userId + ":");
+    Object.keys(localStorage)
+      .filter(k => prefixes.some(p => k.startsWith(p)))
+      .forEach(k => localStorage.removeItem(k));
+  } catch(e){}
+}
+try { BV_CACHE_BASES.forEach(b => localStorage.removeItem(b)); } catch(e){}
+
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
@@ -1763,15 +1931,15 @@ const SEED = {
 /* ============ STATE ============ */
 let S;
 try {
-  const saved = localStorage.getItem("bookviewV8");
+  const saved = localStorage.getItem(bvCacheKey("bookviewV8"));
   S = saved ? JSON.parse(saved) : structuredClone(SEED);
 } catch(e){ S = structuredClone(SEED); }
 /* Nov 24, 2026: included VA tasks rose from 300 to 1,000 — lift any balance still sitting at the old seed value. */
 if (S.vaCredits === 300){ S.vaCredits = 1000; save(); }
-function save(){ try{ localStorage.setItem("bookviewV8", JSON.stringify(S)); }catch(e){} }
-function resetDemo(){ try{ localStorage.removeItem("bookviewV8"); }catch(e){} location.reload(); }
+function save(){ try{ localStorage.setItem(bvCacheKey("bookviewV8"), JSON.stringify(S)); }catch(e){} }
+function resetDemo(){ try{ localStorage.removeItem(bvCacheKey("bookviewV8")); }catch(e){} location.reload(); }
 
-const money = n => "$" + n.toLocaleString();
+const money = n => "$" + (Number(n) || 0).toLocaleString(); /* Phase 2: numeric coercion — money() output rides innerHTML */
 const openTasks = c => c.tasks.filter(t => !t.done);
 function fmtDate(iso){ const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("en-US",{month:"short", day:"numeric", year:"numeric"}); }
 function daysUntil(iso){ const p = iso.split("-").map(Number); const a = new Date(p[0], p[1] - 1, p[2]); const n = new Date(); const b = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((a - b) / DAY); }
@@ -1805,7 +1973,7 @@ function renderKPIs(){
     kpi(money(pending), "Pending") +
     kpi(money(produced), "Production") +
     kpi(S.renewals.length, "Renewals");
-  function kpi(n, l, cls){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + n + '</div><div class="lbl">' + l + '</div></div>'; }
+  function kpi(n, l, cls){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(l) + '</div></div>'; }
   renderProduction();
 }
 const STATUSES = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"];
@@ -1869,16 +2037,12 @@ function caseStateName(code){
   const hit = CASE_STATE_OPTIONS.find(([c]) => c === normCaseState(code));
   return hit ? hit[1] : "";
 }
-function bvEscHtml(v){
-  return String(v == null ? "" : v).replace(/[&<>"']/g,
-    ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-}
 function caseStateSelectHTML(selected){
   const sel = normCaseState(selected);
   return '<option value=""' + (sel ? "" : " selected") + '>— Not set —</option>' +
     CASE_STATE_OPTIONS.map(([code, name]) =>
-      '<option value="' + code + '"' + (code === sel ? " selected" : "") + '>' +
-      code + " — " + name + "</option>").join("");
+      '<option value="' + esc(code) + '"' + (code === sel ? " selected" : "") + '>' +
+      esc(code) + " — " + esc(name) + "</option>").join("");
 }
 /* "Florida case" / "case in Florida" / "in FL" / "state is FL".
    Codes must be uppercase in the message, so ordinary words that
@@ -2016,7 +2180,7 @@ function draftFlagsHTML(flags){
   if (!list.length) return "";
   return '<div class="draft-flags" role="note">' +
     '<div class="draft-flags-h">Verify before you confirm</div><ul>' +
-    list.map(f => "<li>" + bvEscHtml(f) + "</li>").join("") + "</ul></div>";
+    list.map(f => "<li>" + esc(f) + "</li>").join("") + "</ul></div>";
 }
 /* DEPLOY4 CORE END */
 function caseVisible(c){
@@ -2034,7 +2198,7 @@ function statusSums(rows){
   return (one ? money(one) + " FYC" : "") + (rec ? (one ? " + " : "") + money(rec) + "/yr" : "") + (st ? ' \u00B7 <span class="sstuck">' + st + " stuck</span>" : "");
 }
 function renderFilters(){
-  const lines = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only", "Archived", "Deleted"]);
+  const lines = FILTER_LINES;
   const countFor = l => {
     if (l === "Deleted") return S.cases.filter(c => c.deletedAt).length;
     if (l === "Archived") return S.cases.filter(c => c.archivedAt && !c.deletedAt).length;
@@ -2047,13 +2211,18 @@ function renderFilters(){
     for (let i = 0; i < BV_PHASES.length; i++) if (BV_PHASES[i].stages.includes(l)) return '<span class="rail-dot p' + i + '"></span>';
     return "";
   };
-  document.getElementById("filters").innerHTML = lines.map(l =>
-    '<button class="' + (filter===l ? "active" : "") + '" onclick="setFilter(\'' + l + '\')">' + phaseDot(l) + (l === "All" ? "All stages" : l) + (l === "All" ? "" : ' <span class="fcnt">' + countFor(l) + '</span>') + '</button>').join("");
+  document.getElementById("filters").innerHTML = lines.map((l, i) =>
+    '<button class="' + (filter===l ? "active" : "") + '" onclick="setFilterIdx(' + i + ')">' + phaseDot(l) + esc(l === "All" ? "All stages" : l) + (l === "All" ? "" : ' <span class="fcnt">' + countFor(l) + '</span>') + '</button>').join("");
 }
 function setFilter(l){ filter = l; renderFilters(); renderCases(); }
+/* Phase 2: filter buttons pass an index — handlers never carry
+   interpolated strings (the labels are constants today; the rule
+   holds when they stop being constants). */
+const FILTER_LINES = ["All"].concat(INFLIGHT, ["Completed", "Declined", "Stuck only", "Archived", "Deleted"]);
+function setFilterIdx(i){ if (FILTER_LINES[i]) setFilter(FILTER_LINES[i]); }
 function linePill(line){
   const cls = line==="Annuity" ? "ann" : line==="Advisory" ? "adv" : line==="Securities" ? "adv" : line==="Medicare" ? "med" : (line==="Health" || line==="Medical") ? "mdc" : (line==="Dental / Vision" || line==="Dental") ? "den" : (line==="Financial Plan" || line==="Plan") ? "pln" : line==="Disability" ? "mdc" : line==="Long-Term Care" ? "med" : line==="Group Benefits" ? "adv" : "";
-  return '<span class="pill ' + cls + '">' + line + '</span>';
+  return '<span class="pill ' + cls + '">' + esc(line) + '</span>';
 }
 function renderCases(){
   if (!S.cases.length) {
@@ -2076,11 +2245,11 @@ function renderCases(){
     return "";
   };
   const tableRow = c => {
-    return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '" onclick="openCase(' + c.id + ')">' +
-      '<td><span class="who">' + c.who + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
-      '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + c.company + '</span>' : '') + '</td>' +
-      '<td data-label="Stage" class="stagec">' + (c.detail || c.status) + '</td>' +
-      '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(c.status) ? "hot" : "") + '">' + c.age + 'd</td>' +
+    return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '" onclick="openCase(' + (+c.id || 0) + ')">' +
+      '<td><span class="who">' + esc(c.who) + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
+      '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
+      '<td data-label="Stage" class="stagec">' + esc(c.detail || c.status) + '</td>' +
+      '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(c.status) ? "hot" : "") + '">' + esc(c.age) + 'd</td>' +
       '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.share != null && c.share < 1 && c.fyc ? ' <span class="dim">of ' + money(c.fyc) + '</span>' : '') + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td>' +
       '<td>' + flagOf(c) + '</td></tr>';
   };
@@ -2090,14 +2259,14 @@ function renderCases(){
     if (isStuck(c) && ot === 0) flag = ' \u00B7 <span class="flag court">\u25CF carrier\u2019s court</span>';
     else if (isStuck(c)) flag = ' \u00B7 <span class="flag">\u25CF stuck</span>';
     else if (ot) flag = ' \u00B7 <span class="dim">' + ot + " open task" + (ot > 1 ? "s" : "") + '</span>';
-    return '<div class="crow" onclick="openCase(' + c.id + ')">' +
-      '<div class="crow-top"><span class="who">' + c.who + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') +
+    return '<div class="crow" onclick="openCase(' + (+c.id || 0) + ')">' +
+      '<div class="crow-top"><span class="who">' + esc(c.who) + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') +
       '<span class="cmoney">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</span></div>' +
-      '<div class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? c.company + ' \u00B7 ' : '') + (c.product ? c.product + ' \u00B7 ' : '') + (c.detail || c.status) + ' \u00B7 </span>' +
-      '<span class="age' + (c.age > 7 && INFLIGHT.includes(c.status) ? " hot" : "") + '">' + c.age + 'd</span>' + flag + '</div></div>';
+      '<div class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? esc(c.company) + ' \u00B7 ' : '') + (c.product ? esc(c.product) + ' \u00B7 ' : '') + esc(c.detail || c.status) + ' \u00B7 </span>' +
+      '<span class="age' + (c.age > 7 && INFLIGHT.includes(c.status) ? " hot" : "") + '">' + esc(c.age) + 'd</span>' + flag + '</div></div>';
   };
   document.getElementById("caseRows").innerHTML = total ? groups.map(g =>
-    '<tr class="srow-h" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><td colspan="6"><span class="sgname">' + g.s + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></td></tr>' +
+    '<tr class="srow-h" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><td colspan="6"><span class="sgname">' + esc(g.s) + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></td></tr>' +
     (g.rows.length ? g.rows.map(tableRow).join("") + '<tr class="addrow"><td colspan="6" onclick="openVA()">+ Add case</td></tr>' : '<tr><td colspan="6" class="dim" style="padding:10px 8px 16px">No cases in this status.</td></tr>')
   ).join("") : '<tr><td colspan="6" class="dim" style="padding:18px 8px">Nothing here under this filter.</td></tr>';
   document.getElementById("caseList").innerHTML = total ? boardHTML(groups) : '<div class="dim" style="padding:18px 4px">Nothing here under this filter.</div>';
@@ -2110,18 +2279,18 @@ function renderCases(){
 function archDate(c){ return new Date(c.archivedAt).toLocaleDateString("en-US", {month:"short", day:"numeric", year:"numeric"}); }
 function archCard(c){
   const prod = [c.product || c.type, c.company].filter(Boolean).join(" \u00B7 ");
-  return '<article class="bv-case arch-case" onclick="openCase(' + c.id + ')">' +
-    '<span class="bv-who">' + bvLabel(c.who) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
+  return '<article class="bv-case arch-case" onclick="openCase(' + (+c.id || 0) + ')">' +
+    '<span class="bv-who">' + esc(bvLabel(c.who)) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
     '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
-    '<p class="bv-prod"><span class="bv-prod-t">' + prod + '</span><span class="bv-arch-date">Archived ' + archDate(c) + '</span></p></article>';
+    '<p class="bv-prod"><span class="bv-prod-t">' + esc(prod) + '</span><span class="bv-arch-date">Archived ' + esc(archDate(c)) + '</span></p></article>';
 }
 function renderArchived(){
   const arch = S.cases.filter(c => c.archivedAt && !c.deletedAt).slice()
     .sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt));
   const ps = document.getElementById("phaseSeg"); if (ps) ps.style.display = "none";
   document.getElementById("caseRows").innerHTML = arch.length ? arch.map(c =>
-    '<tr onclick="openCase(' + c.id + ')"><td><span class="who">' + c.who + '</span>' + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
-    '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + c.company + '</span>' : '') + '</td>' +
+    '<tr onclick="openCase(' + (+c.id || 0) + ')"><td><span class="who">' + esc(c.who) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
+    '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
     '<td data-label="Stage" class="stagec">Archived</td>' +
     '<td data-label="Age" class="age">' + archDate(c) + '</td>' +
     '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td><td></td></tr>').join("")
@@ -2143,18 +2312,18 @@ function delDate(c){ return new Date(c.deletedAt).toLocaleDateString("en-US", {m
 function delCard(c){
   const prod = [c.product || c.type, c.company].filter(Boolean).join(" \u00B7 ");
   const when = "Deleted " + delDate(c) + (c.deletedBy ? " \u00B7 by " + c.deletedBy : "");
-  return '<article class="bv-case arch-case" onclick="openCase(' + c.id + ')">' +
-    '<span class="bv-who">' + bvLabel(c.who) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
+  return '<article class="bv-case arch-case" onclick="openCase(' + (+c.id || 0) + ')">' +
+    '<span class="bv-who">' + esc(bvLabel(c.who)) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
     '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
-    '<p class="bv-prod"><span class="bv-prod-t">' + prod + '</span><span class="bv-arch-date">' + when + '</span></p></article>';
+    '<p class="bv-prod"><span class="bv-prod-t">' + esc(prod) + '</span><span class="bv-arch-date">' + esc(when) + '</span></p></article>';
 }
 function renderDeleted(){
   const del = S.cases.filter(c => c.deletedAt).slice()
     .sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
   const ps = document.getElementById("phaseSeg"); if (ps) ps.style.display = "none";
   document.getElementById("caseRows").innerHTML = del.length ? del.map(c =>
-    '<tr onclick="openCase(' + c.id + ')"><td><span class="who">' + c.who + '</span>' + (c.product ? '<span class="pname">' + c.product + '</span>' : '') + '</td>' +
-    '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + c.company + '</span>' : '') + '</td>' +
+    '<tr onclick="openCase(' + (+c.id || 0) + ')"><td><span class="who">' + esc(c.who) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
+    '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
     '<td data-label="Stage" class="stagec">Deleted</td>' +
     '<td data-label="Age" class="age">' + delDate(c) + '</td>' +
     '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td><td></td></tr>').join("")
@@ -2189,11 +2358,11 @@ function bvCard(c){
   const file = c.docs
     ? '<span class="bv-file is-cloud" title="Case files in cloud storage">' + BV_FILE_CLOUD + 'Cloud</span>'
     : '<span class="bv-file" title="Case files not filed yet">' + BV_FILE_NONE + 'Not filed</span>';
-  return '<article class="bv-case" onclick="openCase(' + c.id + ')">' +
-    '<span class="bv-who">' + bvLabel(c.who) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
+  return '<article class="bv-case" onclick="openCase(' + (+c.id || 0) + ')">' +
+    '<span class="bv-who">' + esc(bvLabel(c.who)) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
     '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
-    '<p class="bv-prod"><span class="bv-prod-t">' + prod + '</span>' + file + '</p>' +
-    '<p class="bv-task"><span class="bv-ask">' + ask + '</span><span class="bv-when ' + tone + '">' + pill + '</span></p></article>';
+    '<p class="bv-prod"><span class="bv-prod-t">' + esc(prod) + '</span>' + file + '</p>' +
+    '<p class="bv-task"><span class="bv-ask">' + esc(ask) + '</span><span class="bv-when ' + tone + '">' + esc(pill) + '</span></p></article>';
 }
 function boardHTML(groups){
   const byStatus = {};
@@ -2202,12 +2371,12 @@ function boardHTML(groups){
     const stages = ph.stages.map(s => {
       const rows = byStatus[s];
       if (!rows || (!rows.length && filter !== s)) return "";
-      return '<div class="bv-stage' + (s === "Declined" ? " is-declined" : "") + '"><div class="bv-stage-name"><span>' + s + '</span><span class="bv-cnt">' + rows.length + '</span></div>' +
+      return '<div class="bv-stage' + (s === "Declined" ? " is-declined" : "") + '"><div class="bv-stage-name"><span>' + esc(s) + '</span><span class="bv-cnt">' + rows.length + '</span></div>' +
         (rows.length ? rows.map(bvCard).join("") : '<div class="dim" style="padding:2px 2px 10px;font-size:12.5px">No cases in this status.</div>') + '</div>';
     }).join("");
     if (!stages) return "";
     const fyc = ph.stages.reduce((a, s) => a + (s === "Declined" ? 0 : (byStatus[s] || []).reduce((x, c) => x + myFyc(c), 0)), 0);
-    return '<section class="bv-phase p' + pi + '" data-phase="' + pi + '"><div class="bv-phase-head"><h4>' + ph.name + '</h4><span class="bv-fyc">' + money(fyc) + ' FYC</span></div>' + stages + '</section>';
+    return '<section class="bv-phase p' + pi + '" data-phase="' + pi + '"><div class="bv-phase-head"><h4>' + esc(ph.name) + '</h4><span class="bv-fyc">' + money(fyc) + ' FYC</span></div>' + stages + '</section>';
   }).join("");
   return '<div class="bv-phases">' + html + '</div>';
 }
@@ -2228,12 +2397,12 @@ function renderProduction(){
   const byQ = {};
   done.forEach(c => { const q = quarterOf(c); byQ[q] = byQ[q] || {n:0, mine:0, size:0, key:qKey(c), open:0}; byQ[q].n++; byQ[q].mine += myFyc(c); byQ[q].size += (c.size || 0); if (!c.postDocs) byQ[q].open++; });
   const qs = Object.keys(byQ).sort((a,b) => byQ[b].key - byQ[a].key);
-  el.innerHTML = qs.map(q => '<div class="renew-row"><span><span class="who">' + q + '</span> <span class="dim">' + byQ[q].n + ' case' + (byQ[q].n > 1 ? "s" : "") + ' \u00B7 ' + money(byQ[q].size) + ' in case size' + (byQ[q].open ? ' \u00B7 ' + byQ[q].open + ' awaiting post-delivery filing' : '') + '</span></span><span class="dim">' + money(byQ[q].mine) + ' FYC</span></div>').join("");
+  el.innerHTML = qs.map(q => '<div class="renew-row"><span><span class="who">' + esc(q) + '</span> <span class="dim">' + byQ[q].n + ' case' + (byQ[q].n > 1 ? "s" : "") + ' \u00B7 ' + money(byQ[q].size) + ' in case size' + (byQ[q].open ? ' \u00B7 ' + byQ[q].open + ' awaiting post-delivery filing' : '') + '</span></span><span class="dim">' + money(byQ[q].mine) + ' FYC</span></div>').join("");
 }
 function renderRenewals(){
   document.getElementById("renewals").innerHTML = S.renewals.length ? S.renewals.map(r =>
-    '<div class="renew-row"><span><span class="who">' + r.who + '</span> <span class="dim">' + r.line + ' · ' + r.carrier + '</span></span>' +
-    '<span class="dim">' + fmtDate(r.date) + ' · ' + money(r.premium) + '/yr</span></div>').join("") : '<div class="dim" style="padding:6px 2px">No renewals in the next 30 days.</div>';
+    '<div class="renew-row"><span><span class="who">' + esc(r.who) + '</span> <span class="dim">' + esc(r.line) + ' · ' + esc(r.carrier) + '</span></span>' +
+    '<span class="dim">' + esc(fmtDate(r.date)) + ' · ' + money(r.premium) + '/yr</span></div>').join("") : '<div class="dim" style="padding:6px 2px">No renewals in the next 30 days.</div>';
 }
 
 /* ============ CASE SHEET + TASK STACK ============ */
@@ -2258,7 +2427,7 @@ function renderSheet(){
   const done = c.tasks.map((t,i) => ({t,i})).filter(x => x.t.done);
   const taskRow = x =>
     '<label class="task ' + (x.t.done ? "done" : "") + '"><input type="checkbox" ' + (x.t.done ? "checked" : "") + (c.deletedAt ? " disabled" : "") +
-    ' onchange="toggleTask(' + x.i + ')"><span><span class="t">' + x.t.t + '</span>' + (x.t.done ? "" : dueLabel(x.t)) + '</span>' +
+    ' onchange="toggleTask(' + x.i + ')"><span><span class="t">' + esc(x.t.t) + '</span>' + (x.t.done ? "" : dueLabel(x.t)) + '</span>' +
     (c.deletedAt ? '' : '<button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteTask(' + x.i + ');event.preventDefault();event.stopPropagation();">\u00D7</button>') + '</label>';
   const splits = (c.splits || []).map(s => s.code + " \u00B7 " + s.pct + "%").join(", ");
   const rows = [
@@ -2281,8 +2450,8 @@ function renderSheet(){
   ].filter(Boolean);
   document.getElementById("sheet").innerHTML =
     '<button class="sheet-close" onclick="closeSheet()">\u2715</button>' +
-    '<h3>' + c.who + (c.product ? ' \u2014 ' + c.product : '') + '</h3>' +
-    (sheetEditing ? editFormHTML(c) : '<div class="dgrid">' + rows.map(r => '<div class="dk">' + r[0] + '</div><div>' + r[1] + '</div>').join("") + '</div>') +
+    '<h3>' + esc(c.who) + (c.product ? ' \u2014 ' + esc(c.product) : '') + '</h3>' +
+    (sheetEditing ? editFormHTML(c) : '<div class="dgrid">' + rows.map(r => '<div class="dk">' + esc(r[0]) + '</div><div>' + esc(r[1]) + '</div>').join("") + '</div>') +
     (isStuck(c) && open.length === 0 && !c.deletedAt
       ? '<div class="court-banner">\u23F3 This case is stalled with <b>no open tasks on your side</b> \u2014 the ball is in the carrier\u2019s court. A status call is the only move.</div>' : '') +
     '<div class="stack-lbl">Task stack \u2014 open (' + open.length + ')</div>' +
@@ -2343,9 +2512,9 @@ function refreshBoard(){ save(); renderKPIs(); renderFilters(); renderCases(); r
 let sheetConfirm = null;
 function actionsHTML(c){
   if (sheetEditing) return '<button class="btn" onclick="saveEdit()">Save</button><button class="btn plain" onclick="cancelEdit()">Cancel</button>';
-  if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + c.who + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
-  if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + c.who + '? It leaves the board and your numbers \u2014 find it under Deleted to bring it back.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
-  if (sheetConfirm === "deleteForever") return '<span class="sa-q">Delete ' + c.who + ' forever? It leaves the board and Deleted \u2014 but History keeps a recoverable copy of the case and its tasks, so you can bring it back from there.</span><button class="btn danger-quiet" onclick="deleteForeverCase()">Delete forever</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + esc(c.who) + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + esc(c.who) + '? It leaves the board and your numbers \u2014 find it under Deleted to bring it back.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "deleteForever") return '<span class="sa-q">Delete ' + esc(c.who) + ' forever? It leaves the board and Deleted \u2014 but History keeps a recoverable copy of the case and its tasks, so you can bring it back from there.</span><button class="btn danger-quiet" onclick="deleteForeverCase()">Delete forever</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
   if (c.deletedAt)
     return '<button class="btn plain" onclick="bringBackCase()">Bring back</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'deleteForever\')">Delete forever</button>';
   return c.archivedAt
@@ -2389,9 +2558,9 @@ function deleteForeverCase(){
      Recover button re-inserts from it. The stash lives in
      localStorage so it survives the sync debounce and a reload. */
   try {
-    const stash = JSON.parse(localStorage.getItem("bvDeletedSnapshots") || "{}");
+    const stash = JSON.parse(localStorage.getItem(bvCacheKey("bvDeletedSnapshots")) || "{}");
     stash[sheetCase._uuid || sheetCase.who] = JSON.parse(JSON.stringify(sheetCase));
-    localStorage.setItem("bvDeletedSnapshots", JSON.stringify(stash));
+    localStorage.setItem(bvCacheKey("bvDeletedSnapshots"), JSON.stringify(stash));
   } catch (e) { /* sync falls back to its base-snapshot copy */ }
   S.cases = S.cases.filter(c => c.id !== id);
   closeSheet(); refreshBoard();
@@ -2458,7 +2627,7 @@ function canonCaseType(v){
    Cloud mode: bookview-cloud.js loads/saves this via bvVocabLoad /
    window.bvVocabPersist. Local/demo: localStorage. */
 let vocabCustom = {};
-try { vocabCustom = JSON.parse(localStorage.getItem("bvVocabOptions") || "{}") || {}; } catch(e){ vocabCustom = {}; }
+try { vocabCustom = JSON.parse(localStorage.getItem(bvCacheKey("bvVocabOptions")) || "{}") || {}; } catch(e){ vocabCustom = {}; }
 function vocabCleanList(v){
   if (!Array.isArray(v)) return null;
   const out = [], seen = new Set();
@@ -2482,6 +2651,15 @@ function vocabCleanCustom(raw){
   return out;
 }
 vocabCustom = vocabCleanCustom(vocabCustom);
+/* Phase 2 (audit Top 10 #5): when bookview-cloud.js switches the
+   cache scope to a signed-in user+book, the dropdown vocabulary
+   reloads from THAT book's scoped cache (seeds when none) — a new
+   book never inherits the previous book's words. The server copy
+   (bvVocabLoad) then overwrites it when one exists. */
+function bvVocabReloadScoped(){
+  try { vocabCustom = vocabCleanCustom(JSON.parse(localStorage.getItem(bvCacheKey("bvVocabOptions")) || "{}")); }
+  catch(e){ vocabCustom = {}; }
+}
 function vocabSeedList(field, sub){
   if (field === "detail") return (VOCAB_SEEDS.detail[sub] || []).slice();
   if (field === "productCategory") return (VOCAB_SEEDS.productCategory[sub] || []).slice();
@@ -2514,7 +2692,7 @@ function vocabReadOnly(){
     (typeof window.bvVocabReadOnly === "function" && window.bvVocabReadOnly());
 }
 function vocabPersist(){
-  try { localStorage.setItem("bvVocabOptions", JSON.stringify(vocabCustom)); } catch(e){}
+  try { localStorage.setItem(bvCacheKey("bvVocabOptions"), JSON.stringify(vocabCustom)); } catch(e){}
   if (typeof window.bvVocabPersist === "function") window.bvVocabPersist(vocabCustom);
 }
 /* Pure list edits (tested): return the new list or null when invalid.
@@ -2571,14 +2749,14 @@ function renderVocabManage(err){
         ? (vocabCustom.company || []).slice()
         : vocabList(vocabManage.field, vocabManage.sub));
   const rows = base.map((v, i) =>
-    '<div class="vo-row"><input class="ef-in" value="' + efEsc(v) + '"' +
+    '<div class="vo-row"><input class="ef-in" value="' + esc(v) + '"' +
     (ro ? " disabled" : ' onchange="vocabRename(' + i + ',this.value)"') +
     ' aria-label="Option ' + (i + 1) + '">' +
     (ro ? "" : '<button class="btn plain" onclick="vocabRemove(' + i + ')">Remove</button>') +
     '</div>').join("");
   document.getElementById("vocabSheet").innerHTML =
     '<button class="sheet-close" onclick="closeVocabManage()" aria-label="Close">&times;</button>' +
-    '<h3>Manage options — ' + efEsc(vocabManage.title) + '</h3>' +
+    '<h3>Manage options — ' + esc(vocabManage.title) + '</h3>' +
     '<p class="meta">' + (ro
       ? "You have view-only access to this book, so these options are read-only."
       : "These are your book's words for this dropdown — Vera uses them too. Renaming or removing an option never changes cases already saved with it.") + '</p>' +
@@ -2589,7 +2767,7 @@ function renderVocabManage(err){
       '<button class="btn" onclick="vocabAdd()">Add</button></div>' +
       (vocabIsCustom(vocabManage.field, vocabManage.sub)
         ? '<p class="vo-note"><button class="btn plain" onclick="vocabReset()">Reset to the standard list</button></p>' : "")) +
-    '<div class="vo-err' + (err ? " show" : "") + '">' + efEsc(err || "") + '</div>';
+    '<div class="vo-err' + (err ? " show" : "") + '">' + esc(err || "") + '</div>';
 }
 function vocabCurrentBase(){
   if (vocabManage.field === "company")
@@ -2661,7 +2839,6 @@ const LABEL_RE = /^[A-Za-z][A-Za-z'’-]*\s+[A-Za-z]\.?\s+[A-Za-z]\.?\s+\d+$/;
    just a chooser; the cloud payload is unchanged. */
 const CASE_TYPES = VOCAB_SEEDS.type; /* FIX-007: the 12 canonical types */
 let efOther = {}; /* vocab fields currently in "Other…" free-text mode (UI-only, per edit session) */
-function efEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
 function efBookValues(fn){
   const seen = new Set();
   (S.cases || []).forEach(c => { const v = String(fn(c) || "").trim(); if (v) seen.add(v); });
@@ -2675,9 +2852,9 @@ function efSplitCodes(){
 function efOptions(values, current, withOther, otherOn, manage){
   const v = String(current || "");
   let h = '<option value=""' + (!otherOn && v === "" ? " selected" : "") + '>\u2014</option>';
-  values.forEach(val => { h += '<option value="' + efEsc(val) + '"' + (!otherOn && val === v ? " selected" : "") + '>' + efEsc(val) + '</option>'; });
+  values.forEach(val => { h += '<option value="' + esc(val) + '"' + (!otherOn && val === v ? " selected" : "") + '>' + esc(val) + '</option>'; });
   if (!otherOn && v !== "" && values.indexOf(v) === -1)
-    h += '<option value="' + efEsc(v) + '" selected>' + efEsc(v) + '</option>';
+    h += '<option value="' + esc(v) + '" selected>' + esc(v) + '</option>';
   if (withOther) h += '<option value="__other__"' + (otherOn ? " selected" : "") + '>Other\u2026</option>';
   /* FIX-008: every managed dropdown carries its editor entry. Viewers
      see it too — the editor opens read-only for them. */
@@ -2686,15 +2863,22 @@ function efOptions(values, current, withOther, otherOn, manage){
 }
 function efVocabHTML(k, values, ph, manageField, manageSub){
   const other = !!efOther[k];
+  /* Phase 2: k/manageField are code constants; manageSub is book
+     data (stage/type), so it is derived in editVocab, never
+     interpolated into the handler. */
   let h = '<select class="ef-in" onchange="editVocab(\'' + k + '\',this.value,\'' +
-    (manageField || "") + '\',\'' + efEsc(manageSub || "") + '\')">' +
+    (manageField || "") + '\')">' +
     efOptions(values, sheetDraft[k], true, other, !!manageField) + '</select>';
-  if (other) h += '<input class="ef-in ef-other" id="efOther-' + k + '" type="text" placeholder="' + ph + '" value="' + efEsc(sheetDraft[k]) + '" oninput="editField(\'' + k + '\',this.value)">';
+  if (other) h += '<input class="ef-in ef-other" id="efOther-' + esc(k) + '" type="text" placeholder="' + esc(ph) + '" value="' + esc(sheetDraft[k]) + '" oninput="editField(\'' + k + '\',this.value)">';
   return h;
 }
-function editVocab(k, v, manageField, manageSub){
+function editVocab(k, v, manageField){
   if (!sheetDraft) return;
-  if (v === "__manage__"){ renderSheet(); openVocabManage(manageField || k, manageSub || ""); return; }
+  if (v === "__manage__"){
+    const manageSub = k === "detail" ? sheetDraft.status
+      : k === "productCategory" ? (canonCaseType(sheetDraft.type) || sheetDraft.type) : "";
+    renderSheet(); openVocabManage(manageField || k, manageSub || ""); return;
+  }
   if (v === "__other__"){ efOther[k] = true; sheetDraft[k] = ""; }
   else { efOther[k] = false; sheetDraft[k] = v; }
   renderSheet();
@@ -2710,7 +2894,7 @@ function editStatus(v){ if (!sheetDraft) return; sheetDraft.status = v; renderSh
 function efSplitCodeHTML(s, i){
   const other = !!s.other;
   let h = '<select class="ef-in ef-code" onchange="editSplitCode(' + i + ',this.value)">' + efOptions(efSplitCodes(), s.code, true, other) + '</select>';
-  if (other) h += '<input class="ef-in ef-other" type="text" placeholder="Agent code" value="' + efEsc(s.code) + '" oninput="editSplitOther(' + i + ',this.value)">';
+  if (other) h += '<input class="ef-in ef-other" type="text" placeholder="Agent code" value="' + esc(s.code) + '" oninput="editSplitOther(' + i + ',this.value)">';
   return h;
 }
 function editSplitCode(i, v){
@@ -2778,13 +2962,13 @@ function removeSplit(i){ if (!sheetDraft) return; sheetDraft.splits.splice(i, 1)
 function cancelEdit(){ sheetEditing = false; sheetDraft = null; sheetEditErr = ""; efOther = {}; renderSheet(); }
 function editFormHTML(c){
   const d = sheetDraft;
-  const row = (k, v) => '<div class="dk">' + k + '</div><div>' + v + '</div>';
-  const txt = (k, v, extra) => '<input class="ef-in" type="text" value="' + efEsc(v) + '" oninput="editField(\'' + k + '\',this.value)"' + (extra || "") + '>';
-  const num = (k, v, attrs) => '<input class="ef-in" type="number" value="' + efEsc(v) + '" oninput="editField(\'' + k + '\',this.value)"' + (attrs || "") + '>';
-  const opt = STATUSES.map(s => '<option value="' + s + '"' + (s === d.status ? " selected" : "") + '>' + s + '</option>').join("");
+  const row = (k, v) => '<div class="dk">' + esc(k) + '</div><div>' + v + '</div>';
+  const txt = (k, v, extra) => '<input class="ef-in" type="text" value="' + esc(v) + '" oninput="editField(\'' + k + '\',this.value)"' + (extra || "") + '>';
+  const num = (k, v, attrs) => '<input class="ef-in" type="number" value="' + esc(v) + '" oninput="editField(\'' + k + '\',this.value)"' + (attrs || "") + '>';
+  const opt = STATUSES.map(s => '<option value="' + esc(s) + '"' + (s === d.status ? " selected" : "") + '>' + esc(s) + '</option>').join("");
   const splitRows = d.splits.map((s, i) =>
     '<div class="ef-split">' + efSplitCodeHTML(s, i) +
-    '<input class="ef-in ef-pct" type="number" min="0" max="100" placeholder="%" value="' + efEsc(s.pct) + '" oninput="editSplit(' + i + ',\'pct\',this.value)">' +
+    '<input class="ef-in ef-pct" type="number" min="0" max="100" placeholder="%" value="' + esc(s.pct) + '" oninput="editSplit(' + i + ',\'pct\',this.value)">' +
     '<button class="btn plain" onclick="removeSplit(' + i + ')">Remove</button></div>').join("");
   return '<div class="ef-grid">' +
     row("Label", txt("who", d.who)) +
@@ -2797,16 +2981,16 @@ function editFormHTML(c){
           vocabList("productCategory", canonCaseType(d.type) || d.type),
           "New product category", "productCategory", canonCaseType(d.type) || d.type))
       : "") +
-    row("Product name", '<input class="ef-in" type="text" list="efProductNames" placeholder="Carrier product name (e.g. Term 20)" value="' + efEsc(d.product) + '" oninput="editField(\'product\',this.value)">' +
-      '<datalist id="efProductNames">' + efBookValues(o => o.product).map(v => '<option value="' + efEsc(v) + '">').join("") + '</datalist>') +
+    row("Product name", '<input class="ef-in" type="text" list="efProductNames" placeholder="Carrier product name (e.g. Term 20)" value="' + esc(d.product) + '" oninput="editField(\'product\',this.value)">' +
+      '<datalist id="efProductNames">' + efBookValues(o => o.product).map(v => '<option value="' + esc(v) + '">').join("") + '</datalist>') +
     row("State", '<select class="ef-in" onchange="editField(\'state\',this.value)">' + caseStateSelectHTML(d.state) + '</select>') +
-    row("App date", '<input class="ef-in" type="date" value="' + efEsc(d.appDate) + '" onchange="editField(\'appDate\',this.value)">') +
+    row("App date", '<input class="ef-in" type="date" value="' + esc(d.appDate) + '" onchange="editField(\'appDate\',this.value)">') +
     row("Age", '<span class="ef-ro" id="efAge">' + efAge() + ' days in flight — from the app date</span>') +
     row("FYC", num("fyc", d.fyc, ' min="0" step="any"')) +
     row("My share %", num("sharePct", d.sharePct, ' min="0" max="100" step="any"')) +
     row("My FYC", '<span class="ef-ro"><span id="efMyFyc">' + money(Math.round((Number(d.fyc) || 0) * (Number(d.sharePct) || 0) / 100)) + '</span> — calculated from FYC × my share</span>') +
     row("Case size", num("size", d.size, ' min="0" step="any"')) +
-    row("Medical exam", '<input class="ef-in" type="date" value="' + efEsc(d.exam) + '" onchange="editField(\'exam\',this.value)">') +
+    row("Medical exam", '<input class="ef-in" type="date" value="' + esc(d.exam) + '" onchange="editField(\'exam\',this.value)">') +
     row("Case files", '<label class="ef-check"><input type="checkbox"' + (d.docs ? " checked" : "") + ' onchange="editCheck(\'docs\',this)"> Filed in cloud storage</label>') +
     row("Post-delivery files", '<label class="ef-check"><input type="checkbox"' + (d.postDocs ? " checked" : "") + ' onchange="editCheck(\'postDocs\',this)"> Stored in cloud</label>') +
     row("Funding", efVocabHTML("funding", vocabList("funding"), "New funding source", "funding", "")) +
@@ -2814,7 +2998,7 @@ function editFormHTML(c){
     (c.archivedAt ? row("Archived", '<span class="ef-ro">' + archDate(c) + ' — use Restore to unarchive</span>') : '') +
     row("Split with", '<div>' + splitRows + '<button class="btn plain" onclick="addSplit()">Add split</button></div>') +
     '</div>' +
-    '<div class="ef-err' + (sheetEditErr ? " show" : "") + '" id="editErr">' + efEsc(sheetEditErr) + '</div>';
+    '<div class="ef-err' + (sheetEditErr ? " show" : "") + '" id="editErr">' + esc(sheetEditErr) + '</div>';
 }
 function saveEdit(){
   if (!sheetCase || !sheetDraft) return;
@@ -3280,9 +3464,6 @@ function licMergeImport(existing, imported){
 /* ============ LICENSES — tracker (FIX-009, Deploy 2) ============ */
 let licFilter = {q: "", kind: "all", status: "all"};
 let licImportPreview = null;
-function licEsc(x){ return String(x == null ? "" : x)
-  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-  .replace(/"/g, "&quot;"); }
 function licToday(){ return isoOf(new Date()); }
 function licCountdown(days){
   if (days === null || days === undefined) return "no date tracked";
@@ -3299,6 +3480,19 @@ function licBadge(status, ladder){
   return '<span class="lic-badge ' + cls + '">' + label + "</span>";
 }
 function licSetFilter(k, v){ licFilter[k] = v; renderLicenses(); }
+/* Phase 2: license row handlers pass indexes into this registry
+   (rebuilt each renderLicenses) instead of interpolating state /
+   carrier strings into onclick code. */
+let licRowKeys = []; /* [{state, carrier?}] parallel to rendered rows */
+function licToggleCheckIdx(i, key, on){
+  const r = licRowKeys[i]; if (r) licToggleCheck(r.state, key, on);
+}
+function licDeleteLicenseIdx(i){
+  const r = licRowKeys[i]; if (r) licDeleteLicense(r.state);
+}
+function licDeleteApptIdx(i){
+  const r = licRowKeys[i]; if (r) licDeleteAppt(r.state, r.carrier);
+}
 function licToggleCheck(state, key, on){
   const L = S.licenses.find(l => l.state === state); if (!L) return;
   const n = licNormLicense(L); n.checklist[key] = !!on;
@@ -3307,7 +3501,7 @@ function licToggleCheck(state, key, on){
 function licDeleteLicense(state){
   S.licenses = S.licenses.filter(l => l.state !== state);
   save(); renderLicenses(); renderCalendar();
-  botMsg("Removed the " + state + " license from your tracker.");
+  botText("Removed the " + state + " license from your tracker.");
 }
 function licDeleteAppt(state, carrier){
   const L = S.licenses.find(l => l.state === state); if (!L) return;
@@ -3322,9 +3516,9 @@ function licAddAppointmentForm(){
   const exp = document.getElementById("afExp").value || null;
   const lines = licNormLines(document.getElementById("afLines").value);
   const L = S.licenses.find(l => l.state === state);
-  if (!L || !carrier){ botMsg("Pick a tracked state and name the carrier to add an appointment."); return; }
+  if (!L || !carrier){ botText("Pick a tracked state and name the carrier to add an appointment."); return; }
   if (/^(fl|florida)$/i.test(state) && !county){
-    botMsg("Florida appointments need a county — or enter “State Appointment Only” for telesales."); return;
+    botText("Florida appointments need a county — or enter “State Appointment Only” for telesales."); return;
   }
   const n = licNormLicense(L);
   n.appts[carrier] = licNormAppt({status: "active", lines,
@@ -3332,7 +3526,7 @@ function licAddAppointmentForm(){
     expires_on: exp, expiry_reason: exp ? "date" : "until_terminated"}, state);
   lines.forEach(l => { if (!n.lines.includes(l)) n.lines.push(l); });
   Object.assign(L, n); save(); renderLicenses(); renderCalendar();
-  botMsg("Added — " + carrier + " appointment in " + state + " is on your tracker.");
+  botText("Added — " + carrier + " appointment in " + state + " is on your tracker.");
 }
 function licImportFile(ev){
   const f = ev.target.files[0]; if (!f) return;
@@ -3346,20 +3540,20 @@ function licPreviewImport(text){
   const el = document.getElementById("licImportPreview");
   if (!parsed.licenses.length){
     el.innerHTML = '<p class="dim">Nothing importable found. ' +
-      licEsc(parsed.warnings.join(" ")) + "</p>"; return;
+      esc(parsed.warnings.join(" ")) + "</p>"; return;
   }
   const rows = parsed.licenses.map(L =>
-    "<div class=\"lic-imp-row\"><b>" + licEsc(L.state) + "</b> · " +
-    (L.perpetual ? "perpetual license" : "expires " + licEsc(L.expires || "—")) +
-    (L.lines.length ? " · " + licEsc(L.lines.join(", ")) : "") +
+    "<div class=\"lic-imp-row\"><b>" + esc(L.state) + "</b> · " +
+    (L.perpetual ? "perpetual license" : "expires " + esc(L.expires || "—")) +
+    (L.lines.length ? " · " + esc(L.lines.join(", ")) : "") +
     " · " + Object.keys(L.appts).length + " appointment" +
     (Object.keys(L.appts).length === 1 ? "" : "s") +
-    (Object.keys(L.appts).length ? " (" + licEsc(Object.keys(L.appts).join(", ")) + ")" : "") +
+    (Object.keys(L.appts).length ? " (" + esc(Object.keys(L.appts).join(", ")) + ")" : "") +
     "</div>").join("");
   el.innerHTML = "<p class=\"dim\" style=\"margin:10px 0 4px\">Preview — nothing saved yet. " +
     parsed.discardedIds + " license ID" + (parsed.discardedIds === 1 ? "" : "s") +
     " in the file will be discarded, never stored.</p>" + rows +
-    (parsed.warnings.length ? '<p class="dim">' + licEsc(parsed.warnings.join(" ")) + "</p>" : "") +
+    (parsed.warnings.length ? '<p class="dim">' + esc(parsed.warnings.join(" ")) + "</p>" : "") +
     '<div style="display:flex;gap:8px;margin-top:10px">' +
     '<button class="btn" onclick="licApplyImport()">Import into tracker</button>' +
     '<button class="btn plain" onclick="licCancelImport()">Cancel</button></div>';
@@ -3371,7 +3565,7 @@ function licApplyImport(){
   licImportPreview = null;
   document.getElementById("licImportPreview").innerHTML = "";
   save(); renderLicenses(); renderCalendar();
-  botMsg("Imported " + n + " state" + (n === 1 ? "" : "s") +
+  botText("Imported " + n + " state" + (n === 1 ? "" : "s") +
     " into your license tracker. License numbers from the file were discarded — status and dates only.");
 }
 function licCancelImport(){
@@ -3399,28 +3593,29 @@ function renderLicenses(){
     '<div class="lic-sum"><b>' + counts.current + '</b><span>Current</span></div>' +
     '<div class="lic-sum"><b>' + S.licenses.length + '</b><span>States tracked</span></div></div>';
   html += '<div class="lic-tools">' +
-    '<input type="search" placeholder="Search state, carrier…" value="' + licEsc(licFilter.q) +
+    '<input type="search" placeholder="Search state, carrier…" value="' + esc(licFilter.q) +
       '" oninput="licSetFilter(\'q\', this.value)" aria-label="Search licenses">' +
     '<select onchange="licSetFilter(\'kind\', this.value)" aria-label="Filter by type">' +
       ["all|All", "license|Licenses", "appointment|Appointments", "ce-training|CE & training"]
         .map(o => { const p = o.split("|");
-          return '<option value="' + p[0] + '"' + (licFilter.kind === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") +
+          return '<option value="' + esc(p[0]) + '"' + (licFilter.kind === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"; }).join("") +
     "</select>" +
     '<select onchange="licSetFilter(\'status\', this.value)" aria-label="Filter by status">' +
       ["all|All statuses", "expired|Expired", "due soon|Due soon", "current|Current"]
         .map(o => { const p = o.split("|");
-          return '<option value="' + p[0] + '"' + (licFilter.status === p[0] ? " selected" : "") + ">" + p[1] + "</option>"; }).join("") +
+          return '<option value="' + esc(p[0]) + '"' + (licFilter.status === p[0] ? " selected" : "") + ">" + esc(p[1]) + "</option>"; }).join("") +
     "</select></div>";
   html += '<h3 class="lic-h">Due next — soonest first</h3>';
   html += shownDue.length ? shownDue.map(i =>
-    '<div class="lic-due lic-due-' + i.status.replace(" ", "-") + '">' +
-    '<span class="lic-kind">' + kindLbl[i.kind] + "</span>" +
-    '<span class="lic-due-t">' + licEsc(i.title) + "</span>" +
-    '<span class="lic-due-d">' + (i.date ? fmtDate(i.date) + " · " : "") + licCountdown(i.days) + "</span>" +
+    '<div class="lic-due lic-due-' + esc(i.status.replace(" ", "-")) + '">' +
+    '<span class="lic-kind">' + esc(kindLbl[i.kind] || i.kind) + "</span>" +
+    '<span class="lic-due-t">' + esc(i.title) + "</span>" +
+    '<span class="lic-due-d">' + (i.date ? esc(fmtDate(i.date)) + " · " : "") + esc(licCountdown(i.days)) + "</span>" +
     licBadge(i.status, i.ladder) + "</div>").join("")
     : '<div class="dim" style="padding:6px 2px">' +
       (S.licenses.length ? "Nothing matches that filter." :
         "No licenses tracked yet — add your first one below, import a register, or ask Vera.") + "</div>";
+  licRowKeys = [];
   const states = S.licenses.slice().sort((a, b) =>
     licNearestDue(a, today) - licNearestDue(b, today) || a.state.localeCompare(b.state));
   html += '<h3 class="lic-h">By state — nearest due first</h3>';
@@ -3428,51 +3623,53 @@ function renderLicenses(){
     const d = licDays(L.expires, today);
     const head = L.perpetual
       ? "Perpetual license — tracked through appointments & CE"
-      : "Renews " + fmtDate(L.expires) + " · " + licCountdown(d);
+      : "Renews " + fmtDate(L.expires) + " · " + licCountdown(d); /* esc() at render below */
     const meta = [L.resident !== "unknown" ? L.resident : "", L.licClass,
-      L.issued ? "issued " + fmtDate(L.issued) : "",
+      L.issued ? "issued " + esc(fmtDate(L.issued)) : "",
       L.lines.length ? L.lines.join(" · ") : "lines not recorded",
-      L.ce + (L.ceDue ? " · CE due " + fmtDate(L.ceDue) : ""),
+      L.ce + (L.ceDue ? " · CE due " + esc(fmtDate(L.ceDue)) : ""),
       L.finra ? "FINRA registered" : ""].filter(Boolean).join(" · ");
     const appts = Object.keys(L.appts).sort((a, b) => {
       const da = licDays(L.appts[a].expires_on, today), db = licDays(L.appts[b].expires_on, today);
       return (da === null ? Infinity : da) - (db === null ? Infinity : db) || a.localeCompare(b);
     }).map(carrier => {
+      licRowKeys.push({state: L.state, carrier: carrier});
+      const apptIdx = licRowKeys.length - 1;
       const e = L.appts[carrier];
       const ad = licDays(e.expires_on, today);
       const cs = licCanSell(L, carrier, "", today);
       const lineBadges = (e.lines.length ? e.lines : [""]).map(line => {
         const r = licCanSell(L, carrier, line, today);
         return '<span class="lic-can ' + (r.ok ? "ok" : "no") + '" title="' +
-          licEsc(r.ok ? "Licensed, appointed, training current" : r.reasons.join("; ")) + '">' +
-          (r.ok ? "✓ Can sell" : "✕ Can’t sell") + (line ? " · " + licEsc(line) : "") + "</span>";
+          esc(r.ok ? "Licensed, appointed, training current" : r.reasons.join("; ")) + '">' +
+          (r.ok ? "✓ Can sell" : "✕ Can’t sell") + (line ? " · " + esc(line) : "") + "</span>";
       }).join(" ");
-      return '<div class="lic-appt"><span class="lic-appt-c">' + licEsc(carrier) + "</span>" +
-        '<span class="lic-appt-m">' + licEsc(e.status) +
-        (e.counties.length ? " · " + licEsc(e.counties.join(", ")) : "") +
-        (e.expires_on ? " · expires " + fmtDate(e.expires_on) + " · " + licCountdown(ad)
+      return '<div class="lic-appt"><span class="lic-appt-c">' + esc(carrier) + "</span>" +
+        '<span class="lic-appt-m">' + esc(e.status) +
+        (e.counties.length ? " · " + esc(e.counties.join(", ")) : "") +
+        (e.expires_on ? " · expires " + esc(fmtDate(e.expires_on)) + " · " + esc(licCountdown(ad))
           : e.expiry_reason === "until_terminated" ? " · until terminated" : "") +
         "</span>" + lineBadges +
-        (cs.ok ? "" : '<span class="lic-why">' + licEsc(cs.reasons.join("; ")) + "</span>") +
-        '<button class="lic-x" title="Remove appointment" onclick="licDeleteAppt(\'' +
-          licEsc(L.state) + "','" + licEsc(carrier).replace(/'/g, "\\'") + "')\">×</button></div>";
+        (cs.ok ? "" : '<span class="lic-why">' + esc(cs.reasons.join("; ")) + "</span>") +
+        '<button class="lic-x" title="Remove appointment" onclick="licDeleteApptIdx(' + apptIdx + ')">×</button></div>';
     }).join("");
+    licRowKeys.push({state: L.state});
+    const licIdx = licRowKeys.length - 1;
     const cl = [["ce_done", "CE Done"], ["ce_posted", "CE Posted"],
       ["filed", "Filed"], ["new_date", "New Date Entered"]].map(p =>
       '<label class="lic-check"><input type="checkbox"' +
       (L.checklist[p[0]] ? " checked" : "") +
-      ' onchange="licToggleCheck(\'' + licEsc(L.state) + "','" + p[0] +
-      "', this.checked)\"> " + p[1] + "</label>").join("");
+      ' onchange="licToggleCheckIdx(' + licIdx + ",'" + p[0] +
+      "', this.checked)\"> " + esc(p[1]) + "</label>").join("");
     return '<div class="lic"><div class="lic-head"><span class="lic-state">' +
-      licEsc(L.state) + '</span><span class="lic-exp ' +
-      (d !== null && d <= 90 ? "soon" : "ok") + '">' + licEsc(head) + "</span>" +
+      esc(L.state) + '</span><span class="lic-exp ' +
+      (d !== null && d <= 90 ? "soon" : "ok") + '">' + esc(head) + "</span>" +
       (L.perpetual ? "" : licBadge(licStatusFor(d), licLadder(d))) +
-      '<button class="lic-x" title="Remove license" onclick="licDeleteLicense(\'' +
-      licEsc(L.state) + "')\">×</button></div>" +
-      '<div class="lic-ce">' + licEsc(meta) + "</div>" +
+      '<button class="lic-x" title="Remove license" onclick="licDeleteLicenseIdx(' + licIdx + ')">×</button></div>' +
+      '<div class="lic-ce">' + esc(meta) + "</div>" +
       (L.training.length ? '<div class="lic-ce">Training: ' + L.training.map(t =>
-        licEsc(t.name) + " — " + licEsc(t.status) +
-        (t.due ? " · due " + fmtDate(t.due) : "")).join("; ") + "</div>" : "") +
+        esc(t.name) + " — " + esc(t.status) +
+        (t.due ? " · due " + esc(fmtDate(t.due)) : "")).join("; ") + "</div>" : "") +
       '<div class="lic-appts"><span class="chip-lbl">Carrier appointments</span>' +
       (appts || '<span class="dim">None tracked yet.</span>') + "</div>" +
       '<div class="lic-checks"><span class="chip-lbl">Renewal checklist</span>' + cl + "</div></div>";
@@ -3482,7 +3679,7 @@ function renderLicenses(){
   if (af){
     const cur = af.value;
     af.innerHTML = states.map(L => '<option' + (L.state === cur ? " selected" : "") +
-      ">" + licEsc(L.state) + "</option>").join("");
+      ">" + esc(L.state) + "</option>").join("");
     licSyncCounty();
   }
 }
@@ -3531,10 +3728,10 @@ function renderCalendar(){
     const when = e => e.time ? e.time : (e.kind === "task" || e.kind === "due") ? "Due" : e.kind === "ren" ? "Renews" : e.kind === "lic" ? "Expires" : "All day";
     let html = '<div class="dlist">';
     if (!evs.length) html += '<div class="tempty">Nothing on this day \u2014 no appointments, deadlines, renewals, or expiries.</div>';
-    html += evs.map(e => '<div class="drow ' + e.kind + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + e.cid + ')"' : '') + '>' +
-      '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + e.title + '</div>' +
-      '<div class="dsub">' + (sub[e.kind] || "Appointment") + '</div></div>' +
-      '<span class="dwhen">' + when(e) + '</span>' + (e.cid ? '<span class="tchev">\u203A</span>' : '') + '</div>').join("");
+    html += evs.map(e => '<div class="drow ' + esc(e.kind) + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + (+e.cid || 0) + ')"' : '') + '>' +
+      '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + esc(e.title) + '</div>' +
+      '<div class="dsub">' + esc(sub[e.kind] || "Appointment") + '</div></div>' +
+      '<span class="dwhen">' + esc(when(e)) + '</span>' + (e.cid ? '<span class="tchev">\u203A</span>' : '') + '</div>').join("");
     document.getElementById("calendar").innerHTML = html + '</div>';
   } else if (calMode === "week"){
     const d0 = new Date(calCursor.getFullYear(), calCursor.getMonth(), calCursor.getDate());
@@ -3549,7 +3746,7 @@ function renderCalendar(){
       html += '<div class="day ' + (iso===todayIso ? "today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
         '<div class="dname">' + d.toLocaleDateString("en-US",{weekday:"short"}) + '</div>' +
         '<div class="dnum">' + d.getDate() + '</div>' +
-        evs.map(e => '<div class="ev ' + e.kind + '">' + (e.time ? '<span class="tm">' + e.time + '</span> ' : '') + e.title + '</div>').join("") + '</div>';
+        evs.map(e => '<div class="ev ' + esc(e.kind) + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</div>').join("") + '</div>';
     }
     document.getElementById("calendar").innerHTML = html + '</div>';
   } else {
@@ -3563,7 +3760,7 @@ function renderCalendar(){
     for (let i = 0; i < cells; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const iso = isoOf(d);
       const evs = items.filter(e => e.date === iso);
-      const chips = evs.slice(0,2).map(e => '<div class="mchip ' + e.kind + '">' + e.title + '</div>').join("") +
+      const chips = evs.slice(0,2).map(e => '<div class="mchip ' + esc(e.kind) + '">' + esc(e.title) + '</div>').join("") +
         (evs.length > 2 ? '<div class="mmore">+' + (evs.length - 2) + ' more</div>' : '');
       html += '<div class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
         '<div class="mnum">' + d.getDate() + '</div>' + chips + '</div>';
@@ -3584,8 +3781,17 @@ window.addEventListener("resize", fitMonth);
 /* ============ AI ASSISTANT (simulated command layer) ============ */
 const chat = document.getElementById("chat");
 let pending = null; // legacy mirror of the most recent draft's confirm fn
+/* Phase 2: botMsg takes TRUSTED HTML only (fixed strings with a
+   button, bvAnswerHTML's escaped output). Anything carrying book /
+   user / Vera text goes through botText, which never parses markup.
+   .msg is white-space:pre-wrap, so plain text renders identically. */
 function botMsg(html){
   const d = document.createElement("div"); d.className = "msg bot"; d.innerHTML = html;
+  chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
+}
+function botText(text){
+  const d = document.createElement("div"); d.className = "msg bot";
+  d.textContent = String(text == null ? "" : text);
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
 }
 function userMsg(text){
@@ -3608,6 +3814,14 @@ function draftKeyForLabel(who){
   const m = String(who || "").match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
   if (!m) return "case:" + String(who || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
   return "case:" + (m[1][0] + m[2] + m[3]).toLowerCase() + (m[4] ? "-" + m[4] : "");
+}
+/* Phase 2: a draft summary is text, however it was composed (local
+   facts, Vera's server summary). The one intentional markup is the
+   leading <b>…:</b> prefix the callers add — keep that, escape the
+   rest, so no caller can smuggle markup into the card. */
+function draftSummaryHTML(summary){
+  const m = String(summary == null ? "" : summary).match(/^\s*<b>([^<]*)<\/b>\s*([\s\S]*)$/);
+  return m ? "<b>" + esc(m[1]) + "</b> " + esc(m[2]) : esc(summary);
 }
 function draftCard(summary, onOk, opts){
   opts = opts || {};
@@ -3635,7 +3849,7 @@ function draftCard(summary, onOk, opts){
     if (flagsEl) flagsEl.innerHTML = draftFlagsHTML(existing.flagSets.flat());
     existing.el.querySelector(".draft-intro").textContent =
       "Updated draft \u2014 nothing is saved until you confirm:";
-    existing.el.querySelector(".dt").innerHTML = existing.summaries.join("<br>");
+    existing.el.querySelector(".dt").innerHTML = existing.summaries.map(draftSummaryHTML).join("<br>");
     chat.appendChild(existing.el); // bring the amended card to the bottom
     chat.scrollTop = chat.scrollHeight;
     return existing;
@@ -3645,7 +3859,7 @@ function draftCard(summary, onOk, opts){
     onCancels: [opts.onCancel || null],
     flagSets: [draftFlagsOf({flags: opts.flags || []})] };
   const d = document.createElement("div"); d.className = "msg bot";
-  d.innerHTML = '<span class="draft-intro">Here\u2019s the draft \u2014 nothing is saved until you confirm:</span><div class="draft"><div class="dt">' + summary + '</div>' +
+  d.innerHTML = '<span class="draft-intro">Here\u2019s the draft \u2014 nothing is saved until you confirm:</span><div class="draft"><div class="dt">' + draftSummaryHTML(summary) + '</div>' +
     '<div class="draft-flags-slot">' + draftFlagsHTML(entry.flagSets.flat()) + '</div>' +
     '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
   entry.el = d;
@@ -3666,7 +3880,7 @@ function draftCard(summary, onOk, opts){
     if (pending === onOk) pending = null;
     const card = d.querySelector(".draft"); if (card) card.remove();
     entry.onCancels.forEach(fn => { try { if (fn) fn(); } catch (e) { /* best effort */ } });
-    botMsg("Cancelled \u2014 nothing was saved.");
+    botText("Cancelled \u2014 nothing was saved.");
   };
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
   return entry;
@@ -3693,7 +3907,7 @@ window.__bvDiscardDraft = function(draftId){
       openDrafts.delete(key);
       const card = e.el.querySelector(".draft"); if (card) card.remove();
     } else {
-      e.el.querySelector(".dt").innerHTML = e.summaries.join("<br>");
+      e.el.querySelector(".dt").innerHTML = e.summaries.map(draftSummaryHTML).join("<br>");
       const flagsEl = e.el.querySelector(".draft-flags-slot");
       if (flagsEl) flagsEl.innerHTML = draftFlagsHTML((e.flagSets || []).flat());
     }
@@ -3974,7 +4188,7 @@ function handleAI(raw){
   const t = text.toLowerCase();
   /* --- Rule 1 guardrail: no client PII --- */
   if (/\d{3}-\d{2}-\d{4}/.test(text) || /\b(ssn|social security|date of birth|dob|policy number|account number)\b/.test(t)) {
-    botMsg("⛔ I can\u2019t take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like \u201CJohn M. S. 12\u201D, and I\u2019ll log it right away.");
+    botText("⛔ I can\u2019t take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like \u201CJohn M. S. 12\u201D, and I\u2019ll log it right away.");
     return;
   }
   /* --- v4.0: import / move case / add license / schedule --- */
@@ -4003,15 +4217,15 @@ function handleAI(raw){
       target = cands.length === 1 ? cands[0] : caseByLabelRef(text);
       if (target) { const cm = caseLabelMatch(target.who); mi = cm[2]; li = cm[3]; }
     }
-    if (!target) { botMsg("I don't see that case on your board — tell me its current label and I'll draft the rename."); return; }
+    if (!target) { botText("I don't see that case on your board — tell me its current label and I'll draft the rename."); return; }
     first = first.charAt(0).toUpperCase() + first.slice(1);
     const next = renamedWho(target, first, mi, li);
-    if (next === target.who) { botMsg("That case is already labeled " + target.who + "."); return; }
+    if (next === target.who) { botText("That case is already labeled " + target.who + "."); return; }
     const c = target, old = target.who;
     draftCard("<b>Rename case:</b> " + old + " \u2192 " + next, () => {
       c.who = next;
       save(); renderCases(); renderKPIs(); renderTasks();
-      botMsg("Renamed \u2014 " + old + " is now " + next + ".");
+      botText("Renamed \u2014 " + old + " is now " + next + ".");
     }, { key: draftKeyForLabel(old) });
     return;
   }
@@ -4064,17 +4278,17 @@ function handleAI(raw){
           ? applyUpdateFieldsFB(JSON.parse(JSON.stringify(target)), fields)
           : Object.keys(fields).map(k => k.replace(/_/g, " ") + ": " + fields[k]);
         if (!preview.length) {
-          botMsg(label + " is already up to date \u2014 nothing to change.");
+          botText(label + " is already up to date \u2014 nothing to change.");
           return;
         }
         draftCard("<b>Update case:</b> " + label + " \u2014 " + preview.join(", "), () => {
           // Resolve at apply time: an amended create step ahead of
           // this one in the same card will have saved the case.
           const c = S.cases.find(x => draftKeyForLabel(x.who) === draftKeyForLabel(label));
-          if (!c) { botMsg("I couldn\u2019t find " + label + " to update \u2014 nothing was saved."); return; }
+          if (!c) { botText("I couldn\u2019t find " + label + " to update \u2014 nothing was saved."); return; }
           const parts = applyUpdateFieldsFB(c, fields);
           save(); renderCases(); renderKPIs(); renderTasks();
-          botMsg(parts.length
+          botText(parts.length
             ? "Updated " + c.who + " \u2014 " + parts.join(", ") + "."
             : c.who + " is already up to date \u2014 nothing changed.");
         }, { key: draftKeyForLabel(label), label });
@@ -4091,11 +4305,11 @@ function handleAI(raw){
       draftCard("<b>Move case:</b> " + who + " \u2192 " + stName, () => {
         c.status = stName; c.detail = ""; if (!INFLIGHT.includes(stName)) c.stuck = false;
         save(); renderCases(); renderKPIs();
-        botMsg("Moved \u2014 " + who + " is now " + stName.toLowerCase() + ".");
+        botText("Moved \u2014 " + who + " is now " + stName.toLowerCase() + ".");
       }, { key: draftKeyForLabel(who) });
       return;
     }
-    if (!c) { botMsg("I don't see " + who + " on your board."); return; }
+    if (!c) { botText("I don't see " + who + " on your board."); return; }
   }
   if (/\blicense\b/.test(t) && /\b(add|track|new)\b/.test(t)) {
     const st = STATES.find(s => t.includes(s.toLowerCase()));
@@ -4112,13 +4326,13 @@ function handleAI(raw){
           if (!S.licenses.find(l => l.state === st))
             S.licenses.push(licNormLicense({state: st, expires: exp, perpetual, ce: "CE in progress", appts: {}}));
           save(); renderLicenses(); renderCalendar();
-          botMsg("Added — " + st + " is on your Licenses tab" + (perpetual ? ", tracked through its appointments and CE." : ", and its renewal is on the calendar."));
+          botText("Added — " + st + " is on your Licenses tab" + (perpetual ? ", tracked through its appointments and CE." : ", and its renewal is on the calendar."));
         }, { key: "license:" + st.toLowerCase() });
         return;
       }
       if (exp || perpetual) { const cur = licNormLicense(S.licenses.find(l => l.state === st));
-        botMsg("You're already tracking " + st + (cur.perpetual ? " — perpetual license, tracked through appointments & CE." : " — it renews " + fmtDate(cur.expires) + ".")); return; }
-      botMsg("I can add it — tell me the renewal month too, like “add my Texas license, expires Mar 2028”."); return;
+        botText("You're already tracking " + st + (cur.perpetual ? " — perpetual license, tracked through appointments & CE." : " — it renews " + fmtDate(cur.expires) + ".")); return; }
+      botText("I can add it — tell me the renewal month too, like “add my Texas license, expires Mar 2028”."); return;
     }
   }
   if (/^(schedule|book)\b/.test(t) || /\bschedule (a|an|the)\b/.test(t)) {
@@ -4132,7 +4346,7 @@ function handleAI(raw){
     draftCard("<b>New event:</b> " + title + " — " + dayWord + (time ? " at " + time : ""), () => {
       S.events.push({off, time, kind: "", title});
       save(); renderCalendar();
-      botMsg("Booked — it's on your calendar for " + dayWord + ".");
+      botText("Booked — it's on your calendar for " + dayWord + ".");
     }, { key: "event:" + title.toLowerCase() + ":" + dayWord });
     return;
   }
@@ -4141,15 +4355,15 @@ function handleAI(raw){
     const q = quarterOf({age: 0});
     const done = S.cases.filter(c => DONE.includes(statusOf(c)) && quarterOf(c) === q);
     const mine = done.reduce((a,c) => a + myFyc(c), 0);
-    botMsg(done.length ? "Production " + q + ": " + money(mine) + " \u2014 your share of FYC across " + done.length + " deposited/delivered case" + (done.length > 1 ? "s" : "") + "."
+    botText(done.length ? "Production " + q + ": " + money(mine) + " \u2014 your share of FYC across " + done.length + " deposited/delivered case" + (done.length > 1 ? "s" : "") + "."
       : "No deposited or delivered business yet this quarter (" + q + ").");
     return;
   }
   /* --- stuck --- */
-  if (/\bstuck\b|\boverdue\b/.test(t)) { botMsg(stuckText()); return; }
+  if (/\bstuck\b|\boverdue\b/.test(t)) { botText(stuckText()); return; }
   /* --- status: where cases stand --- */
   const stHit = STATUSES.find(s => t.includes(s.toLowerCase()));
-  if (stHit || /\bstatus\b|\bpipeline\b/.test(t)) { botMsg(statusText(stHit)); return; }
+  if (stHit || /\bstatus\b|\bpipeline\b/.test(t)) { botText(statusText(stHit)); return; }
   /* --- add a case --- */
   if (/add.*case|new case/.test(t)) {
     const type = /annuit|myga|fia/.test(t) ? "Annuity" : /medicare/.test(t) ? "Medicare" : /long[- ]term care|\bltc\b/.test(t) ? "Long-Term Care" : /group benefits/.test(t) ? "Group Benefits" : /dental|vision/.test(t) ? "Dental / Vision" : /financial plan/.test(t) ? "Financial Plan" : /disab/.test(t) ? "Disability" : /securit/.test(t) ? "Securities" : /health|aca|medical/.test(t) ? "Health" : /advisor|rollover|managed|401/.test(t) ? "Advisory" : "Life";
@@ -4177,12 +4391,12 @@ function handleAI(raw){
           if (stateCode) existing.state = stateCode;
           if (parseInt(comm,10)) existing.fyc = parseInt(comm,10);
           save(); renderKPIs(); renderCases(); renderTasks();
-          botMsg("Saved. " + existing.who + " is updated on the board.");
+          botText("Saved. " + existing.who + " is updated on the board.");
           return;
         }
         S.cases.push({id: Date.now(), who, type, company, product: name, state: stateCode, status: "Pending", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
         save(); renderKPIs(); renderCases(); renderTasks();
-        botMsg("Saved. " + who + " is on the board \u2014 I\u2019ll start aging it from today. Add its first task any time: \u201Cadd a task to " + who + "\u201D.");
+        botText("Saved. " + who + " is on the board \u2014 I\u2019ll start aging it from today. Add its first task any time: \u201Cadd a task to " + who + "\u201D.");
       }, { key: draftKeyForLabel(who), label: who });
     return;
   }
@@ -4197,21 +4411,21 @@ function handleAI(raw){
     if (best) {
       const task = best.task, c = bestCase;
       draftCard("<b>Close task:</b> \u201C" + task.t + "\u201D on case " + c.who + " (" + c.company + ")",
-        () => { task.done = true; save(); renderCases(); renderKPIs(); renderTasks(); botMsg("Done — \u201C" + task.t + "\u201D is closed on " + c.who + ". " + openTasks(c).length + " open task(s) left on that case."); },
+        () => { task.done = true; save(); renderCases(); renderKPIs(); renderTasks(); botText("Done — \u201C" + task.t + "\u201D is closed on " + c.who + ". " + openTasks(c).length + " open task(s) left on that case."); },
         { key: draftKeyForLabel(c.who) });
       return;
     }
-    botMsg("I couldn\u2019t match that to an open task. Try naming the task, like \u201Cthe paramed exam is scheduled\u201D or \u201Cscope copy sent\u201D.");
+    botText("I couldn\u2019t match that to an open task. Try naming the task, like \u201Cthe paramed exam is scheduled\u201D or \u201Cscope copy sent\u201D.");
     return;
   }
   /* --- add a task --- */
   if (/add a task|remind me/.test(t)) {
-    botMsg("Open the case from the dashboard and use the task box at the bottom of its stack — or tell me the case label and the task, and I\u2019ll draft it. (Naming the case label lets me draft it from here.)");
+    botText("Open the case from the dashboard and use the task box at the bottom of its stack — or tell me the case label and the task, and I\u2019ll draft it. (Naming the case label lets me draft it from here.)");
     return;
   }
   /* --- calendar queries --- */
   const dayMatch = t.match(/\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
-  if (/what/.test(t) && dayMatch) { botMsg(findDayEvents(dayMatch[1])); return; }
+  if (/what/.test(t) && dayMatch) { botText(findDayEvents(dayMatch[1])); return; }
   /* --- license queries --- */
   if (/appoint/.test(t)) {
     const Lraw = S.licenses.find(l => t.includes(l.state.toLowerCase()));
@@ -4221,7 +4435,7 @@ function handleAI(raw){
     if (Lraw && car) {
       const L = licNormLicense(Lraw);
       const cs = licCanSell(L, car, "", licToday());
-      botMsg(cs.ok
+      botText(cs.ok
         ? "Yes — you can sell with " + car + " in " + L.state + ": licensed, appointed, training current" +
           (L.perpetual ? " (perpetual license)." : ", license current until " + fmtDate(L.expires) + ".")
         : "Not yet with " + car + " in " + L.state + " — " + cs.reasons.join("; ") +
@@ -4232,32 +4446,32 @@ function handleAI(raw){
   if (/license|licence|renew/.test(t)) {
     const Lraw = S.licenses.find(l => t.includes(l.state.toLowerCase()));
     if (Lraw) { const L = licNormLicense(Lraw);
-      botMsg(L.perpetual
+      botText(L.perpetual
         ? "Your " + L.state + " license is perpetual while appointed — the tracker watches its appointments and CE. " + L.ce + "."
         : "Your " + L.state + " license renews " + fmtDate(L.expires) + " — " + licDays(L.expires, licToday()) + " days left. " + L.ce + ".");
       return; }
     const next = licDueItems(S.licenses, licToday())[0];
-    if (next) { botMsg("Next due: " + next.title + (next.date ? " — " + fmtDate(next.date) + " (" + licCountdown(next.days) + ")" : "") + "."); return; }
+    if (next) { botText("Next due: " + next.title + (next.date ? " — " + fmtDate(next.date) + " (" + licCountdown(next.days) + ")" : "") + "."); return; }
   }
   /* --- commissions --- */
   if (/commission|owed|pending money/.test(t)) {
     const pend = S.cases.filter(c => INFLIGHT.includes(statusOf(c)));
     const pending = pend.reduce((a,c) => a + myFyc(c), 0);
     const stuckM = pend.filter(c => isStuck(c)).reduce((a,c) => a + myFyc(c), 0);
-    botMsg("Your commissions pending: " + money(pending) + " (your share) across " + pend.length + " in-flight cases — " + money(stuckM) + " of it is stuck.");
+    botText("Your commissions pending: " + money(pending) + " (your share) across " + pend.length + " in-flight cases — " + money(stuckM) + " of it is stuck.");
     return;
   }
   if (/help|what can you/.test(t)) {
-    botMsg("I can:\n• Report what\u2019s stuck\n• Add a case (try \u201Cadd a case, MassMutual life, Thomas J. B. 24, 1800\u201D)\n• Update a case (try \u201Cits a Life case, FYC is 5000, company is Allianz\u201D)\n• Close a task (\u201Cthe paramed exam is scheduled\u201D)\n• Answer license & appointment questions\n• Tell you what\u2019s on any day this week\nI draft first — nothing saves without your confirm.");
+    botText("I can:\n• Report what\u2019s stuck\n• Add a case (try \u201Cadd a case, MassMutual life, Thomas J. B. 24, 1800\u201D)\n• Update a case (try \u201Cits a Life case, FYC is 5000, company is Allianz\u201D)\n• Close a task (\u201Cthe paramed exam is scheduled\u201D)\n• Answer license & appointment questions\n• Tell you what\u2019s on any day this week\nI draft first — nothing saves without your confirm.");
     return;
   }
-  botMsg("I didn\u2019t catch that one. Try one of the suggestions below, or type \u201Chelp\u201D to see what I can do.");
+  botText("I didn\u2019t catch that one. Try one of the suggestions below, or type \u201Chelp\u201D to see what I can do.");
 }
 let recog = null, micOn = false;
 function toggleMic(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const btn = document.getElementById("micBtn");
-  if (!SR){ botMsg("Voice input needs a browser with built-in speech recognition \u2014 Chrome works best. Typing works everywhere."); return; }
+  if (!SR){ botText("Voice input needs a browser with built-in speech recognition \u2014 Chrome works best. Typing works everywhere."); return; }
   if (micOn && recog){ recog.stop(); return; }
   recog = new SR();
   recog.lang = "en-US"; recog.interimResults = true; recog.continuous = false;
@@ -4274,18 +4488,18 @@ function renderCredits(){
   const el = document.getElementById("vaCredits"); if (!el) return;
   const n = creditsLeft();
   el.className = "va-credits" + (n <= 0 ? " out" : n < 100 ? " low" : "");
-  el.innerHTML = "<span>" + n + " Vera tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
+  el.innerHTML = "<span>" + esc(n) + " Vera tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
 }
 function demoTopUp(){
   S.vaCredits = creditsLeft() + 1000; save(); renderCredits();
-  botMsg("1,000 tasks added. Your balance is " + creditsLeft() + ".");
+  botText("1,000 tasks added. Your balance is " + creditsLeft() + ".");
 }
 function sendAI(){
   const inp = document.getElementById("aiText");
   const v = inp.value.trim(); if (!v) return;
   if (creditsLeft() <= 0){
     inp.value = "";
-    botMsg("You\u2019re out of Vera tasks. Your board works as normal \u2014 tasks only cover Vera. Top up to keep going, or wait for next month\u2019s 1,000.");
+    botText("You\u2019re out of Vera tasks. Your board works as normal \u2014 tasks only cover Vera. Top up to keep going, or wait for next month\u2019s 1,000.");
     renderCredits();
     return;
   }
@@ -4299,7 +4513,28 @@ document.getElementById("aiText").addEventListener("keydown", e => { if (e.key =
 function openVA(){
   document.getElementById("vaPanel").classList.add("open");
   document.getElementById("tab-va").classList.add("active");
+  /* Phase 2 Batch 1 (audit #1): opening Vera lands on chat ready
+     to type — the notebook starts collapsed (the digest strip
+     likewise, in bookview-cloud.js); the badge already alerted. */
+  const nbBody = document.getElementById("vaNotebookBody");
+  if (nbBody && !nbBody.hidden) {
+    nbBody.hidden = true;
+    document.getElementById("vaNotebook").classList.remove("open");
+    document.getElementById("vaNotebookToggle").setAttribute("aria-expanded", "false");
+  }
   const inp = document.getElementById("aiText"); if (inp && window.innerWidth > 900) setTimeout(() => inp.focus(), 120);
+}
+/* Phase 2 Batch 1 (audit #1): keyboard-safe panel height. dvh
+   tracks browser chrome but not the iOS keyboard; visualViewport
+   does. Publish its height as --bv-vvh for the phone panel rule;
+   pinch-zoom resizes are ignored so the panel never jumps. */
+if (window.visualViewport) {
+  const setVVH = () => {
+    if (visualViewport.scale && Math.abs(visualViewport.scale - 1) > 0.01) return;
+    document.documentElement.style.setProperty("--bv-vvh", visualViewport.height + "px");
+  };
+  visualViewport.addEventListener("resize", setVVH);
+  setVVH();
 }
 function closeVA(){
   document.getElementById("vaPanel").classList.remove("open");
@@ -4327,17 +4562,17 @@ function dueMeta(iso){
 }
 function taskListRow(x){
   return '<div class="trow">' +
-    '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="toggleListTask(' + x.c.id + ',' + x.i + ')" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
-    '<div class="tmain" onclick="openCase(' + x.c.id + ')">' +
-      '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + x.t.t + '</div>' +
-      '<div class="tmeta">' + x.c.who + (x.c.company ? ' \u00B7 ' + x.c.company : '') + (x.c.product ? ' \u00B7 ' + x.c.product : '') +
-      ' <span class="tdue ' + x.m.cls + '">' + x.m.label + '</span></div>' +
-    '</div><span class="tchev">\u203A</span><button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteListTask(' + x.c.id + ',' + x.i + ');event.stopPropagation();">\u00D7</button></div>';
+    '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="toggleListTask(' + (+x.c.id || 0) + ',' + x.i + ')" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
+    '<div class="tmain" onclick="openCase(' + (+x.c.id || 0) + ')">' +
+      '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + esc(x.t.t) + '</div>' +
+      '<div class="tmeta">' + esc(x.c.who) + (x.c.company ? ' \u00B7 ' + esc(x.c.company) : '') + (x.c.product ? ' \u00B7 ' + esc(x.c.product) : '') +
+      ' <span class="tdue ' + x.m.cls + '">' + esc(x.m.label) + '</span></div>' +
+    '</div><span class="tchev">\u203A</span><button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteListTask(' + (+x.c.id || 0) + ',' + x.i + ');event.stopPropagation();">\u00D7</button></div>';
 }
 function renderTasks(){
   const el = document.getElementById("taskList"); if (!el) return;
   const dl = document.getElementById("qaCases");
-  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + c.who + '"></option>').join("");
+  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + esc(c.who) + '"></option>').join("");
   const items = [];
   S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})); });
   const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String(a.t.due || "9999").localeCompare(String(b.t.due || "9999")));
@@ -4346,7 +4581,7 @@ function renderTasks(){
   let html = "";
   names.forEach((name, gi) => {
     const rows = open.filter(x => x.m.g === gi);
-    if (rows.length) html += '<div class="tgroup ' + clss[gi] + '">' + name + ' \u00B7 ' + rows.length + '</div>' + rows.map(taskListRow).join("");
+    if (rows.length) html += '<div class="tgroup ' + clss[gi] + '">' + esc(name) + ' \u00B7 ' + rows.length + '</div>' + rows.map(taskListRow).join("");
   });
   if (!open.length) html += '<div class="tempty">All clear \u2014 no open tasks. When a case needs something, its task lands here.</div>';
   if (done.length) html += '<div class="tgroup done">Completed \u00B7 ' + done.length + '</div>' + done.map(taskListRow).join("");
@@ -4458,11 +4693,11 @@ function downloadTemplate(){
    labels only, because labels are all BookView ever stores. Runs
    entirely on the device, from the board already loaded. */
 function downloadBook(){
-  if (!S.cases.length){ botMsg("Your board is empty — there's nothing to download yet. Import a CSV, load the sample book, or tell Vera to add a case first."); return; }
-  const esc = v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  if (!S.cases.length){ botText("Your board is empty — there's nothing to download yet. Import a CSV, load the sample book, or tell Vera to add a case first."); return; }
+  const csvEsc = v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const lines = ["Client Name,Status,Type,Company,Product,State,FYC,Premium/Investment Amount,Agent Share,App Date,Notes"];
   S.cases.slice().sort((a, b) => a.id - b.id).forEach(c => {
-    lines.push([c.who, statusOf(c), c.type || "", c.company || "", c.product || "", normCaseState(c.state), c.fyc || 0, c.size || 0, c.share == null ? 1 : c.share, appDateOf(c), c.detail || ""].map(esc).join(","));
+    lines.push([c.who, statusOf(c), c.type || "", c.company || "", c.product || "", normCaseState(c.state), c.fyc || 0, c.size || 0, c.share == null ? 1 : c.share, appDateOf(c), c.detail || ""].map(csvEsc).join(","));
   });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/csv"}));
@@ -4552,13 +4787,13 @@ function shareOf(r){
 }
 function previewImport(){
   const rows = parseCSV(document.getElementById("csvText").value);
-  if (rows.length < 2){ botMsg("That CSV needs a header row plus at least one case row."); return; }
+  if (rows.length < 2){ botText("That CSV needs a header row plus at least one case row."); return; }
   impHeaders = rows[0]; impData = rows.slice(1); impFields = impHeaders.map(guessField);
   const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", appdate:"App date", age:"Age (days)", state: "State \u2014 saved as its code (FL, CA\u2026)", skip: "Not imported"};
   let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
-    '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + h + '</td><td>' + fieldName[impFields[i]] + '</td></tr>').join("") + '</table>';
+    '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + esc(h) + '</td><td>' + esc(fieldName[impFields[i]]) + '</td></tr>').join("") + '</table>';
   html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes never shown, never saved:</p>';
-  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); const st = importStateOf(impCell(r, "state")); return '<div class="improw">' + impLabelFor(r, ri) + ' \u00B7 ' + [pp.type, pp.company, pp.name, st.code].filter(Boolean).join(" \u00B7 ") + ' \u00B7 ' + inferStatus(impCell(r, "status")) + ' \u00B7 FYC ' + money(Math.round((parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0) * shareOf(r))) + (st.invalid ? ' \u00B7 <span class="dim">state not recognized \u2014 left blank</span>' : '') + '</div>'; }).join("");
+  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); const st = importStateOf(impCell(r, "state")); return '<div class="improw">' + esc(impLabelFor(r, ri)) + ' \u00B7 ' + esc([pp.type, pp.company, pp.name, st.code].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(inferStatus(impCell(r, "status"))) + ' \u00B7 FYC ' + money(Math.round((parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0) * shareOf(r))) + (st.invalid ? ' \u00B7 <span class="dim">state not recognized \u2014 left blank</span>' : '') + '</div>'; }).join("");
   const badStates = impData.filter(r => importStateOf(impCell(r, "state")).invalid).length;
   if (badStates) html += '<p class="dim" style="margin:8px 0 0">' + badStates + ' row' + (badStates === 1 ? "" : "s") + ' ha' + (badStates === 1 ? "s" : "ve") + ' a state BookView doesn\u2019t recognize \u2014 those cases import with the state left blank.</p>';
   document.getElementById("importPreview").innerHTML = html;
@@ -4584,7 +4819,7 @@ function doImport(){
   });
   save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar();
   closeImport();
-  botMsg("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (badStates ? " \u2014 " + badStates + " row" + (badStates === 1 ? "" : "s") + " had an unrecognized state, left blank" : "") + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device and never saved.");
+  botText("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (badStates ? " \u2014 " + badStates + " row" + (badStates === 1 ? "" : "s") + " had an unrecognized state, left blank" : "") + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device and never saved.");
 }
 function addLicenseForm(){
   const st = document.getElementById("lfState").value.trim();
@@ -4593,13 +4828,13 @@ function addLicenseForm(){
   const resident = document.getElementById("lfResident").value;
   const lines = licNormLines(document.getElementById("lfLines").value);
   const perpetual = /^(fl|florida)$/i.test(st) && !exp;
-  if (!st || (!exp && !perpetual)) { botMsg("To add a license, I need the state and its renewal date (Florida can skip the date — it's perpetual while appointed)."); return; }
-  if (S.licenses.find(l => l.state.toLowerCase() === st.toLowerCase())) { botMsg("You're already tracking " + st + "."); return; }
+  if (!st || (!exp && !perpetual)) { botText("To add a license, I need the state and its renewal date (Florida can skip the date — it's perpetual while appointed)."); return; }
+  if (S.licenses.find(l => l.state.toLowerCase() === st.toLowerCase())) { botText("You're already tracking " + st + "."); return; }
   S.licenses.push(licNormLicense({state: st, expires: exp, perpetual, ce, resident, lines, appts: {}}));
   document.getElementById("lfState").value = ""; document.getElementById("lfExp").value = "";
   document.getElementById("lfLines").value = "";
   save(); renderLicenses(); renderCalendar();
-  botMsg("Added — " + st + " is on your Licenses tab" + (perpetual
+  botText("Added — " + st + " is on your Licenses tab" + (perpetual
     ? ", tracked through its appointments and CE."
     : ", renewal " + fmtDate(exp) + ", and it's on the calendar."));
 }

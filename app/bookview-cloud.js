@@ -78,15 +78,58 @@
 
   gateShow("gateLoading");
 
+  // Phase 2 (audit Top 10 #2/#5): one shared esc() from index.html
+  // (fallback identical), scoped cache keys from index.html, and
+  // botPlain for any message carrying book/user/Vera text — botMsg
+  // is trusted HTML only (fixed strings, bvAnswerHTML output).
+  var esc = (typeof window.esc === "function") ? window.esc : function (v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  function cacheKey(base) {
+    return (typeof bvCacheKey === "function") ? bvCacheKey(base) : base + ":local";
+  }
+  function botPlain(text) {
+    if (typeof botText === "function") botText(text);
+    else botMsg(esc(text));
+  }
+
   // Small sync status pill, bottom-left.
   var pill = document.createElement("div");
   pill.id = "bvSyncPill";
   pill.textContent = "Connecting…";
   document.body.appendChild(pill);
+  // Phase 2 Batch 1 (audit Top 10 #1 sibling): success notes
+  // auto-dismiss so the pill stops overlaying chat/composer;
+  // errors stay sticky until a later state replaces them, and
+  // tapping an error pill retries the sync (syncNow is a hoisted
+  // declaration below; its guards make the tap harmless when
+  // there is nothing to retry). Progress states ("Syncing…",
+  // "Connecting…") stay up until they resolve.
+  var pillTimer = null;
   function setPill(text, isErr) {
     pill.textContent = text;
     pill.className = isErr ? "err" : "";
+    pill.title = isErr ? "Tap to retry" : "";
+    pill.style.display = "";
+    pill.style.opacity = "";
+    clearTimeout(pillTimer);
+    pillTimer = null;
+    if (!isErr && text.indexOf("✓") !== -1) {
+      pillTimer = setTimeout(function () {
+        pill.style.opacity = "0";
+        pillTimer = setTimeout(function () {
+          pill.style.display = "none";
+          pill.style.opacity = "";
+        }, 220);
+      }, text.length > 30 ? 7000 : 4000);
+    }
   }
+  pill.addEventListener("click", function () {
+    if (BV.syncError) syncNow();
+  });
 
   window.bvSignIn = function () {
     sb.auth.signInWithOAuth({
@@ -169,6 +212,11 @@
     otpErr("otpCodeErr", "");
   };
   window.bvSignOut = function () {
+    // Phase 2 (audit Top 10 #5): no book cache survives sign-out —
+    // every scoped key for this user (book, deleted snapshots,
+    // vocab; viewer copies included) goes before the session ends.
+    if (BV.user && typeof bvCacheClearUser === "function")
+      bvCacheClearUser(BV.user.id);
     sb.auth.signOut().then(function () { window.location.reload(); });
   };
 
@@ -329,6 +377,14 @@
         if (res.error) throw res.error;
         if (!res.data) throw new Error("no_board");
         BV.boardId = res.data.id;
+        // Phase 2 (audit Top 10 #5): from here every local cache
+        // write (book, snapshots, vocab) is scoped to this
+        // user+book, and the dropdown vocabulary reloads from that
+        // scope — never the previous book's words.
+        if (typeof bvCacheSetScope === "function" &&
+            typeof bvCacheScopeFor === "function" && BV.user)
+          bvCacheSetScope(bvCacheScopeFor(BV.user.id, BV.boardId));
+        if (typeof bvVocabReloadScoped === "function") bvVocabReloadScoped();
         var b = BV.boardId;
         return Promise.all([
           sb.from("cases").select("*").eq("board_id", b).order("created_at", { ascending: true }),
@@ -997,7 +1053,7 @@
           // edits); fall back to the base payload + task stack.
           var snapshot = null;
           try {
-            var stash = JSON.parse(localStorage.getItem("bvDeletedSnapshots") || "{}");
+            var stash = JSON.parse(localStorage.getItem(cacheKey("bvDeletedSnapshots")) || "{}");
             var stashed = stash[uuid] ||
               (gone.payload && stash[gone.payload.label]);
             if (stashed) {
@@ -1049,10 +1105,10 @@
           .then(function () {
             delete BV.base.cases[uuid];
             try {
-              var stash2 = JSON.parse(localStorage.getItem("bvDeletedSnapshots") || "{}");
+              var stash2 = JSON.parse(localStorage.getItem(cacheKey("bvDeletedSnapshots")) || "{}");
               delete stash2[uuid];
               if (gone.payload) delete stash2[gone.payload.label];
-              localStorage.setItem("bvDeletedSnapshots", JSON.stringify(stash2));
+              localStorage.setItem(cacheKey("bvDeletedSnapshots"), JSON.stringify(stash2));
             } catch (e) { /* stash cleanup is best-effort */ }
           });
         });
@@ -1193,12 +1249,39 @@
     if (!lastCloudMiss) return;
     var v = lastCloudMiss;
     lastCloudMiss = "";
-    botMsg("Answering with the built-in assistant:");
+    botPlain("Answering with the built-in assistant:");
     localHandleAI(v);
   };
   window.demoTopUp = function () {
-    botMsg("Top-ups open when billing switches on — for now, Vera tasks refill to 1,000 each month and unused ones bank (up to 3,000).");
+    botPlain("Top-ups open when billing switches on — for now, Vera tasks refill to 1,000 each month and unused ones bank (up to 3,000).");
   };
+
+  // FIX-019 (Phase 2, Dec 12 2026): a stale session is not Vera
+  // being unreachable. Pure classifier — HTTP 401, or an
+  // unauthorized / session_not_found error, means the sign-in
+  // expired and the honest next step is signing in again, not
+  // "try again in a moment" forever. jwt-expired spellings ride
+  // along because PostgREST (support send) reports expiry that
+  // way (PGRST301) instead of with a status. Everything else —
+  // 403, 5xx, timeouts, invoke_failed — is NOT an auth expiry and
+  // keeps the existing honest copy.
+  function bvAuthExpired(status, err, code) {
+    if (status === 401) return true;
+    return [err, code].some(function (v) {
+      var s = String(v || "").toLowerCase();
+      return s === "unauthorized" ||
+        s.indexOf("session_not_found") >= 0 ||
+        s.indexOf("jwt expired") >= 0 ||
+        s === "pgrst301";
+    });
+  }
+  // The plain re-sign-in prompt, in Vera's panel where the user is
+  // already looking. bvSignOut() signs out and reloads to the gate.
+  function bvAuthExpiredMsg(extra) {
+    botMsg("Your sign-in expired — sign in again to keep using Vera." +
+      (extra ? " " + extra : "") +
+      '<br><button class="okbtn" onclick="bvSignOut()">Sign in again</button>');
+  }
 
   function invokeVA(body, timeoutMs) {
     var call = sb.functions.invoke(CFG.VA_FUNCTION || "va", { body: body })
@@ -1214,10 +1297,22 @@
             console.warn("[BookView] Vera call failed:",
               (ctx.status || "?") + " " +
               ((body && (body.error || body.code)) || "invoke_failed"));
-            return body && body.error ? body : { error: "invoke_failed" };
-          }).catch(function () { return { error: "invoke_failed" }; });
+            // FIX-019: carry status/code through (error string
+            // unchanged for existing consumers) so callers can
+            // tell a 401 stale session from a cloud failure.
+            return body && body.error
+              ? Object.assign({}, body,
+                  { status: ctx.status || null, code: body.code || null })
+              : { error: "invoke_failed", status: ctx.status || null,
+                  code: (body && body.code) || null };
+          }).catch(function () {
+            return { error: "invoke_failed",
+              status: (ctx && ctx.status) || null, code: null };
+          });
         }
-        return { error: "invoke_failed" };
+        return { error: "invoke_failed",
+          status: (res.error && res.error.status) || null,
+          code: (res.error && res.error.code) || null };
       })
       .catch(function () { return { error: "invoke_failed" }; });
     if (!timeoutMs) return call;
@@ -1234,12 +1329,6 @@
   // one tap away. Non-research answers render identically to before,
   // minus the old raw-HTML passthrough.
   function bvAnswerHTML(text) {
-    var esc = (typeof supEsc === "function") ? supEsc : function (s) {
-      return String(s == null ? "" : s).replace(/[&<>\"']/g, function (c) {
-        return { "&": "&amp;", "<": "&lt;", ">": "&gt;",
-          '"': "&quot;", "'": "&#39;" }[c];
-      });
-    };
     return esc(text)
       .replace(/https:\/\/[^\s<]+/g, function (url) {
         var trail = "";
@@ -1296,17 +1385,17 @@
     // spends no tasks for them (the va function refuses server-side
     // too; this is the friendly front door of the same rule).
     if (BV.role === "viewer") {
-      botMsg("You have view-only access to this book, so I can't change it for you. If you need to make changes, ask the book's owner for editor access.");
+      botPlain("You have view-only access to this book, so I can't change it for you. If you need to make changes, ask the book's owner for editor access.");
       return;
     }
 
     // Same hard guardrail as the demo assistant (server re-checks too).
     if (/\d{3}-\d{2}-\d{4}/.test(v) || /\b(ssn|social security|date of birth|policy number|account number)\b/i.test(v)) {
-      botMsg("⛔ I can't take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like “John M. S. 12”.");
+      botPlain("⛔ I can't take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like “John M. S. 12”.");
       return;
     }
 
-    botMsg("…");
+    botPlain("…");
     var thinking = chat.lastChild;
     // FIX-002: tell the server which drafts are on screen so a new
     // fact about the same case amends the open draft (one card per
@@ -1315,15 +1404,21 @@
     invokeVA({ action: "draft", message: v, history: history, open_draft_ids: openDraftIds }, 60000).then(function (data) {
       if (thinking && thinking.parentNode) thinking.remove();
       if (!data || data.error) {
+        // FIX-019: stale session first — retrying can never fix a
+        // 401, so don't offer Try again / built-in help for it.
+        if (data && bvAuthExpired(data.status, data.error, data.code)) {
+          bvAuthExpiredMsg();
+          return;
+        }
         if (data && data.error === "out_of_tasks") {
           applyBalance(data.balance);
-          botMsg("You're out of Vera tasks. Your board works as normal — tasks only cover Vera. They refill to 1,000 next month (unused ones bank, up to 3,000).");
+          botPlain("You're out of Vera tasks. Your board works as normal — tasks only cover Vera. They refill to 1,000 next month (unused ones bank, up to 3,000).");
           return;
         }
         // Genuinely not configured: the built-in assistant answers,
         // and says that is what is happening.
         if (data && data.error === "va_not_configured") {
-          botMsg("Cloud Vera isn't switched on yet — answering with the built-in assistant.");
+          botPlain("Cloud Vera isn't switched on yet — answering with the built-in assistant.");
           localHandleAI(v);
           return;
         }
@@ -1339,7 +1434,7 @@
       applyBalance(data.balance);
       if (data.redactions && data.redactions.length) {
         var kinds = data.redactions.map(function (f) { return f.kind.replace(/_/g, " "); }).join(", ");
-        botMsg("🔒 Before anything was sent, I stripped: " + kinds + ". BookView never stores or sends client identifiers.");
+        botPlain("🔒 Before anything was sent, I stripped: " + kinds + ". BookView never stores or sends client identifiers.");
       }
       var act = data.action || {};
       // Batch 1: a clarification is Vera asking a question back —
@@ -1390,16 +1485,19 @@
                   : (ch && (ch.text || ch.summary)) || "";
               }).filter(Boolean).join("\n");
             }
-            botMsg(applied);
+            botPlain(applied);
             applyBalance(res.balance);
             loadBoard();
             // A confirmed draft may have written a notebook note
             // ("remember…") — refresh the list behind the chat.
             window.bvRefreshNotebook();
+          } else if (res && bvAuthExpired(res.status, res.error, res.code)) {
+            // FIX-019: confirm hit a stale session — nothing saved.
+            bvAuthExpiredMsg("Nothing was saved.");
           } else if (res && /^invoke_/.test(res.error || "")) {
-            botMsg("I couldn't reach Vera's cloud brain just now — try again in a moment.");
+            botPlain("I couldn't reach Vera's cloud brain just now — try again in a moment.");
           } else {
-            botMsg("Couldn't save that — " + ((res && res.error) || "please try again") + ". Nothing was written.");
+            botPlain("Couldn't save that — " + ((res && res.error) || "please try again") + ". Nothing was written.");
           }
         });
       }, {
@@ -1434,7 +1532,7 @@
         if (res.error) return false; // table not there yet: seeds
         if (res.data && typeof vocabCleanCustom === "function") {
           vocabCustom = vocabCleanCustom(res.data.options || {});
-          try { localStorage.setItem("bvVocabOptions", JSON.stringify(vocabCustom)); } catch (e) {}
+          try { localStorage.setItem(cacheKey("bvVocabOptions"), JSON.stringify(vocabCustom)); } catch (e) {}
           if (typeof sheetEditing !== "undefined" && sheetEditing) renderSheet();
         }
         return true;
@@ -1476,6 +1574,8 @@
     items: [],        // [{rank, disposition, severity, text, item}]
     loading: null,
     busy: false,
+    open: false,      // Phase 2 Batch 1: strip expanded? (default no)
+    bound: false,
     seenSentFor: null // digest id already marked seen this session
   };
 
@@ -1522,13 +1622,41 @@
     b.addEventListener("click", fn);
     return b;
   }
+  // Phase 2 Batch 1 (audit Top 10 #1): the digest is a collapsed
+  // one-line strip ("Needs you · N") expanding on tap, so opening
+  // Vera lands on chat ready to type — the badge already did the
+  // alerting. DG.open survives re-renders (busy/action refreshes)
+  // and resets to collapsed on every panel open (wrapper below).
+  // Seen/snooze/dismiss/confirm behavior is unchanged.
+  function dgApplyOpen() {
+    var section = dgEl("vaDigest");
+    var body = dgEl("vaDigestBody");
+    var toggle = dgEl("vaDigestToggle");
+    if (body) body.hidden = !DG.open;
+    if (section) section.classList.toggle("open", DG.open);
+    if (toggle) toggle.setAttribute("aria-expanded",
+      DG.open ? "true" : "false");
+  }
+  function dgBind() {
+    if (DG.bound) return;
+    var toggle = dgEl("vaDigestToggle");
+    if (!toggle) return;
+    DG.bound = true;
+    toggle.addEventListener("click", function () {
+      DG.open = !DG.open;
+      dgApplyOpen();
+    });
+  }
   function dgRender() {
     var section = dgEl("vaDigest");
     var body = dgEl("vaDigestBody");
     var date = dgEl("vaDigestDate");
+    var title = dgEl("vaDigestTitle");
     if (!section || !body) return;
+    dgBind();
     if (!DG.digest) { section.hidden = true; dgBadgeRender(); return; }
     section.hidden = false;
+    dgApplyOpen();
     if (date) {
       date.textContent = DG.digest.patrol_date
         ? String(DG.digest.patrol_date).slice(0, 10) : "";
@@ -1537,6 +1665,7 @@
     var visible = DG.items.filter(function (row) {
       return row.item && row.item.status === "active";
     });
+    if (title) title.textContent = "Needs you · " + visible.length;
     if (!visible.length) {
       var empty = document.createElement("div");
       empty.className = "va-digest-empty";
@@ -1672,7 +1801,7 @@
       return invokeVA({ action: "confirm", draft_id: item.draft_id }, 60000);
     }, "Couldn’t confirm that task — please try again.").then(function (res) {
       if (!res) return;
-      botMsg(res.applied || "Saved.");
+      botPlain(res.applied || "Saved.");
       applyBalance(res.balance);
       loadBoard();
     });
@@ -1789,6 +1918,7 @@
   function dgReset() {
     DG.digest = null;
     DG.items = [];
+    DG.open = false;
     DG.seenSentFor = null;
     var section = dgEl("vaDigest");
     if (section) section.hidden = true;
@@ -2091,6 +2221,10 @@
     window.openVA = function () {
       localOpenVA();
       nbLoad();
+      // Phase 2 Batch 1: every open starts from the collapsed
+      // strip (applied now, before the async load re-renders).
+      DG.open = false;
+      dgApplyOpen();
       dgLoad().then(function () { dgMarkSeen(); });
     };
   }
@@ -2117,11 +2251,21 @@
     timers: []
   };
 
-  function supEsc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
+  // FIX-001 (AJ, Dec 12 2026): Support is ONE ongoing chat for
+  // every signed-in user, from the bottom-bar tab (always rendered,
+  // so Vera stays dead-center in a 7-slot bar). The schema already
+  // is one-thread-per-user (support_threads_one_per_user unique
+  // index; supLoadThread maybeSingle by user_id, supEnsureThread
+  // creates THE thread on first send) — no tickets UI, no schema
+  // change. Routing is by role only: staff (is_support RPC true)
+  // get the inbox; everyone else — owner, editor, and viewer
+  // alike, since support is about their own account — gets their
+  // single persistent thread panel. Pure, so tests can pin it.
+  function supRoute(isSupport) { return isSupport ? "inbox" : "panel"; }
+  window.bvSupportTab = function () {
+    if (supRoute(SUP.isSupport) === "inbox") window.bvShowSupport();
+    else window.bvSupportToggle();
+  };
   function supWhen(iso) {
     var d = new Date(iso);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " +
@@ -2135,15 +2279,42 @@
     supBadge();
   }
   function supBadge() {
-    var badge = document.getElementById("bvSupportBadge");
-    if (!badge || !SUP.thread) { if (badge) badge.style.display = "none"; return; }
+    // FIX-001: the unread badge now lives on the bottom-bar tab;
+    // the retired pill's badge is updated too (harmless — the pill
+    // is display:none!important and stays retired).
+    var badges = ["bvSupportTabBadge", "bvSupportBadge"]
+      .map(function (id) { return document.getElementById(id); })
+      .filter(Boolean);
+    if (!SUP.thread) {
+      badges.forEach(function (b) { b.style.display = "none"; });
+      return;
+    }
     var seen = "";
     try { seen = localStorage.getItem(supSeenKey()) || ""; } catch (e) { /* ignore */ }
     var n = SUP.messages.filter(function (m) {
       return m.sender !== "user" && (!seen || m.created_at > seen);
     }).length;
-    badge.textContent = n > 9 ? "9+" : String(n);
-    badge.style.display = n > 0 && !supPanelOpen() ? "" : "none";
+    badges.forEach(function (b) {
+      b.textContent = n > 9 ? "9+" : String(n);
+      b.style.display = n > 0 && !supPanelOpen() ? "" : "none";
+    });
+  }
+  // FIX-001 / audit Top 10 #7: support failures surface inline,
+  // where the user is looking — never console-only. `auth` adds
+  // the FIX-019 re-sign-in button (bvSignOut reloads to the gate).
+  function supErr(id, msg, auth) {
+    var e = document.getElementById(id);
+    if (!e) return;
+    if (!msg) { e.textContent = ""; e.style.display = "none"; return; }
+    if (auth) {
+      e.innerHTML = "";
+      e.appendChild(document.createTextNode(msg));
+      e.insertAdjacentHTML("beforeend",
+        '<br><button class="okbtn" onclick="bvSignOut()">Sign in again</button>');
+    } else {
+      e.textContent = msg;
+    }
+    e.style.display = "";
   }
   function supPanelOpen() {
     var p = document.getElementById("bvSupportPanel");
@@ -2157,8 +2328,8 @@
         : m.sender === "support" ? "BookView Support" : "Vera";
       var side = m.sender === "user" ? "me" : "them";
       return '<div class="sup-who ' + side + '">' + who + "</div>" +
-        '<div class="sup-msg ' + supEsc(m.sender) + '">' + supEsc(m.body) + "</div>" +
-        '<div class="sup-when ' + side + '">' + supWhen(m.created_at) + "</div>";
+        '<div class="sup-msg ' + esc(m.sender) + '">' + esc(m.body) + "</div>" +
+        '<div class="sup-when ' + side + '">' + esc(supWhen(m.created_at)) + "</div>";
     }).join("");
     el.scrollTop = el.scrollHeight;
   }
@@ -2230,11 +2401,18 @@
   window.bvSupportToggle = function () {
     var p = document.getElementById("bvSupportPanel");
     if (!p) return;
+    // FIX-001: the bar tab carries the active state while the
+    // agent's one thread panel is open (staff inbox does the same
+    // in bvShowSupport; showTab clears it either way).
+    var tab = document.getElementById("tab-support");
     if (supPanelOpen()) {
       p.style.display = "none";
+      if (tab) tab.classList.remove("active");
       supMarkSeen();
     } else {
       p.style.display = "flex";
+      if (tab) tab.classList.add("active");
+      supErr("bvSupportErr", "");
       supLoadThread().then(function () { supMarkSeen(); });
       var inp = document.getElementById("bvSupportText");
       if (inp && window.innerWidth > 900) setTimeout(function () { inp.focus(); }, 80);
@@ -2247,6 +2425,7 @@
     var v = (inp.value || "").trim();
     if (!v || !BV.user) return;
     inp.value = "";
+    supErr("bvSupportErr", "");
     supEnsureThread().then(function (thread) {
       return sb.from("support_messages")
         .insert({ thread_id: thread.id, sender: "user", body: v })
@@ -2267,6 +2446,18 @@
     }).catch(function (e) {
       console.error("[BookView] support send failed", e);
       inp.value = v;
+      // FIX-001 / audit #7: inline, not console-only. FIX-019: an
+      // expired session gets the re-sign-in prompt, same classifier
+      // as Vera (PostgREST reports it as JWT-expired/PGRST301).
+      if (bvAuthExpired(e && e.status, e && e.message, e && e.code)) {
+        supErr("bvSupportErr",
+          "Your sign-in expired — sign in again to send this. " +
+          "Your message is back in the box below.", true);
+      } else {
+        supErr("bvSupportErr",
+          "Couldn't send that — your message is back in the box " +
+          "below. Check your connection and try again.");
+      }
     });
   };
 
@@ -2275,6 +2466,10 @@
   // independently limits every row, so a hidden tab is chrome, not
   // the security boundary).
   window.bvShowSupport = function () {
+    // FIX-001: staff route — if the agent panel was opened before
+    // the is_support check resolved, close it behind the inbox.
+    var panel = document.getElementById("bvSupportPanel");
+    if (panel) panel.style.display = "none";
     ["dash", "tasks", "lic", "cal"].forEach(function (t) {
       document.getElementById("view-" + t).style.display = "none";
       document.getElementById("tab-" + t).classList.remove("active");
@@ -2315,7 +2510,7 @@
 
   function supRenderInbox() {
     var el = document.getElementById("supInboxList");
-    el.innerHTML = SUP.inboxThreads.map(function (t) {
+    el.innerHTML = SUP.inboxThreads.map(function (t, ti) {
       var msgs = SUP.inboxMsgs[t.id] || [];
       var last = msgs[0];
       var seen = "";
@@ -2323,16 +2518,21 @@
       var unread = msgs.filter(function (m) {
         return m.sender === "user" && (!seen || m.created_at > seen);
       }).length;
-      return '<button class="sup-thread-row" onclick="bvSupportOpenThread(\'' + t.id + "')\">" +
-        '<span><span class="sup-t-email">' + supEsc(t.user_email) + "</span>" +
-        '<span class="sup-t-prev">' + (last ? supEsc(last.body) : "No messages yet") + "</span></span>" +
-        '<span class="sup-t-meta"><span class="sup-t-when">' + supWhen(t.last_message_at) + "</span><br>" +
-        '<span class="sup-pill ' + t.status + '">' + t.status + "</span>" +
+      return '<button class="sup-thread-row" onclick="bvSupportOpenThreadIdx(' + ti + ')">' +
+        '<span><span class="sup-t-email">' + esc(t.user_email) + "</span>" +
+        '<span class="sup-t-prev">' + (last ? esc(last.body) : "No messages yet") + "</span></span>" +
+        '<span class="sup-t-meta"><span class="sup-t-when">' + esc(supWhen(t.last_message_at)) + "</span><br>" +
+        '<span class="sup-pill ' + esc(t.status) + '">' + esc(t.status) + "</span>" +
         (unread ? ' <span class="sup-pill unread">' + unread + " new</span>" : "") +
         "</span></button>";
     }).join("");
   }
 
+  // Phase 2: inbox rows pass an index, never an interpolated id.
+  window.bvSupportOpenThreadIdx = function (i) {
+    var t = SUP.inboxThreads[i];
+    if (t) window.bvSupportOpenThread(t.id);
+  };
   window.bvSupportOpenThread = function (id) {
     SUP.openThreadId = id;
     var t = SUP.inboxThreads.filter(function (x) { return x.id === id; })[0];
@@ -2366,6 +2566,7 @@
     var v = (inp.value || "").trim();
     if (!v || !SUP.openThreadId) return;
     inp.value = "";
+    supErr("supReplyErr", "");
     var id = SUP.openThreadId;
     sb.from("support_messages")
       .insert({ thread_id: id, sender: "support", body: v })
@@ -2379,6 +2580,16 @@
       .catch(function (e) {
         console.error("[BookView] support reply failed", e);
         inp.value = v;
+        // Audit #7 sibling of the agent send failure: inline here too.
+        if (bvAuthExpired(e && e.status, e && e.message, e && e.code)) {
+          supErr("supReplyErr",
+            "Your sign-in expired — sign in again to send this reply. " +
+            "Your message is back in the box below.", true);
+        } else {
+          supErr("supReplyErr",
+            "Couldn't send that reply — it's back in the box below. " +
+            "Check your connection and try again.");
+        }
       });
   };
 
@@ -2401,6 +2612,12 @@
     SUP.ready = true;
     var btn = document.getElementById("bvSupportBtn");
     if (btn) btn.style.display = "inline-flex";
+    // FIX-001: the bar tab is for every signed-in user (markup
+    // renders it always; this un-hides it if a prior reset hid it).
+    // is_support below now only decides ROUTING (inbox vs own
+    // thread panel), never visibility.
+    var tab = document.getElementById("tab-support");
+    if (tab) tab.style.display = "";
     supLoadThread();
     // One steady 15s poll: an open panel reloads its messages; a
     // closed one reloads the thread so the unread badge stays honest.
@@ -2410,24 +2627,30 @@
       else supLoadThread();
     }, 15000));
     sb.rpc("is_support").then(function (res) {
+      // FIX-001: staff flag for bvSupportTab routing only. A failed
+      // check leaves the user on their own thread panel — RLS is
+      // the boundary either way.
       SUP.isSupport = !res.error && res.data === true;
-      if (SUP.isSupport) {
-        var tab = document.getElementById("tab-support");
-        if (tab) tab.style.display = "";
-      }
-    }).catch(function () { /* inbox stays hidden; RLS is the boundary */ });
+    }).catch(function () { /* own-thread panel; RLS is the boundary */ });
   }
 
   function supportReset() {
     SUP.timers.forEach(clearInterval);
     SUP.timers = [];
-    SUP.ready = false; SUP.thread = null; SUP.messages = []; SUP.openThreadId = null;
+    SUP.ready = false; SUP.isSupport = false;
+    SUP.thread = null; SUP.messages = []; SUP.openThreadId = null;
     var btn = document.getElementById("bvSupportBtn");
     if (btn) btn.style.display = "none";
     var p = document.getElementById("bvSupportPanel");
     if (p) p.style.display = "none";
+    supErr("bvSupportErr", "");
+    supErr("supReplyErr", "");
+    // FIX-001: the tab itself stays rendered (7-slot bar, Vera
+    // dead-center; the sign-in gate covers it while signed out) —
+    // only its active state and badge clear.
     var tab = document.getElementById("tab-support");
-    if (tab) tab.style.display = "none";
+    if (tab) tab.classList.remove("active");
+    supBadge();
   }
 
   // ------------------------------------------- first run + sample book
@@ -2629,8 +2852,8 @@
         ? " · shared with " + BV.members.length + (BV.members.length === 1 ? " person" : " people")
         : "");
     } else {
-      ctx.innerHTML = "<b>" + supEsc(BV.bookOwnerLabel || "Shared book") + "</b>" +
-        '<span class="bv-role-badge ' + BV.role + '">' + BV.role + "</span>" +
+      ctx.innerHTML = "<b>" + esc(BV.bookOwnerLabel || "Shared book") + "</b>" +
+        '<span class="bv-role-badge ' + esc(BV.role) + '">' + esc(BV.role) + "</span>" +
         (BV.role === "viewer" ? " · view-only" : "");
     }
     bar.style.display = "";
@@ -2697,28 +2920,27 @@
     var html = "";
     // The owner row: "You" for the owner; the owner's name for members.
     html += '<div class="bv-member"><span class="bv-m-who">' +
-      '<span class="bv-m-name">' + (isOwner ? "You" : supEsc(BV.bookOwnerLabel.replace(/’s book$/, ""))) + "</span>" +
+      '<span class="bv-m-name">' + (isOwner ? "You" : esc(BV.bookOwnerLabel.replace(/’s book$/, ""))) + "</span>" +
       '<span class="bv-role-badge owner">Owner</span>' +
       '<span class="bv-m-sub">' + (isOwner ? "Owns this book and pays for it" : "Owns this book") + "</span></span></div>";
     if (!BV.members.length) {
       html += '<p class="dim" style="padding:4px 2px 10px">Nobody else is in this book yet.</p>';
     }
-    BV.members.forEach(function (r) {
+    BV.members.forEach(function (r, ri) {
       var mine = r.member_user_id && BV.user && r.member_user_id === BV.user.id;
       html += '<div class="bv-member"><span class="bv-m-who">' +
-        '<span class="bv-m-name">' + supEsc(bvMemberName(r)) + (mine ? " (you)" : "") + "</span>" +
-        '<span class="bv-role-badge ' + r.role + '">' + r.role + "</span>" +
-        '<span class="bv-m-sub">' + supEsc(r.invited_email) +
+        '<span class="bv-m-name">' + esc(bvMemberName(r)) + (mine ? " (you)" : "") + "</span>" +
+        '<span class="bv-role-badge ' + esc(r.role) + '">' + esc(r.role) + "</span>" +
+        '<span class="bv-m-sub">' + esc(r.invited_email) +
         (r.member_user_id ? "" : " · invite pending — joins at their first sign-in") +
         "</span></span>";
       if (isOwner) {
         html += '<span class="bv-m-actions">' +
-          '<select aria-label="Role for ' + supEsc(r.invited_email) + '" onchange="bvShareSetRole(\'' +
-            supEsc(r.invited_email) + '\', this.value)">' +
+          '<select aria-label="Role for ' + esc(r.invited_email) + '" onchange="bvShareSetRoleIdx(' + ri + ', this.value)">' +
             '<option value="editor"' + (r.role === "editor" ? " selected" : "") + ">Editor</option>" +
             '<option value="viewer"' + (r.role === "viewer" ? " selected" : "") + ">Viewer</option>" +
           "</select>" +
-          '<button class="btn plain" onclick="bvShareRevoke(\'' + supEsc(r.invited_email) + '\')">Revoke</button>' +
+          '<button class="btn plain" onclick="bvShareRevokeIdx(' + ri + ')">Revoke</button>' +
           "</span>";
       }
       html += "</div>";
@@ -2739,7 +2961,7 @@
         'screen, ask BookView support to add them.</p>' +
         '<p class="bv-share-err" id="bvShareErr" style="display:none"></p>';
     } else {
-      html += '<p class="bv-share-note">You have <b>' + BV.role + '</b> access to this book. ' +
+      html += '<p class="bv-share-note">You have <b>' + esc(BV.role) + '</b> access to this book. ' +
         (BV.role === "viewer"
           ? "Viewers can look at everything but change nothing."
           : "Editors can work cases, tasks and the calendar; the owner manages members and billing.") +
@@ -2777,6 +2999,16 @@
       });
   };
 
+  // Phase 2: share controls pass a member index — the email is
+  // looked up here, never interpolated into handler code.
+  window.bvShareRevokeIdx = function (i) {
+    var r = (BV.members || [])[i];
+    if (r) window.bvShareRevoke(r.invited_email);
+  };
+  window.bvShareSetRoleIdx = function (i, role) {
+    var r = (BV.members || [])[i];
+    if (r) window.bvShareSetRole(r.invited_email, role);
+  };
   window.bvShareRevoke = function (email) {
     bvShareErr("");
     sb.rpc("book_revoke", { p_email: email })
@@ -2949,9 +3181,9 @@
     histRecoverTombs = {};
     body.innerHTML = rows.map(function (r) {
       var what;
-      if (r.action === "created") what = "created <b>" + supEsc(r.case_label) + "</b>";
-      else if (r.action === "deleted") what = "deleted <b>" + supEsc(r.case_label) + "</b>";
-      else what = "<b>" + supEsc(r.case_label) + "</b> — " + supEsc(r.detail || "updated");
+      if (r.action === "created") what = "created <b>" + esc(r.case_label) + "</b>";
+      else if (r.action === "deleted") what = "deleted <b>" + esc(r.case_label) + "</b>";
+      else what = "<b>" + esc(r.case_label) + "</b> — " + esc(r.detail || "updated");
       var back = "";
       var dc = histDeletedCase(r);
       if (dc) {
@@ -2967,9 +3199,9 @@
         }
       }
       return '<div class="bv-hist-row">' +
-        '<span class="bv-hist-actor">' + supEsc(r.actor_label || "Someone") + "</span>" +
+        '<span class="bv-hist-actor">' + esc(r.actor_label || "Someone") + "</span>" +
         '<span class="bv-hist-what">' + what + "</span>" +
-        '<span class="bv-hist-when">' + supEsc(supWhen(r.created_at)) + "</span>" + back + "</div>";
+        '<span class="bv-hist-when">' + esc(supWhen(r.created_at)) + "</span>" + back + "</div>";
     }).join("");
   }
 
@@ -3009,7 +3241,13 @@
           }
           return;
         }
-        gateHide();
+        // Phase 2 (audit Top 10 #5): the loading gate stays up
+        // until loadBoard resolves — the board behind it is still
+        // seed/demo state at this point, and edits made in the
+        // load window would be silently overwritten by the load.
+        gateShow("gateLoading");
+        if (document.activeElement && document.activeElement.blur)
+          document.activeElement.blur();
         // Sign-out affordance.
         if (!document.getElementById("bvSignOut")) {
           var b = document.createElement("button");
@@ -3019,7 +3257,10 @@
           document.body.appendChild(b);
         }
         supportBoot(res.data);
-        return loadBoard().then(function () { bvAfterBoardLoad(); });
+        return loadBoard().then(function () {
+          gateHide();
+          bvAfterBoardLoad();
+        });
       })
       .catch(function (e) {
         console.error("[BookView] boot failed", e);
@@ -3030,6 +3271,10 @@
   sb.auth.getSession().then(function (res) { boot(res.data.session); });
   sb.auth.onAuthStateChange(function (_evt, session) {
     if (session && !BV.user) boot(session);
-    if (!session) { BV.user = null; gateShow("gateSignIn"); supportReset(); shareReset(); }
+    if (!session) {
+      if (BV.user && typeof bvCacheClearUser === "function")
+        bvCacheClearUser(BV.user.id);
+      BV.user = null; gateShow("gateSignIn"); supportReset(); shareReset();
+    }
   });
 })();
