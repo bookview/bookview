@@ -26,8 +26,10 @@
   /* nav */
   nav{position:sticky;top:0;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:50;border-bottom:1px solid #eceef5}
   .nav-in{max-width:1140px;margin:0 auto;padding:15px 24px;display:flex;align-items:center;gap:30px}
-  .logo{font-size:24px;font-weight:800;color:var(--ink);text-decoration:none;letter-spacing:-.6px}
-  .logo span{color:var(--blue)}
+  /* Phase 2 Batch 1 (audit #4): the one logo definition. */
+  .logo{display:inline-flex;align-items:center;text-decoration:none}
+  .logo-img{height:30px;width:auto;display:block}
+  @media(max-width:820px){.logo-img{height:28px}}
   .navlinks{display:flex;gap:26px;margin-left:6px}
   .navlinks a{color:var(--mut);text-decoration:none;font-size:15px;font-weight:500;transition:color .15s}
   .navlinks a:hover{color:var(--ink)}
@@ -178,7 +180,6 @@
     /* nav — one line: brand, sign-in, compact CTA */
     .nav-in{padding:12px 16px;gap:14px}
     .navlinks{display:none}
-    .logo{font-size:21px}
     .nav-cta{gap:12px}
     .nav-cta .signin{font-size:14px;white-space:nowrap;padding:12px 6px}
     .nav-cta .btn{font-size:13.5px;padding:12px 15px}
@@ -248,11 +249,6 @@
     footer{flex-direction:column;gap:8px;padding:24px 0 38px;margin-top:44px}
   }
 
-/* v13: header logo lockup image (BV monogram + wordmark) */
-.logo{display:inline-flex;align-items:center}
-.logo-img{height:30px;width:auto;display:block}
-@media(max-width:820px){.logo-img{height:26px}}
-
   /* v15 demo-feel pass: scroll cue above the demo frame, visible at all widths */
   .demo-hint-top{text-align:center;color:var(--mut);font-size:13.5px;margin:0 auto 12px}
 </style>
@@ -261,7 +257,7 @@
 
 <nav>
   <div class="nav-in">
-    <a class="logo" href="#top"><img class="logo-img" src="assets/logo-lockup.png" alt="BookView"></a>
+    <a class="logo" href="#top"><img class="logo-img" src="assets/logo-lockup.png" width="1073" height="166" alt="BookView"></a>
     <div class="navlinks">
       <a href="#demo">Demo</a><a href="#features">Features</a><a href="#va">Vera</a><a href="#pricing">Pricing</a>
     </div>
