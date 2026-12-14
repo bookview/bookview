@@ -124,7 +124,7 @@
           pill.style.display = "none";
           pill.style.opacity = "";
         }, 220);
-      }, text.length > 30 ? 7000 : 4000);
+      }, text.length > 30 ? 4500 : 2500);
     }
   }
   pill.addEventListener("click", function () {
@@ -1693,14 +1693,13 @@
     section.hidden = false;
     dgApplyOpen();
     if (date) {
-      date.textContent = DG.digest.patrol_date
-        ? String(DG.digest.patrol_date).slice(0, 10) : "";
+      date.textContent = ""; /* fidelity: no raw ISO date in strip */
     }
     body.textContent = "";
     var visible = DG.items.filter(function (row) {
       return row.item && row.item.status === "active";
     });
-    if (title) title.textContent = "Needs you · " + visible.length;
+    if (title) title.innerHTML = "<b>" + visible.length + "</b> need you";
     if (!visible.length) {
       var empty = document.createElement("div");
       empty.className = "va-digest-empty";

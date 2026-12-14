@@ -1741,6 +1741,98 @@ body .chip-lbl{font-size:12px;font-weight:600;color:var(--muted);text-transform:
 body .lic-due{border:0;border-bottom:1px solid var(--hair);border-radius:0;background:none;padding:16px 0;margin:0}
 body .lic-kind{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;background:none}
 
+
+/* ============ DESIGN FIDELITY FIX (AJ iPhone screenshots, Dec 14) ============ */
+/* 1. Month grid: legacy .calcard.monthmode .mday{background:#fff}
+   out-specified the design layer -> white blocks in dark mode. */
+body .calcard.monthmode .mday, body .calcard .mcal .mday{
+  background:transparent!important;border:0;border-top:1px solid var(--hair);
+  border-radius:0;color:var(--ink);text-align:center}
+body .calcard .mcal{gap:0;background:transparent;border:0}
+body .calcard .mhead div{color:var(--faint);text-align:center;padding:8px 0}
+body .calcard .mnum{color:var(--ink);margin:0 auto 4px}
+body .calcard .mday.out .mnum{color:var(--faint)}
+body .calcard .mday.today .mnum{background:var(--blue);color:#fff}
+body.monthfull header{display:flex}
+body .calcard .day{background:transparent;border:0;color:var(--ink)}
+body .calcard .day .dnum{color:var(--ink)}
+body .calcard .day.today .dnum{background:var(--blue);color:#fff}
+body .calcard .ev,body .calcard .mchip{color:var(--ink);background:var(--blue-soft)}
+body .calcard .ev.due,body .calcard .mchip.due{background:var(--amber-bg)}
+body .calcard .ev.ren,body .calcard .mchip.ren{background:var(--green-bg)}
+body .calcard .ev.lic,body .calcard .mchip.lic{background:rgba(122,90,248,.14)}
+@media (max-width:760px){
+  body .calcard.monthmode{margin:0;padding:0}
+  body .calcard.monthmode .mday{min-height:60px;padding:8px 2px 12px}
+  body .calcard .mchip{display:inline-block;width:7px;height:7px;border-radius:50%;
+    padding:0;margin:2px 2px 0;color:transparent!important;font-size:0;overflow:hidden}
+  body .calcard .mmore{display:none}
+  body .kpis{grid-template-columns:1.25fr .55fr .75fr .6fr .9fr!important}
+}
+/* 4. Quiet copy: calendar instruction, demo reset, footer */
+#view-cal .card-sub{display:none}
+.reset,footer{display:none}
+/* 5. Import row quiet */
+.import-row{border-bottom:0;padding:0 0 4px;gap:20px}
+.import-row .btn{min-height:32px;font-size:13px;color:var(--faint)}
+/* 3. Vera clean: digest one line, no raw date/severity, notebook quiet */
+.va-digest-date{display:none}
+.va-digest-sev{display:none}
+.va-digest-toggle{font-size:14px}
+.va-nb{padding-top:4px}
+.va-nb-toggle{color:var(--faint);font-size:13px}
+.va-greeting{font-size:16px}
+.chips-ai{padding-bottom:6px}
+/* 6. Toast: below Vera panel, above bottom bar, never overlapping notebook */
+#bvSyncPill{z-index:55;bottom:calc(76px + env(safe-area-inset-bottom));left:16px;
+  background:var(--navy);color:var(--bg);transition:opacity .22s}
+@media (prefers-color-scheme:dark){#bvSyncPill{background:#E8EDF7;color:#0B0E14}}
+
+.fr-choice{color:var(--ink)} .fr-choice b{color:var(--ink)} .fr-choice span{color:var(--muted)}
+body #vaPanel .chat{flex:0 1 auto;min-height:0}
+body #vaPanel .va-nb{margin-top:auto}
+.chips-ai{padding-top:14px}
+
+/* full-review pass: legacy light surfaces -> tokens */
+body input:not([type=checkbox]):not([type=radio]),body select,body textarea{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--hair2)!important;color-scheme:light dark}
+body input::placeholder,body textarea::placeholder{color:var(--faint)}
+body input[type=checkbox]{accent-color:var(--blue);width:20px;height:20px}
+.sup-msgs{background:var(--bg);color:var(--muted)}
+.sup-empty,.sup-note{color:var(--muted)}
+#bvSupportPanel .sup-x{background:var(--surface);color:var(--ink)}
+.bv-member{color:var(--ink);border-color:var(--hair2)}
+.bv-member .bv-msub,.bv-share-note{color:var(--muted)}
+.ai-draft,.va-draft,.draftbox{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--hair2)}
+.ai-draft .btn:not(.primary),.va-draft .btn:not(.primary){background:var(--surface2);color:var(--ink)}
+.sheet .btn.danger,.btn.danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+#view-tasks .card-sub,#view-lic .card-sub{display:none}
+.tdue,.task-due{color:var(--amber)!important}
+.lic-pill,.due-pill{color:var(--amber)!important}
+#vaPanel:has(#vaNotebook[hidden]) .ai-input{margin-top:auto}
+body:has(.sheet-back.open) #bvSyncPill,body:has(#vaPanel.open) #bvSyncPill,body:has(#bvSupportPanel.open) #bvSyncPill{display:none!important}
+@media(max-width:640px){.cal .ev{background:var(--blue);color:transparent}.cal .ev.due,.cal .ev.task{background:var(--amber)}.cal .ev.ren{background:var(--green)}.cal .ev.lic{background:var(--violet)}
+.mchip{background:var(--blue)}.mchip.due,.mchip.task{background:var(--amber)}.mchip.ren{background:var(--green)}.mchip.lic{background:var(--violet)}}
+.wkagenda{margin-top:18px;border-top:1px solid var(--hair)}
+/* auth gate follows theme */
+#authGate{background:var(--bg)!important;color:var(--ink)}
+#authGate .auth-card,#authGate .bv-auth-card{background:transparent!important;color:var(--ink);box-shadow:none}
+#authGate .gate-logo,#authGate .gate-h{color:var(--ink)}
+#authGate p{color:var(--muted)}
+#authGate .gate-btn{background:var(--surface);color:var(--ink);border-color:var(--hair2)}
+
+#authGate .gate-main{background:var(--bg)}
+#authGate .gate-sub,#authGate .gate-note,#authGate .gate-help{color:var(--muted)}
+#authGate .gate-logo span{color:var(--blue)}
+#authGate input{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--hair2)!important}
+#authGate .gate-or{color:var(--faint)}
+
+.draft{background:var(--surface)!important;color:var(--ink)!important;border:1px solid var(--hair2)}
+.draft .dt{color:var(--ink)}
+.draft .btn:not(.primary){background:var(--surface2);color:var(--ink)}
+.sup-empty{background:transparent!important}
+#authGate button{background:var(--surface)!important;color:var(--ink)!important;border-color:var(--hair2)!important}
+body input[type=checkbox]{appearance:none;-webkit-appearance:none;background:transparent;border:1.5px solid var(--hair2);border-radius:6px;cursor:pointer;flex:none}
+body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue)}
 </style>
 </head>
 <body>
@@ -1878,7 +1970,7 @@ body .lic-kind{font-size:12px;font-weight:600;color:var(--muted);text-transform:
           </div>
           <div class="filters" id="filters"></div>
           <p class="bv-legend"><span>Next-task date:</span><span><span class="bv-dot urgent"></span>Overdue or today</span><span><span class="bv-dot soon"></span>Due within 2 days</span><span><span class="bv-dot later"></span>Later</span></p>
-          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import a CSV</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download a Template</button><button class="btn" onclick="downloadBook()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Download my book (CSV)</button><span>Load your existing book — identifiers are stripped on your device, never saved.</span></div>
+          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Template</button><button class="btn" onclick="downloadBook()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Export</button></div>
           <table>
             <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
             <tbody id="caseRows"></tbody>
@@ -2333,7 +2425,10 @@ function renderKPIs(){
   const active = S.cases.filter(c => !c.archivedAt && !c.deletedAt);
   const inflight = active.filter(c => INFLIGHT.includes(statusOf(c)));
   const stuck = active.filter(c => isStuck(c)); /* FIX-018: same definition as Vera's findings */
-  const pending = inflight.reduce((a,c) => a + myFyc(c), 0);
+  /* Fidelity fix (AJ Dec 14): Pending is a COUNT with carrier
+     (mockup), not in-flight FYC dollars. Carrier-side waitingOn
+     values only; Sarah waiting on UW counts. */
+  const pending = inflight.filter(c => /carrier|underwriter|^uw$|exam|aps|medical records|tpa|custodian/i.test(c.waitingOn || "")).length;
   const stuckMoney = stuck.reduce((a,c) => a + myFyc(c), 0);
   const q = quarterOf({age: 0});
   const produced = active.filter(c => DONE.includes(statusOf(c)) && quarterOf(c) === q).reduce((a,c) => a + myFyc(c), 0);
@@ -2343,7 +2438,7 @@ function renderKPIs(){
   document.getElementById("kpis").innerHTML =
     kpi(money(produced), "Production", "", "This quarter, my FYC") +
     kpi(inflight.length, "Cases", "", "In flight") +
-    kpi(money(pending), "Pending", "", "In-flight FYC") +
+    kpi(pending, "Pending", "", "With carrier") +
     kpi(stuck.length, "Stuck", "bad", "Needs action") +
     kpi(S.renewals.length, "Renewals", "", "Next 30 days");
   function kpi(n, l, cls, sub){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(l) + '</div><div class="ksub">' + esc(sub||"") + '</div></div>'; }
@@ -4121,6 +4216,18 @@ function renderCalendar(){
         '<div class="dnum">' + d.getDate() + '</div>' +
         evs.map(e => '<div class="ev ' + esc(e.kind) + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</div>').join("") + '</div>';
     }
+    html += '</div>';
+    const wk = items.filter(e => e.date >= isoOf(mon) && e.date <= isoOf(sun))
+      .sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+    const sub2 = {appt:"Appointment", task:"Task deadline", due:"Task deadline", ren:"Policy renewal", lic:"License renewal"};
+    html += '<div class="dlist wkagenda">';
+    if (!wk.length) html += '<div class="tempty">Nothing this week.</div>';
+    html += wk.map(e => { const d = new Date(e.date + "T12:00:00");
+      return '<div class="drow ' + esc(e.kind) + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + (+e.cid || 0) + ')"' : '') + '>' +
+      '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + esc(e.title) + '</div>' +
+      '<div class="dsub">' + esc(sub2[e.kind] || "Appointment") + '</div></div>' +
+      '<span class="dwhen">' + d.toLocaleDateString("en-US",{weekday:"short"}) + " " + d.getDate() + (e.time ? " \u00b7 " + esc(e.time) : "") + '</span>' +
+      (e.cid ? '<span class="tchev">\u203A</span>' : '') + '</div>'; }).join("");
     document.getElementById("calendar").innerHTML = html + '</div>';
   } else {
     const y = calCursor.getFullYear(), mo = calCursor.getMonth();
@@ -4146,7 +4253,7 @@ function fitMonth(){
   const cal = document.querySelector(".mcal");
   if (!cal) return;
   if (calMode === "month" && window.innerWidth <= 900)
-    cal.style.height = Math.min(920, Math.max(420, window.innerHeight - 152)) + "px";
+    cal.style.height = Math.min(920, Math.max(420, window.innerHeight - 280)) + "px";
   else cal.style.height = "";
 }
 window.addEventListener("resize", fitMonth);
@@ -4517,7 +4624,11 @@ function applyUpdateFieldsFB(c, fields){
   return parts;
 }
 const CHIPS = ["What\u2019s stuck?", "Add a case", "What\u2019s on my Thursday?", "When does my Arizona license expire?", "Am I appointed with Foresters in Arizona?", "What\u2019s awaiting funds?"];
-document.getElementById("chips").innerHTML = "";
+/* Fidelity fix: quiet text suggestions like the mockup (was
+   cleared, leaving Vera an empty void). */
+document.getElementById("chips").innerHTML =
+  ["What needs attention?","Add a case","What\u2019s stuck?"].map(t =>
+    '<button type="button" onclick="chipSend(this)">' + t + '</button>').join("");
 function chipSend(b){ document.getElementById("aiText").value = b.textContent; sendAI(); }
 
 function stuckText(){
@@ -4861,7 +4972,7 @@ function renderCredits(){
   const el = document.getElementById("vaCredits"); if (!el) return;
   const n = creditsLeft();
   el.className = "va-credits" + (n <= 0 ? " out" : n < 100 ? " low" : "");
-  el.innerHTML = "<span>" + esc(n) + " Vera tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
+  el.innerHTML = "<span>" + esc(n) + " tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
 }
 function demoTopUp(){
   S.vaCredits = creditsLeft() + 1000; save(); renderCredits();
@@ -4876,6 +4987,7 @@ function sendAI(){
     renderCredits();
     return;
   }
+  const sug = document.getElementById("chips"); if (sug) sug.style.display = "none";
   S.vaCredits = creditsLeft() - 1; save();
   inp.value = ""; userMsg(v); handleAI(v);
   renderCredits();
@@ -4885,6 +4997,15 @@ document.getElementById("aiText").addEventListener("keydown", e => { if (e.key =
 /* ============ VA POP-UP ============ */
 function openVA(){
   document.getElementById("vaPanel").classList.add("open");
+  /* Fidelity fix: greeting like the mockup when chat is empty. */
+  const chatEl = document.getElementById("chat");
+  if (chatEl && !chatEl.children.length) {
+    const hr = new Date().getHours();
+    const g = document.createElement("div");
+    g.className = "msg bot va-greeting";
+    g.textContent = (hr < 12 ? "Morning" : hr < 18 ? "Afternoon" : "Evening") + ". What are we doing?";
+    chatEl.appendChild(g);
+  }
   document.getElementById("tab-va").classList.add("active");
   /* Phase 2 Batch 1 (audit #1): opening Vera lands on chat ready
      to type — the notebook starts collapsed (the digest strip
