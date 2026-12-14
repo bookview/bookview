@@ -1358,6 +1358,387 @@
   #bvSyncPill{transition:opacity 200ms ease-out}
   #bvSyncPill.err{cursor:pointer}
 </style>
+<style>
+/* ============================================================
+   PHASE 2 DESIGN DEPLOY (AJ, Dec 14 2026) — Quiet Swiss layer.
+   Source of truth: design-critique/phase2-mockup-v2.html.
+   Presentation only: no logic, ids, handlers or data changed.
+   This block is last in <head> so it wins over the five legacy
+   style blocks without editing them (rollback = remove block).
+   ============================================================ */
+:root{
+  --navy:#0F1E3A; --ink:#171A21; --muted:#5C6470; --faint:#646C79;
+  --bg:#fff; --surface:#fff; --hover:#F7F9FC; --bubble:rgba(15,30,58,.04);
+  --hair:#E6E8EC; --hair2:#D8DCE2; --blue:#0068E8; --blue-soft:rgba(0,104,232,.07);
+  --violet:#7A5AF8; --red:#D92D20; --amber:#B54708; --green:#067647;
+  --sub:#5C6470; --track:rgba(15,30,58,.04); --fill:rgba(15,30,58,.04);
+  --line2:#E6E8EC; --teal:#0E7C86;
+  --amber-bg:rgba(181,71,8,.08); --green-bg:rgba(6,118,71,.08); --red-bg:rgba(217,45,32,.07);
+  --radius:10px; --shadow:0 16px 48px rgba(16,24,40,.16);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --navy:#E8EDF7; --ink:#F2F4F8; --muted:#A7AEBB; --faint:#98A1AF; --sub:#A7AEBB;
+    --hair:#262B35; --hair2:#363D4A; --bg:#0B0E14; --surface:#12161F;
+    --hover:#171C27; --bubble:rgba(232,237,247,.07); --blue:#3D8BFF;
+    --blue-soft:rgba(61,139,255,.12); --violet:#9B7FFF; --red:#FF6B5E;
+    --amber:#F0A35E; --green:#3ECF8E; --track:rgba(232,237,247,.07);
+    --fill:rgba(232,237,247,.06); --line2:#262B35;
+    --amber-bg:rgba(240,163,94,.12); --green-bg:rgba(62,207,142,.12); --red-bg:rgba(255,107,94,.12);
+    color-scheme:dark;
+  }
+}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45;
+  font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;padding:0 24px 104px}
+button{font:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 0 40px}
+.layout{display:block}
+main{min-width:0}
+
+/* ---------- header: logo left, Support + Sign out right ---------- */
+header{display:flex;align-items:center;justify-content:space-between;height:60px;
+  border-bottom:1px solid var(--hair);margin:0;padding:0}
+.logo{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;
+  letter-spacing:-.015em;color:var(--navy);line-height:1}
+.logo span{color:var(--navy)}
+.logo-mark{height:22px;width:auto;margin:0;vertical-align:initial}
+.tagline{display:none}
+.hright{display:flex;align-items:center;gap:24px}
+.hright button{display:inline-flex;align-items:center;gap:6px;background:none;border:0;
+  font-size:13px;font-weight:400;color:var(--muted);min-height:44px;padding:0;cursor:pointer;
+  position:relative;transition:color .14s}
+.hright button:hover{color:var(--ink)}
+.hright button svg{display:none}
+.hright .sup-tab-badge{position:static;margin-left:2px}
+
+/* ---------- bottom bar: 5, Vera center ---------- */
+.seg{position:fixed;left:0;right:0;bottom:0;z-index:40;margin:0;
+  background:rgba(255,255,255,.92);backdrop-filter:saturate(1.4) blur(12px);
+  -webkit-backdrop-filter:saturate(1.4) blur(12px);
+  border-top:1px solid var(--hair);padding:0 0 env(safe-area-inset-bottom)}
+@media (prefers-color-scheme:dark){.seg{background:rgba(11,14,20,.88)}}
+.seg-inner,.seg-inner.seg3{max-width:640px;margin:0 auto;display:grid;
+  grid-template-columns:repeat(5,1fr);background:none;border:0;box-shadow:none;padding:0}
+.seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  min-height:60px;padding:8px 0 6px;background:none;border:0;border-bottom:0;box-shadow:none;
+  color:var(--muted);font-size:11px;font-weight:500;letter-spacing:0;text-transform:none;
+  position:relative;transition:color .14s;cursor:pointer}
+.seg button svg{width:21px;height:21px}
+.seg button:hover{color:var(--ink)}
+.seg button:active{opacity:.55}
+.seg button.active{color:var(--blue);font-weight:600;background:none;box-shadow:none;border-bottom:0}
+.seg button.va-tab{color:var(--muted);background:none}
+.seg button.va-tab.active{color:var(--violet)}
+.orb-tile,.orb-tile.tab,.orb-tile.lg{display:grid;place-items:center;background:none;border:0;
+  box-shadow:none;width:24px;height:24px;border:1.6px solid var(--violet);border-radius:50%;flex:none}
+.va-orb{display:none}
+.tabbar{display:none!important}
+
+/* ---------- cards become hairline sections ---------- */
+.card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}
+.card h2{font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.card-sub{font-size:13px;color:var(--muted)}
+#view-tasks .card,#view-lic .card,#view-cal .card,#view-support .card{padding-top:24px}
+#view-tasks .card-sub,#view-lic .card-sub{padding:8px 0 16px;max-width:720px}
+
+/* ---------- KPI strip ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:28px 0 20px;margin:0}
+.kpi{padding:0 16px;border-left:1px solid var(--hair);background:none;border-radius:0;box-shadow:none;text-align:left}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi .num{font-size:28px;line-height:32px;font-weight:500;letter-spacing:-.02em;color:var(--ink);order:0}
+.kpi .lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.kpi .ksub{font-size:12px;color:var(--muted);margin-top:2px}
+.kpi.bad .num{color:var(--red)}
+
+/* ---------- board toolbar ---------- */
+.casescard{border-top:1px solid var(--hair)}
+.bv-card-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0 0}
+.bv-card-head h2{display:none}
+#bvBookBar{display:flex;align-items:center;gap:24px;margin:0;font-size:13px}
+#bvBookBar .bv-book-ctx{display:none}
+#bvBookBar .bv-book-btns{display:inline-flex;gap:24px}
+.filters{display:flex;gap:24px;flex-wrap:wrap;padding:12px 0;border:0;background:none}
+.filters button{background:none;border:0;box-shadow:none;padding:6px 0;min-height:36px;
+  font-size:14px;font-weight:400;color:var(--muted);position:relative;cursor:pointer;transition:color .14s}
+.filters button:hover{color:var(--ink)}
+.filters button.active{color:var(--navy);font-weight:600;background:none}
+.filters button.active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--navy)}
+.filters .fcnt{font-size:12px;color:var(--faint);font-weight:400}
+.filters .rail-dot{display:none}
+.bv-legend{display:none}
+.import-row{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:4px 0 12px;
+  border-bottom:1px solid var(--hair);font-size:12px;color:var(--faint)}
+.import-row .btn,.btn.plain{background:none;border:0;box-shadow:none;color:var(--muted);
+  font-size:13px;font-weight:400;padding:0;min-height:36px;cursor:pointer;transition:color .14s}
+.import-row .btn:hover,.btn.plain:hover{color:var(--blue);background:none;border:0}
+.import-row .bic{display:none}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;font-size:13px;font-weight:600;
+  padding:8px 14px;min-height:36px;box-shadow:none;cursor:pointer;transition:background .14s}
+.btn:hover{background:#0057C2}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--hair2)}
+.btn.ghost:hover{background:var(--surface);border-color:var(--muted)}
+.btn.import-red,.btn.import-blue{background:none;color:var(--muted)}
+.btn.import-red:hover,.btn.import-blue:hover{background:none;color:var(--blue)}
+
+/* ---------- board ---------- */
+.casescard table{display:none}
+.bv-seg{display:none}
+.case-list{display:block}
+.bv-phases{display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px;padding-top:20px}
+.bv-phase{background:none;border:0;border-radius:0;padding:0;box-shadow:none}
+.bv-phase-head{display:flex;align-items:baseline;gap:8px;padding:0 0 8px;
+  border-bottom:1.5px solid var(--navy);margin:0;background:none}
+.bv-phase-head::before{content:"";width:7px;height:7px;border-radius:50%;align-self:center;flex:none;background:#2E7CD6}
+.bv-phase.p1 .bv-phase-head::before{background:#D98A00}
+.bv-phase.p2 .bv-phase-head::before{background:#1E9E63}
+.bv-phase-head h4{font-size:15px;font-weight:600;color:var(--navy);letter-spacing:0;text-transform:none}
+.bv-phase-head .bv-fyc{margin-left:auto;font-size:13px;color:var(--muted);font-weight:400}
+.bv-stage{padding:0;background:none}
+.bv-stage-name{display:flex;gap:6px;font-size:12px;font-weight:600;color:var(--muted);
+  letter-spacing:0;text-transform:none;padding:18px 0 4px}
+.bv-stage-name .bv-cnt{color:var(--faint);font-weight:400}
+.bv-case{display:block;width:calc(100% + 16px);margin:0 -8px;text-align:left;position:relative;
+  padding:14px 8px;border:0;border-radius:8px;background:none;box-shadow:none;cursor:pointer;transition:background .14s}
+.bv-case::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:1px;background:var(--hair)}
+.bv-case:hover{background:var(--hover)}
+.bv-case:active{background:var(--bubble)}
+.bv-who{font-size:15px;font-weight:500;color:var(--ink)}
+.bv-amt{font-size:14px;font-weight:500;color:var(--ink);float:right;white-space:nowrap}
+.bv-amt small{color:var(--faint);font-weight:400;font-size:12px}
+.bv-prod{font-size:13px;color:var(--muted);margin-top:2px;display:flex;justify-content:space-between;gap:12px}
+.bv-ask{font-size:12px}
+.sample-tag{font-size:11px;color:var(--faint);border:1px solid var(--hair2);border-radius:9px;padding:0 6px;margin-left:6px;vertical-align:2px}
+.pill{background:none;border:0;padding:0;font-size:13px;color:var(--muted);font-weight:400}
+.flag{color:var(--red);font-weight:600;font-size:12px}
+.dim{color:var(--muted)}
+.age.hot{color:var(--red);font-weight:600}
+.empty-cell{padding:24px 0;color:var(--faint);font-size:13px}
+#view-dash .card:not(.casescard){border-top:1px solid var(--hair);margin-top:28px;padding-top:16px}
+#view-dash .card:not(.casescard) h2{font-size:15px;font-weight:600;color:var(--navy)}
+#view-dash .card:not(.casescard) .card-sub{padding:2px 0 8px}
+.renew-row{display:flex;justify-content:space-between;gap:16px;padding:12px 0;
+  border-bottom:1px solid var(--hair);font-size:13px}
+.renew-row .who{font-weight:500;color:var(--ink)}
+.reset{color:var(--faint);font-size:12px;text-align:left;padding:24px 0 0;cursor:pointer}
+footer{color:var(--faint);font-size:12px;text-align:left;padding:8px 0 0;border:0}
+
+/* ---------- tasks / licenses / forms ---------- */
+.qa,.lic-form{display:flex;gap:10px;flex-wrap:wrap;padding:4px 0 16px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);
+  border:1px solid var(--hair2);border-radius:10px;padding:9px 12px;min-height:44px}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+.qa input{flex:1;min-width:180px}
+.lic-h{font-size:12px;font-weight:600;color:var(--muted);padding:24px 0 8px;letter-spacing:0;text-transform:none}
+#taskList,#licenses{border-top:1px solid var(--hair)}
+.task-row,.lic-row{display:flex;align-items:flex-start;gap:12px;padding:16px 0;
+  border-bottom:1px solid var(--hair);background:none;border-radius:0;box-shadow:none;min-height:52px}
+
+/* ---------- calendar ---------- */
+.cal-tools{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+#calTitle{font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.cal-nav{display:flex;align-items:center;gap:4px}
+.cal-nav .navbtn{width:36px;height:36px;border:0;background:none;border-radius:8px;
+  color:var(--muted);font-size:17px;cursor:pointer;display:grid;place-items:center}
+.cal-nav .navbtn:hover{color:var(--ink);background:var(--hover)}
+.mini-seg{display:flex;background:var(--bubble);border-radius:10px;padding:3px;margin-left:8px}
+.mini-seg button{font-size:13px;font-weight:500;color:var(--muted);min-height:34px;
+  padding:6px 18px;border:0;border-radius:8px;background:transparent;cursor:pointer}
+.mini-seg button:hover{color:var(--ink)}
+.mini-seg button.active{background:var(--surface);color:var(--navy);font-weight:600;
+  box-shadow:0 1px 3px rgba(16,24,40,.12)}
+@media (prefers-color-scheme:dark){.mini-seg button.active{background:#2E3748;color:#fff;box-shadow:none}}
+#view-cal .card-sub{padding:8px 0 16px}
+#calendar{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+
+/* ---------- Vera panel: clean ---------- */
+#vaPanel{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(420px,100vw);
+  background:var(--surface);box-shadow:var(--shadow);display:none;flex-direction:column;
+  padding:0;border:0;border-radius:0;margin:0}
+#vaPanel.open{display:flex}
+#vaPanel h2{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:600;
+  letter-spacing:-.01em;color:var(--ink);padding:28px 28px 0}
+#vaPanel .card-sub{display:none}
+.va-x{margin-left:auto;width:36px;height:36px;display:grid;place-items:center;color:var(--muted);
+  font-size:18px;border:0;border-radius:50%;background:var(--hover);cursor:pointer}
+.va-x:hover{color:var(--ink)}
+.va-credits{font-size:12px;color:var(--faint);padding:2px 28px 0 64px}
+.va-digest{padding:14px 28px 0;background:none;border:0;border-radius:0}
+.va-digest-toggle{display:flex;align-items:center;gap:6px;width:100%;min-height:44px;
+  background:none;border:0;font-size:13px;color:var(--muted);text-align:left;cursor:pointer;padding:0}
+.va-digest-toggle i{display:none}
+#vaDigestTitle{font-weight:400}
+#vaDigestTitle b{color:var(--ink);font-weight:600}
+.va-digest-date{color:var(--faint);font-size:12px}
+.va-digest-chev{color:var(--faint);transition:transform .18s}
+.va-digest-toggle[aria-expanded="true"] .va-digest-chev{transform:rotate(180deg)}
+#vaDigestBody{max-height:min(38dvh,320px);overflow-y:auto}
+.chat{flex:1;overflow-y:auto;padding:26px 28px 8px;display:flex;flex-direction:column;gap:28px;background:none}
+.chat .msg,.chat .turn{font-size:15px;line-height:1.65;color:var(--ink);background:none;border:0;
+  border-radius:0;padding:0;max-width:100%;box-shadow:none}
+.chat .msg.me,.chat .turn.me{align-self:flex-end;background:var(--bubble);border-radius:18px;
+  padding:10px 16px;max-width:88%}
+.chips-ai{display:flex;flex-wrap:wrap;gap:2px 22px;padding:0 28px;margin:0}
+.chips-ai button{background:none;border:0;box-shadow:none;font-size:13px;font-weight:500;
+  color:var(--muted);min-height:36px;padding:4px 0;cursor:pointer}
+.chips-ai button:hover{color:var(--blue);background:none}
+.va-nb{padding:8px 28px 0;background:none;border:0}
+.va-nb-toggle{background:none;border:0;font-size:13px;color:var(--muted);min-height:36px;cursor:pointer;padding:0}
+.ai-input{display:flex;gap:10px;align-items:flex-end;padding:14px 28px calc(24px + env(safe-area-inset-bottom));
+  background:none;border:0}
+.ai-input input{flex:1;font-size:16px;line-height:1.4;border:1px solid var(--hair2);
+  border-radius:22px;padding:11px 18px;min-height:44px;background:var(--surface)}
+.ai-input input:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
+.ai-input>button:last-child{background:var(--blue);color:#fff;border:0;border-radius:50%;
+  width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:17px;cursor:pointer}
+.ai-input>button:last-child:hover{background:#0057C2}
+.mic-btn{background:none;border:0;color:var(--muted);width:44px;height:44px;flex:none;
+  display:grid;place-items:center;cursor:pointer;border-radius:50%}
+.mic-btn:hover{color:var(--ink)}
+
+/* ---------- sheets / modals / support ---------- */
+.sheet-back{background:rgba(15,30,58,.28)}
+.sheet{background:var(--surface);border:0;border-radius:16px;box-shadow:var(--shadow);
+  padding:24px;color:var(--ink)}
+.sheet h3{font-size:20px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.sheet .meta{font-size:13px;color:var(--muted)}
+.sheet-close,.bv-wx{width:36px;height:36px;display:grid;place-items:center;color:var(--muted);
+  font-size:19px;border:0;border-radius:50%;background:var(--hover);cursor:pointer}
+#bvSupportPanel{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);
+  font-family:inherit;width:min(420px,100vw)}
+.sup-title{font-size:17px;font-weight:600;color:var(--ink)}
+.sup-sub{font-size:12px;color:var(--faint)}
+.sup-composer input{border-radius:22px;padding:11px 18px}
+.sup-composer button{background:var(--blue);color:#fff;border:0;border-radius:50%;width:44px;height:44px;cursor:pointer}
+#bvSupportBtn{display:none!important}
+.fr-logo{font-size:16px;font-weight:650;color:var(--navy)}
+.fr-logo span{color:var(--navy)}
+.fr-choice{background:none;border:0;border-top:1px solid var(--hair);border-radius:0;
+  text-align:left;padding:16px 0;cursor:pointer;width:100%}
+.fr-choice:hover{background:var(--hover)}
+
+/* ---------- auth gate ---------- */
+#authGate{background:var(--bg);color:var(--ink)}
+.gate-card{background:none;border:0;box-shadow:none}
+.gate-logo{font-size:20px;font-weight:650;letter-spacing:-.015em;color:var(--navy)}
+.gate-logo span{color:var(--navy)}
+.gate-mark{height:26px;width:auto}
+.gate-h{font-size:22px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.gate-sub{font-size:13px;color:var(--muted)}
+.gbtn{background:var(--blue);color:#fff;border:0;border-radius:10px;font-size:14px;font-weight:600;
+  min-height:46px;padding:10px 18px;cursor:pointer}
+.gbtn:hover{background:#0057C2}
+.gbtn.ghost,.gbtn.no-g{background:var(--surface);color:var(--ink);border:1px solid var(--hair2)}
+.gate-input{border-radius:10px}
+.gv-chip,.gv-glow{display:none}
+
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  body{padding:0 20px 104px}
+  .hright{gap:16px}
+  .kpis{grid-template-columns:1.45fr .8fr .95fr .8fr 1fr;padding:16px 0 12px}
+  .kpi{padding:0 8px}
+  .kpi:first-child{padding-left:0}
+  .kpi .num{font-size:17px;line-height:22px;letter-spacing:-.03em}
+  .kpi .lbl{letter-spacing:.01em}
+  .kpi .ksub{display:none}
+  .filters{gap:16px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filters button{white-space:nowrap}
+  .import-row{gap:16px}
+  .bv-phases{grid-template-columns:1fr;gap:24px}
+  .bv-case{padding:12px 8px;min-height:56px}
+  .seg button{min-height:62px}
+  .cal-tools{flex-direction:column;align-items:stretch;gap:12px}
+  .cal-nav{justify-content:flex-end}
+  .mini-seg{flex:1;margin-left:0}
+  .mini-seg button{flex:1;min-height:40px;padding:6px 0;font-size:14px}
+  .sheet{border-radius:16px 16px 0 0}
+  #vaPanel{width:100vw}
+  .qa input{min-width:140px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* legacy specificity wins */
+body header{flex-direction:row;align-items:center;text-align:left;padding:0;gap:16px}
+body .logo{font-size:16px;font-weight:650;letter-spacing:-.015em}
+body .kpis{background:none;border:0;box-shadow:none;border-radius:0}
+body .kpis .kpi{display:block;order:initial!important;flex-direction:initial;border-top:0;border-bottom:0;border-right:0}
+body .kpis .kpi .num{order:initial;color:var(--ink)}
+body .kpis .kpi.bad .num{color:var(--red)}
+body .kpis .kpi .lbl{order:initial}
+body .bv-phase{background:none!important}
+body .bv-case{display:block;background:none;border:0}
+body .bv-who{white-space:normal}
+body .layout{display:block;grid-template-columns:none}
+body .card{background:none}
+body .seg button{text-transform:none;letter-spacing:0}
+body .filters button{text-transform:none}
+body .logo{gap:0}
+body .logo .logo-mark{margin-right:10px}
+body .bv-phase.p0 .bv-phase-head h4,body .bv-phase.p1 .bv-phase-head h4,body .bv-phase.p2 .bv-phase-head h4{color:var(--navy)}
+body .bv-phase.p0 .bv-stage-name,body .bv-phase.p1 .bv-stage-name,body .bv-phase.p2 .bv-stage-name{color:var(--muted)}
+body .bv-ask{font-size:13px;font-weight:400;color:var(--muted);letter-spacing:0}
+body .bv-task{display:flex;justify-content:space-between;gap:12px;margin-top:2px}
+body .bv-when{background:none!important;border:0!important;padding:0;font-size:13px;color:var(--muted);font-weight:400;white-space:nowrap}
+body .bv-when.over,body .bv-when.urgent{color:var(--red);font-weight:600}
+body .bv-when.soon{color:var(--amber);font-weight:600}
+body .import-row .btn{border:0!important;background:none!important;box-shadow:none}
+.casescard{position:relative}
+.bv-card-head{position:absolute;top:0;right:0;padding:12px 0 0;z-index:2}
+.filters{padding-right:220px}
+@media (max-width:760px){
+  body .kpis{grid-template-columns:1.45fr .8fr .95fr .8fr 1fr!important;padding:16px 0 12px}
+  body .kpi:nth-child(4){grid-column:auto;flex-direction:initial}
+  .filters{padding-right:150px}
+  .bv-card-head{gap:8px}
+  #bvBookBar .bv-book-btns{gap:16px}
+}
+body .bv-phase-head h4::before{content:none;display:none}
+body #vaPanel{height:100dvh;max-height:none;top:0;bottom:0;left:auto;transform:none}
+body .ai-input{width:100%;box-sizing:border-box}
+body .ai-input input{min-width:0}
+@media (max-width:760px){
+  body .kpis{grid-template-columns:1.25fr .55fr 1.15fr .6fr .9fr!important}
+  body .kpi .num{font-size:16px}
+  .bv-card-head{position:static;justify-content:flex-end;padding:8px 0 0}
+  .filters{padding-right:0}
+}
+body .mday{background:transparent;border:0;border-top:1px solid var(--hair);border-radius:0}
+body .mnum{font-size:14px;font-weight:500;width:28px;height:28px;line-height:28px;margin:0 auto}
+body .mday.today .mnum{background:var(--blue);color:#fff;font-weight:600}
+body .mhead div{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+@media (max-width:760px){
+  body .mchip{display:inline-block;width:7px;height:7px;border-radius:50%;padding:0;margin:2px 2px 0;
+    color:transparent!important;font-size:0;overflow:hidden;vertical-align:top}
+  body .mmore{display:none}
+  body .mday{text-align:center;min-height:60px;padding:6px 2px 12px}
+}
+body .lic-summary{gap:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:16px 0;margin:0 0 16px}
+body .lic-sum{border:0;border-left:1px solid var(--hair);border-radius:0;background:none;padding:0 16px;text-align:left}
+body .lic-sum:first-child{border-left:0;padding-left:0}
+body .lic-sum b{font-size:28px;line-height:32px;font-weight:500;letter-spacing:-.02em;color:var(--ink)}
+body .lic-sum b.lic-red{color:var(--red)} body .lic-sum b.lic-amber{color:var(--amber)}
+body .lic-sum span{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+body .lic{border:0;border-bottom:1px solid var(--hair);border-radius:0;background:none;box-shadow:none;padding:16px 0}
+body .chip-lbl{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0}
+@media (max-width:760px){
+  body .lic-sum{padding:0 8px} body .lic-sum:first-child{padding-left:0}
+  body .lic-sum b{font-size:20px;line-height:24px}
+  body .ev{display:inline-block;width:7px;height:7px;border-radius:50%;padding:0;margin:2px;
+    color:transparent!important;font-size:0;overflow:hidden}
+  body .ev .tm{display:none}
+  body .day{text-align:center}
+}
+body .lic-due{border:0;border-bottom:1px solid var(--hair);border-radius:0;background:none;padding:16px 0;margin:0}
+body .lic-kind{font-size:12px;font-weight:600;color:var(--muted);text-transform:none;letter-spacing:0;background:none}
+
+</style>
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
@@ -1454,7 +1835,7 @@
 <div class="wrap">
   <header>
     <div class="logo"><img class="logo-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">Book<span>View</span></div>
-    <div class="tagline">Your whole pipeline. One screen.</div>
+    <div class="hright"><button id="tab-support" onclick="window.bvSupportTab&&bvSupportTab()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button><button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button></div>
     
   </header>
 
@@ -1462,23 +1843,9 @@
     <div class="seg-inner seg3">
       <button id="tab-dash" class="active" onclick="showTab('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Dashboard</button>
       <button id="tab-tasks" onclick="showTab('tasks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 5.2 7.9 8.6 4.6M3.5 12.2l1.7 1.7 3.4-3.3M3.5 18.2l1.7 1.7 3.4-3.3M12 6h9M12 12h9M12 18h9"/></svg>Tasks</button>
-      <button id="tab-lic" onclick="showTab('lic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>Licenses</button>
       <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
+      <button id="tab-lic" onclick="showTab('lic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>Licenses</button>
       <button id="tab-cal" onclick="showTab('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
-      <!-- FIX-001 (AJ, Dec 12 2026): Support visible to EVERY
-           signed-in user — one ongoing chat, no tickets. Always
-           rendered, so the bar always has 7 slots and Vera stays
-           dead-center (audit contradiction #5). bvSupportTab()
-           routes by role: agents (incl. viewers) get their one
-           persistent thread panel; staff get the inbox. The
-           window guard keeps the tab inert in demo mode, where
-           the cloud layer (and its handlers) never loads. -->
-      <button id="tab-support" onclick="window.bvSupportTab&&bvSupportTab()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button>
-      <!-- AJ (Dec 5): Sign out lives in the bar too, so everything sits
-           in one place — same bvSignOut() handler as the floating pill.
-           (Dec 8: the bar is now at the bottom at EVERY width and the
-           floating pill is retired — this button is the sign-out path.) -->
-      <button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button>
     </div>
   </div>
 
@@ -1626,7 +1993,7 @@
     <!-- AI ASSISTANT -->
     <aside class="card ai" id="vaPanel">
       <h2><span class="orb-tile lg"><canvas class="va-orb" width="76" height="76"></canvas></span>Vera<button class="va-x" onclick="closeVA()" aria-label="Close Vera">×</button></h2>
-      <p class="card-sub">Your Virtual Assistant. Talk instead of typing into forms — drafts are shown before anything is saved.</p>
+      
       <div class="va-credits" id="vaCredits"></div>
       <!-- Vera's background patrol digest (Deploy 5): latest "needs
            you" card. Behavior in bookview-cloud.js; hidden until the
@@ -1668,7 +2035,7 @@
         </div>
       </section>
       <div class="ai-input">
-        <input id="aiText" type="text" placeholder="Message Vera" autocomplete="off">
+        <input id="aiText" type="text" placeholder="Ask Vera" autocomplete="off">
         <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
         <button onclick="sendAI()" aria-label="Send">↑</button>
       </div>
@@ -1967,13 +2334,16 @@ function renderKPIs(){
   const stuckMoney = stuck.reduce((a,c) => a + myFyc(c), 0);
   const q = quarterOf({age: 0});
   const produced = active.filter(c => DONE.includes(statusOf(c)) && quarterOf(c) === q).reduce((a,c) => a + myFyc(c), 0);
+  /* Phase 2 design: mockup order Production/Cases/Pending/Stuck/
+     Renewals; values and definitions unchanged, sublabels state
+     each scope honestly. */
   document.getElementById("kpis").innerHTML =
-    kpi(inflight.length, "Cases") +
-    kpi(stuck.length, "Stuck", "bad") +
-    kpi(money(pending), "Pending") +
-    kpi(money(produced), "Production") +
-    kpi(S.renewals.length, "Renewals");
-  function kpi(n, l, cls){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(l) + '</div></div>'; }
+    kpi(money(produced), "Production", "", "This quarter, my FYC") +
+    kpi(inflight.length, "Cases", "", "In flight") +
+    kpi(money(pending), "Pending", "", "In-flight FYC") +
+    kpi(stuck.length, "Stuck", "bad", "Needs action") +
+    kpi(S.renewals.length, "Renewals", "", "Next 30 days");
+  function kpi(n, l, cls, sub){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(l) + '</div><div class="ksub">' + esc(sub||"") + '</div></div>'; }
   renderProduction();
 }
 const STATUSES = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"];

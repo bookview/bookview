@@ -2145,6 +2145,16 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  // FIX-001 restored (design deploy, Dec 14 2026): Support is ONE
+  // ongoing chat; routing by role only — staff get the inbox,
+  // everyone else their single persistent thread panel. The scale
+  // batch-1 client had dropped this router, leaving the Support
+  // button inert; restored here without touching idempotency.
+  function supRoute(isSupport) { return isSupport ? "inbox" : "panel"; }
+  window.bvSupportTab = function () {
+    if (supRoute(SUP.isSupport) === "inbox") window.bvShowSupport();
+    else window.bvSupportToggle();
+  };
   function supWhen(iso) {
     var d = new Date(iso);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " +
@@ -2158,15 +2168,22 @@
     supBadge();
   }
   function supBadge() {
-    var badge = document.getElementById("bvSupportBadge");
-    if (!badge || !SUP.thread) { if (badge) badge.style.display = "none"; return; }
+    var badges = ["bvSupportTabBadge", "bvSupportBadge"]
+      .map(function (id) { return document.getElementById(id); })
+      .filter(Boolean);
+    if (!SUP.thread) {
+      badges.forEach(function (b) { b.style.display = "none"; });
+      return;
+    }
     var seen = "";
     try { seen = localStorage.getItem(supSeenKey()) || ""; } catch (e) { /* ignore */ }
     var n = SUP.messages.filter(function (m) {
       return m.sender !== "user" && (!seen || m.created_at > seen);
     }).length;
-    badge.textContent = n > 9 ? "9+" : String(n);
-    badge.style.display = n > 0 && !supPanelOpen() ? "" : "none";
+    badges.forEach(function (b) {
+      b.textContent = n > 9 ? "9+" : String(n);
+      b.style.display = n > 0 && !supPanelOpen() ? "" : "none";
+    });
   }
   function supPanelOpen() {
     var p = document.getElementById("bvSupportPanel");
