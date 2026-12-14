@@ -1700,7 +1700,10 @@ body .import-row .btn{border:0!important;background:none!important;box-shadow:no
   #bvBookBar .bv-book-btns{gap:16px}
 }
 body .bv-phase-head h4::before{content:none;display:none}
-body #vaPanel{height:100dvh;max-height:none;top:0;bottom:0;left:auto;transform:none}
+body #vaPanel{height:var(--bv-vvh,100dvh);max-height:none;top:0;bottom:auto;left:auto;transform:none}
+body #vaPanel .chat{min-height:0}
+body #vaPanel>*{flex:none}
+body #vaPanel .chat{flex:1 1 auto}
 body .ai-input{width:100%;box-sizing:border-box}
 body .ai-input input{min-width:0}
 @media (max-width:760px){
