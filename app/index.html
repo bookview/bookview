@@ -2217,8 +2217,6 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
     </aside>
   </div>
 
-  <div class="reset" onclick="resetDemo()">Reset demo data</div>
-  <footer>BookView LLC — a dashboard, not a CRM.</footer>
 </div>
 
 <!-- MOBILE TAB BAR (app format) -->
@@ -2289,20 +2287,6 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
         <button class="btn" id="importGo" onclick="doImport()">Import</button>
         <button class="btn ghost" onclick="backImport()">Back</button>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- FIRST RUN (v4.0) -->
-<div class="sheet-back" id="firstrunBack">
-  <div class="sheet fr-sheet">
-    <div class="fr-logo">Book<span>View</span></div>
-    <h3>Your whole pipeline. One screen.</h3>
-    <p class="dim">BookView is a dashboard, not a CRM — one view across every carrier and line, and it never stores client identifiers. Cases are labels only: a first name, initials, and a number. How do you want to start?</p>
-    <div class="fr-choices">
-      <button class="fr-choice" onclick="frChoose('explore')"><b>Explore the demo book</b><span>Look around a sample book of 14 cases first.</span></button>
-      <button class="fr-choice" onclick="frChoose('import')"><b>Import my book</b><span>Bring a carrier CSV — identifiers are stripped on your device.</span></button>
-      <button class="fr-choice" onclick="frChoose('empty')"><b>Start empty</b><span>A clean board — add cases by talking to Vera.</span></button>
     </div>
   </div>
 </div>
@@ -2485,7 +2469,6 @@ try {
 /* Nov 24, 2026: included VA tasks rose from 300 to 1,000 — lift any balance still sitting at the old seed value. */
 if (S.vaCredits === 300){ S.vaCredits = 1000; save(); }
 function save(){ try{ localStorage.setItem(bvCacheKey("bookviewV8"), JSON.stringify(S)); }catch(e){} }
-function resetDemo(){ try{ localStorage.removeItem(bvCacheKey("bookviewV8")); }catch(e){} location.reload(); }
 
 const money = n => "$" + (Number(n) || 0).toLocaleString(); /* Phase 2: numeric coercion — money() output rides innerHTML */
 const openTasks = c => c.tasks.filter(t => !t.done);
@@ -4715,7 +4698,7 @@ const CHIPS = ["What\u2019s stuck?", "Add a case", "What\u2019s on my Thursday?"
 document.getElementById("chips").innerHTML =
   ["What needs attention?","Add a case","What\u2019s stuck?"].map(t =>
     '<button type="button" onclick="chipSend(this)">' + t + '</button>').join("");
-function chipSend(b){ document.getElementById("aiText").value = b.textContent; sendAI(); }
+function chipSend(b){ if (window.__bvVeraInFlight) return; document.getElementById("aiText").value = b.textContent; sendAI(); }
 
 function stuckText(){
   const st = S.cases.filter(c => isStuck(c));
@@ -5058,25 +5041,29 @@ function renderCredits(){
   const el = document.getElementById("vaCredits"); if (!el) return;
   const n = creditsLeft();
   el.className = "va-credits" + (n <= 0 ? " out" : n < 100 ? " low" : "");
-  el.innerHTML = "<span>" + esc(n) + " tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
+  el.innerHTML = "<span>" + esc(n) + " Vera tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
 }
 function demoTopUp(){
   S.vaCredits = creditsLeft() + 1000; save(); renderCredits();
   botText("1,000 tasks added. Your balance is " + creditsLeft() + ".");
 }
 function sendAI(){
+  if (window.__bvVeraInFlight) return;
   const inp = document.getElementById("aiText");
   const v = inp.value.trim(); if (!v) return;
-  if (creditsLeft() <= 0){
-    inp.value = "";
-    botText("You\u2019re out of Vera tasks. Your board works as normal \u2014 tasks only cover Vera. Top up to keep going, or wait for next month\u2019s 1,000.");
+  window.__bvVeraInFlight = true;
+  try {
+    if (creditsLeft() <= 0){
+      inp.value = "";
+      botText("You\u2019re out of Vera tasks. Your board works as normal \u2014 tasks only cover Vera. Top up to keep going, or wait for next month\u2019s 1,000.");
+      renderCredits();
+      return;
+    }
+    const sug = document.getElementById("chips"); if (sug) sug.style.display = "none";
+    S.vaCredits = creditsLeft() - 1; save();
+    inp.value = ""; userMsg(v); handleAI(v);
     renderCredits();
-    return;
-  }
-  const sug = document.getElementById("chips"); if (sug) sug.style.display = "none";
-  S.vaCredits = creditsLeft() - 1; save();
-  inp.value = ""; userMsg(v); handleAI(v);
-  renderCredits();
+  } finally { window.__bvVeraInFlight = false; }
 }
 document.getElementById("aiText").addEventListener("keydown", e => { if (e.key === "Enter") sendAI(); });
 
@@ -5419,17 +5406,6 @@ function addLicenseForm(){
     : ", renewal " + fmtDate(exp) + ", and it's on the calendar."));
 }
 
-function frChoose(mode){
-  S.onboarded = true;
-  if (mode === "empty"){
-    S = {cases: [], renewals: [], licenses: [], events: [], onboarded: true};
-    save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderRenewals(); renderLicenses(); renderCalendar();
-  } else save();
-  document.getElementById("firstrunBack").classList.remove("open");
-  if (mode === "import") openImport();
-}
-function maybeFirstRun(){ if (!S.onboarded) document.getElementById("firstrunBack").classList.add("open"); }
-
 function drawOrb(ctx, S, t){
   ctx.clearRect(0, 0, S, S);
   const cx = S / 2, cy = S / 2, R = S * 0.38, u = S / 76;
@@ -5479,7 +5455,6 @@ function drawOrb(ctx, S, t){
   requestAnimationFrame(loop);
 })();
 
-maybeFirstRun();
 </script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>

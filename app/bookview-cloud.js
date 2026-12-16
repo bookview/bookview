@@ -400,8 +400,6 @@
         var bal = rs[5].data || {};
         S = rowsToState(BV.boardId, rs[0].data, rs[1].data, rs[2].data, rs[3].data, rs[4].data, bal.tasks_left);
         buildBase(rs[0].data, rs[1].data, rs[2].data, rs[3].data, rs[4].data);
-        var fr = document.getElementById("firstrunBack");
-        if (fr) fr.classList.remove("open");
         renderAll();
         setPill("Cloud board loaded ✓", false);
         // Batch 1: Vera's notebook rides the board load (fire and
@@ -1246,7 +1244,7 @@
       : "k-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
   }
   window.bvRetryVera = function () {
-    if (!lastCloudMiss) return;
+    if (!lastCloudMiss || window.__bvVeraInFlight) return;
     var inp = document.getElementById("aiText");
     if (inp) inp.value = lastCloudMiss;
     pendingSendKey = lastCloudMissKey;
@@ -1386,9 +1384,20 @@
   }
 
   window.sendAI = function () {
+    // In-flight guard: a chip double-tap or a second Enter/send
+    // while Vera is still answering must not fire a second cloud
+    // call (double charge / duplicate draft). The flag is set
+    // before the viewer/guardrail early returns (which reset it)
+    // and cleared in a finally once the cloud call settles, so
+    // Try again after a failure is never blocked. chipSend in
+    // index.html checks the same flag before touching the composer.
+    if (window.__bvVeraInFlight) return;
     var inp = document.getElementById("aiText");
     var v = (inp.value || "").trim();
     if (!v) return;
+    window.__bvVeraInFlight = true;
+    var thinking = null, sendKey = "";
+    try {
     var history = collectVAHistory();
     inp.value = "";
     userMsg(v);
@@ -1398,24 +1407,26 @@
     // too; this is the friendly front door of the same rule).
     if (BV.role === "viewer") {
       botPlain("You have view-only access to this book, so I can't change it for you. If you need to make changes, ask the book's owner for editor access.");
+      window.__bvVeraInFlight = false;
       return;
     }
 
     // Same hard guardrail as the demo assistant (server re-checks too).
     if (/\d{3}-\d{2}-\d{4}/.test(v) || /\b(ssn|social security|date of birth|policy number|account number)\b/i.test(v)) {
       botPlain("⛔ I can't take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like “John M. S. 12”.");
+      window.__bvVeraInFlight = false;
       return;
     }
 
     botPlain("…");
-    var thinking = chat.lastChild;
+    thinking = chat.lastChild;
     // FIX-002: tell the server which drafts are on screen so a new
     // fact about the same case amends the open draft (one card per
     // case) instead of leaving a stale card behind.
     var openDraftIds = (window.__bvOpenDraftIds && window.__bvOpenDraftIds()) || [];
-    var sendKey = pendingSendKey || bvIdemKey();
+    sendKey = pendingSendKey || bvIdemKey();
     pendingSendKey = "";
-    invokeVA({ action: "draft", message: v, history: history, open_draft_ids: openDraftIds, idempotency_key: sendKey }, 60000).then(function (data) {
+    return invokeVA({ action: "draft", message: v, history: history, open_draft_ids: openDraftIds, idempotency_key: sendKey }, 60000).then(function (data) {
       if (thinking && thinking.parentNode) thinking.remove();
       if (!data || data.error) {
         // FIX-019: stale session first — retrying can never fix a
@@ -1448,7 +1459,7 @@
         }
         lastCloudMiss = v;
         lastCloudMissKey = sendKey;
-        botMsg("I couldn't reach Vera's cloud brain just now — try again in a moment." +
+        botMsg("I couldn't reach Vera just now — try again in a moment." +
           '<br><button class="okbtn" onclick="bvRetryVera()">Try again</button> ' +
           '<button class="okbtn" onclick="bvBuiltInHelp()">Use built-in help</button>');
         return;
@@ -1521,7 +1532,7 @@
             // FIX-019: confirm hit a stale session — nothing saved.
             bvAuthExpiredMsg("Nothing was saved.");
           } else if (res && /^invoke_/.test(res.error || "")) {
-            botPlain("I couldn't reach Vera's cloud brain just now — try again in a moment.");
+            botPlain("I couldn't reach Vera just now — try again in a moment.");
           } else {
             botPlain("Couldn't save that — " + ((res && res.error) || "please try again") + ". Nothing was written.");
           }
@@ -1547,7 +1558,15 @@
       lastCloudMissKey = sendKey;
       botMsg("Something glitched on this device before Vera could answer — nothing was charged." +
         '<br><button class="okbtn" onclick="bvRetryVera()">Try again</button>');
+    }).finally(function () {
+      window.__bvVeraInFlight = false;
     });
+    } catch (e) {
+      // A synchronous failure before the cloud call must not
+      // wedge the guard shut for the rest of the session.
+      window.__bvVeraInFlight = false;
+      throw e;
+    }
   };
 
 
