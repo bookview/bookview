@@ -252,6 +252,117 @@
   /* v15 demo-feel pass: scroll cue above the demo frame, visible at all widths */
   .demo-hint-top{text-align:center;color:var(--mut);font-size:13.5px;margin:0 auto 12px}
 </style>
+<style>
+/* DESIGN PASS landing (AJ approved Dec 16) — same tokens as app.
+   Copy, form, demo srcdoc untouched. */
+:root{--ink:#1d1d1f;--body:#1d1d1f;--mut:#6e6e73;--line:rgba(0,0,0,.09);
+  --bg:#f5f5f7;--soft:#fff;--blue:#0071e3;--blue-d:#0071e3;--green:#1d8a3f;
+  --purple:#0071e3;--orange:#d70015;--pink:#0071e3;
+  --shadow-lg:none;--shadow-sm:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55}
+.wrap,.nav-in{max-width:1064px}
+nav{background:color-mix(in srgb,#fff 86%,transparent);backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--line)}
+.nav-in{padding:16px 28px}
+.logo-img{display:none}
+.logo::after{content:"BookView";font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.navlinks a{font-size:13px;color:var(--mut)}
+.nav-cta .signin{font-size:13px;color:var(--mut);font-weight:600}
+.btn{background:var(--blue);border:1px solid var(--blue);color:#fff;font-size:15px;
+  font-weight:600;padding:12px 24px;border-radius:999px;box-shadow:none}
+.btn:hover{background:var(--blue);filter:brightness(.94);transform:none;box-shadow:none}
+.btn.ghost{background:#fff;color:var(--blue);border:1px solid var(--line)}
+.btn.big{font-size:15px;padding:14px 28px}
+.hero{padding:56px 0 26px}
+.kicker{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut);margin-bottom:16px}
+h1{font-size:48px;line-height:1.05;font-weight:700;letter-spacing:-.035em;color:var(--ink);margin-bottom:18px}
+.sub{font-size:17px;line-height:1.55;color:var(--mut);margin-bottom:24px}
+.htag{background:rgba(120,120,128,.1);color:var(--mut);font-size:13px;font-weight:600;padding:6px 13px}
+.htag.on{background:rgba(0,113,227,.1);color:var(--blue)}
+.micro{font-size:13px;color:var(--mut)}
+.hv-glow,.hv-chip{display:none!important}
+.hero-visual{min-height:0}
+.hv-video{position:relative;top:auto;transform:none;width:100%;border:1px solid var(--line);
+  border-radius:14px;box-shadow:none;background:#fff}
+.demo-h{font-size:28px;font-weight:700;letter-spacing:-.025em;color:var(--ink)}
+.demo-frame{border:1px solid var(--line);border-radius:14px;box-shadow:none;background:#fff}
+.demo-bar{border-bottom:1px solid var(--line);background:#fff}
+.demo-url{background:rgba(120,120,128,.1);border:0;color:var(--mut);font-size:12px}
+.demo-cap{font-size:13px;color:var(--mut)} .demo-cap.strong{color:var(--green)}
+.stat{font-size:13px;color:var(--mut)} .stat b{font-size:17px;color:var(--ink);font-weight:700}
+.pricing-band,section.features,.va-band{background:#fff;border:1px solid var(--line);
+  border-radius:14px;box-shadow:none}
+.pricing-eyebrow,.sec-kicker{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--mut)}
+.pricing-band-sub{font-size:15px;color:var(--mut)}
+.tier-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:none;padding:28px}
+.tier-card.featured{border:1px solid var(--blue);box-shadow:none}
+.tier-badge{background:var(--blue);font-size:11px;letter-spacing:.06em}
+.tier-amount{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.tier-amount span{font-size:13px;color:var(--mut)}
+.tier-tasks{font-size:17px;font-weight:700;color:var(--blue)}
+.tier-tasks span{font-size:13px;color:var(--mut)}
+.pricing-includes li{font-size:15px;font-weight:400;color:var(--ink)}
+section{padding:72px 0 12px}
+h2{font-size:28px;font-weight:700;letter-spacing:-.025em;color:var(--ink);margin-bottom:12px}
+.lead{font-size:17px;line-height:1.55;color:var(--mut);margin-bottom:32px}
+.card,.col,.price{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:none;padding:24px}
+.card:hover{transform:none;box-shadow:none}
+.chip{width:40px;height:40px;border-radius:12px;font-size:17px;box-shadow:none;background:rgba(0,113,227,.1)!important;color:var(--blue)!important}
+.card h3,.col h3{font-size:17px;font-weight:700;color:var(--ink)}
+.card p,.col li,.price li{font-size:15px;color:var(--mut);line-height:1.55}
+section.features{padding:48px 36px}
+section.features .card{padding:24px}
+section.features .card h3{font-size:17px}
+section.features .card p{font-size:15px}
+section.features .chip{width:40px;height:40px;border-radius:12px;font-size:17px;box-shadow:none}
+.va-band{padding:40px}
+.va-points li{font-size:15px;color:var(--ink)}
+.va-meter{background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:none;padding:24px}
+.va-meter .big{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.va-meter .big span{font-size:13px;color:var(--mut)}
+.va-meter p{font-size:13px;color:var(--mut)}
+.col.good{border-color:var(--blue);box-shadow:none}
+.price .big{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.price .per{font-size:13px;color:var(--mut)}
+.signup{background:#fff;border:1px solid var(--line);border-radius:14px;padding:48px 34px;
+  margin:72px 0 10px;color:var(--ink);box-shadow:none}
+.signup h2{color:var(--ink);font-size:28px}
+.signup p{color:var(--mut);font-size:15px}
+input[type=email]{background:rgba(120,120,128,.1);border:0;color:var(--ink);
+  padding:14px 20px;border-radius:999px;font-size:15px}
+input[type=email]:focus{box-shadow:none;outline:2px solid var(--blue)}
+.signup .btn{background:var(--blue);color:#fff;border-color:var(--blue);box-shadow:none}
+.signup .btn:hover{background:var(--blue);filter:brightness(.94)}
+.thanks{color:var(--green)}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+@media(max-width:820px){
+  .nav-in{padding:12px 18px}.wrap{padding:0 18px}
+  .hero{padding:40px 0 10px}
+  h1{font-size:34px;letter-spacing:-.03em}
+  .sub{font-size:17px}
+  .hero-visual{border:0;border-radius:14px;padding:0;background:none;margin-top:24px}
+  .hv-video{border-radius:14px;box-shadow:none}
+  .demo-h{font-size:24px}
+  section{padding:56px 0 8px} h2{font-size:24px} .lead{font-size:15px}
+  section.features{padding:32px 18px;border-radius:14px}
+  .va-band{padding:28px 20px;border-radius:14px}
+  .pricing-band{padding:24px 16px;border-radius:14px}
+  .signup{padding:36px 20px;border-radius:14px}
+  .signup h2{font-size:24px}
+  input[type=email]{font-size:16px}
+}
+@media (prefers-color-scheme:dark){
+  :root{--ink:#f5f5f7;--body:#f5f5f7;--mut:#98989f;--line:rgba(255,255,255,.12);
+    --bg:#000;--soft:#1c1c1e;--blue:#2997ff;--blue-d:#2997ff;--green:#30d158}
+  nav{background:color-mix(in srgb,#1c1c1e 86%,transparent)}
+  .btn.ghost,.demo-frame,.demo-bar,.pricing-band,section.features,.va-band,
+  .tier-card,.card,.col,.price,.signup{background:#1c1c1e}
+  .hv-video{background:#1c1c1e}
+  .va-meter{background:#000}
+  input[type=email]{background:rgba(120,120,128,.18);color:var(--ink)}
+}
+</style>
 </head>
 <body>
 
