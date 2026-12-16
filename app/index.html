@@ -1613,7 +1613,7 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .chat .msg,.chat .turn{font-size:15px;line-height:1.6;color:var(--ink);background:none;border:0;
   border-radius:0;padding:0;max-width:100%;box-shadow:none;white-space:pre-wrap;word-break:break-word}
 .chat .msg.user,.chat .msg.me,.chat .turn.me{align-self:flex-end;
-  background:var(--blue-soft);border:1px solid var(--hair);
+  background:#007AFF;border:0;color:#fff;
   border-radius:18px;border-bottom-right-radius:6px;
   padding:9px 14px;max-width:85%;margin-top:10px}
 .chat .msg.bot{position:relative;align-self:flex-start;max-width:96%;
@@ -1915,7 +1915,7 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
 .sup-msg{font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
 .sup-msg.support,.sup-msg.vera{align-self:flex-start;max-width:94%;background:none;border:0;
   color:var(--ink);padding:1px 0;border-radius:0}
-.sup-msg.user{align-self:flex-end;max-width:88%;background:var(--bubble);color:var(--ink);
+.sup-msg.user{align-self:flex-end;max-width:88%;background:#007AFF;color:#fff;
   border-radius:18px;padding:10px 16px}
 .sup-msg.user.grp-first{margin-top:10px}
 .sup-msg.user.tail-me{border-bottom-right-radius:6px}
@@ -1963,7 +1963,10 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
   .sup-err{margin-left:20px;margin-right:20px}
 }
 </style>
-</head>
+<style>/* iMessage blue user bubbles (AJ Dec 16) */
+@media (prefers-color-scheme:dark){.chat .msg.user,.chat .msg.me,.chat .turn.me,.sup-msg.user{background:#0A84FF;color:#fff}}
+.chat .msg.user .msg-time{color:rgba(255,255,255,.75)}
+<style>#tab-tasks{position:relative}#tab-tasks .va-badge{position:absolute;top:2px;right:8px}</style></head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
 <div id="authGate">
@@ -2134,6 +2137,20 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
             <datalist id="qaCases"></datalist>
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
+      <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
+           not in the Vera panel. Behavior in bookview-cloud.js. -->
+      <section class="va-digest" id="vaDigest" hidden aria-label="Needs you">
+        <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
+             expanding on tap. Behavior in bookview-cloud.js. -->
+        <button class="va-digest-toggle" id="vaDigestToggle" type="button"
+          aria-expanded="false" aria-controls="vaDigestBody">
+          <i aria-hidden="true"></i><span id="vaDigestTitle">Needs you</span>
+          <span class="va-digest-date" id="vaDigestDate"></span>
+          <span class="va-digest-chev" aria-hidden="true">▾</span>
+        </button>
+        <div id="vaDigestBody" hidden></div>
+        <div class="va-digest-err" id="vaDigestErr" role="alert"></div>
+      </section>
           <div id="taskList"></div>
         </div>
       </section>
@@ -2208,6 +2225,7 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
             </div>
             <div style="margin-top:12px">
               <button class="sup-quiet-btn" id="supCloseBtn" onclick="bvSupportToggleClose()">Mark resolved</button>
+              <button class="sup-quiet-btn" id="supArchiveBtn" onclick="bvSupportArchive()">Archive conversation</button>
             </div>
           </div>
         </div>
@@ -2219,21 +2237,6 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
       <h2><span class="orb-tile lg"><canvas class="va-orb" width="76" height="76"></canvas></span>Vera<button class="va-x" onclick="closeVA()" aria-label="Close Vera">×</button></h2>
       
       <div class="va-credits" id="vaCredits"></div>
-      <!-- Vera's background patrol digest (Deploy 5): latest "needs
-           you" card. Behavior in bookview-cloud.js; hidden until the
-           cloud layer confirms the digest tables answer. -->
-      <section class="va-digest" id="vaDigest" hidden aria-label="Needs you">
-        <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
-             expanding on tap. Behavior in bookview-cloud.js. -->
-        <button class="va-digest-toggle" id="vaDigestToggle" type="button"
-          aria-expanded="false" aria-controls="vaDigestBody">
-          <i aria-hidden="true"></i><span id="vaDigestTitle">Needs you</span>
-          <span class="va-digest-date" id="vaDigestDate"></span>
-          <span class="va-digest-chev" aria-hidden="true">▾</span>
-        </button>
-        <div id="vaDigestBody" hidden></div>
-        <div class="va-digest-err" id="vaDigestErr" role="alert"></div>
-      </section>
       <!-- Drafts tray (Dec 16, 2026): every Vera draft still
            waiting on the agent, in one place — confirm or cancel
            without hunting through the chat. Behavior in
@@ -2247,7 +2250,6 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
         <div class="va-drafts-body" id="vaDraftsBody" hidden></div>
       </section>
       <div class="chat" id="chat"></div>
-      <div class="chips-ai" id="chips"></div>
       <!-- Vera's notebook (Batch 1): durable notes Vera carries.
            Behavior in bookview-cloud.js; hidden until the cloud
            layer confirms the notes table answers. Phase 2 Batch 1
@@ -4832,13 +4834,8 @@ function applyUpdateFieldsFB(c, fields){
   }
   return parts;
 }
-const CHIPS = ["What\u2019s stuck?", "Add a case", "What\u2019s on my Thursday?", "When does my Arizona license expire?", "Am I appointed with Foresters in Arizona?", "What\u2019s awaiting funds?"];
-/* Fidelity fix: quiet text suggestions like the mockup (was
-   cleared, leaving Vera an empty void). */
-document.getElementById("chips").innerHTML =
-  ["What needs attention?","Add a case","What\u2019s stuck?"].map(t =>
-    '<button type="button" onclick="chipSend(this)">' + t + '</button>').join("");
-function chipSend(b){ if (window.__bvVeraInFlight) return; document.getElementById("aiText").value = b.textContent; sendAI(); }
+/* Suggestion chips removed (AJ Dec 16): conversation is natural —
+   the agent writes freely, Vera understands. */
 
 function stuckText(){
   const st = S.cases.filter(c => isStuck(c));
@@ -5199,7 +5196,6 @@ function sendAI(){
       renderCredits();
       return;
     }
-    const sug = document.getElementById("chips"); if (sug) sug.style.display = "none";
     S.vaCredits = creditsLeft() - 1; save();
     inp.value = ""; userMsg(v); handleAI(v);
     renderCredits();

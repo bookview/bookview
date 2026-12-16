@@ -1749,14 +1749,14 @@
       DR.rows = []; drRender(); return Promise.resolve(false);
     }
     return sb.from("va_drafts")
-      .select("id,summary,source,created_at,expires_at")
+      .select("id,summary,source,created_at,expires_at,typ:action->>type")
       .eq("owner_id", BV.bookOwnerId)
       .eq("status", "pending")
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: true })
       .limit(20)
       .then(function (res) {
-        DR.rows = (!res.error && Array.isArray(res.data)) ? res.data : [];
+        DR.rows = (!res.error && Array.isArray(res.data)) ? res.data.filter(function (r) { return r.typ !== "answer" && String(r.summary || "").trim(); }) : [];
         drRender();
         return !res.error;
       })
@@ -1842,13 +1842,13 @@
     }).length;
   }
   function dgBadgeRender() {
-    var tab = dgEl("tab-va");
+    var tab = dgEl("tab-tasks");
     if (!tab) return;
     var badge = tab.querySelector(".va-badge");
     var n = dgUnseenCount();
     if (!n) {
       if (badge) badge.remove();
-      tab.setAttribute("aria-label", "Vera");
+      tab.setAttribute("aria-label", "Tasks");
       return;
     }
     if (!badge) {
@@ -1858,7 +1858,7 @@
     }
     badge.textContent = n > 9 ? "9+" : String(n);
     tab.setAttribute("aria-label",
-      "Vera — " + n + " new item" + (n === 1 ? "" : "s") + " need" +
+      "Tasks — " + n + " new item" + (n === 1 ? "" : "s") + " need" +
       (n === 1 ? "s" : "") + " you");
   }
   function dgBtn(label, cls, fn) {
@@ -2672,7 +2672,8 @@
   function supEnsureThread() {
     if (SUP.thread) return Promise.resolve(SUP.thread);
     return sb.from("support_threads")
-      .insert({ user_id: BV.user.id, user_email: SUP.email })
+      .upsert({ user_id: BV.user.id, user_email: SUP.email },
+        { onConflict: "user_id" })
       .select().single()
       .then(function (res) {
         if (res.error) throw res.error;
@@ -2795,11 +2796,7 @@
       .then(function (res) {
         if (res.error) throw res.error;
         SUP.inboxThreads = res.data || [];
-        if (!SUP.inboxThreads.length) {
-          document.getElementById("supInboxList").innerHTML =
-            '<p class="card-sub">No conversations yet. When an agent messages BookView, it lands here.</p>';
-          return null;
-        }
+        if (!SUP.inboxThreads.length) { supRenderInbox(); return null; }
         var ids = SUP.inboxThreads.map(function (t) { return t.id; });
         return sb.from("support_messages").select("*")
           .in("thread_id", ids)
@@ -2818,7 +2815,10 @@
 
   function supRenderInbox() {
     var el = document.getElementById("supInboxList");
-    el.innerHTML = SUP.inboxThreads.map(function (t, ti) {
+    var active = SUP.inboxThreads.filter(function (t) { return !t.archived_at; });
+    var archived = SUP.inboxThreads.filter(function (t) { return !!t.archived_at; });
+    var row = function (t) {
+      var ti = SUP.inboxThreads.indexOf(t);
       var msgs = SUP.inboxMsgs[t.id] || [];
       var last = msgs[0];
       var seen = "";
@@ -2835,8 +2835,38 @@
         "</span>" +
         (unread ? '<br><span class="sup-unread">' + unread + "</span>" : "") +
         "</span></button>";
-    }).join("");
+    };
+    el.innerHTML =
+      (active.length ? active.map(row).join("")
+        : '<p class="card-sub">No conversations yet. When an agent messages BookView, it lands here.</p>') +
+      (archived.length
+        ? '<p class="card-sub" style="margin-top:18px">Archived</p>' +
+          archived.map(row).join("")
+        : "");
   }
+
+  // Staff archive/restore (AJ Dec 16): soft delete, recoverable.
+  // A new message from the agent revives the same conversation.
+  window.bvSupportArchive = function () {
+    var id = SUP.openThreadId;
+    var t = SUP.inboxThreads.filter(function (x) { return x.id === id; })[0];
+    if (!t) return;
+    var archiving = !t.archived_at;
+    if (archiving && !window.confirm(
+      "Archive this conversation? It leaves the inbox. History is kept, and a new message from the agent brings it back.")) return;
+    sb.rpc("support_set_archived", { p_thread: id, p_archived: archiving })
+      .then(function (res) {
+        if (res.error) throw res.error;
+        t.archived_at = archiving ? new Date().toISOString() : null;
+        supRenderThreadMeta(t);
+        supRenderInbox();
+      })
+      .catch(function (e) {
+        console.error("[BookView] archive failed", e);
+        supErr("supReplyErr", "Couldn't " + (archiving ? "archive" : "restore") +
+          " that conversation — try again.");
+      });
+  };
 
   // Phase 2: inbox rows pass an index, never an interpolated id.
   window.bvSupportOpenThreadIdx = function (i) {
@@ -2858,10 +2888,14 @@
 
   function supRenderThreadMeta(t) {
     document.getElementById("supThreadMeta").textContent =
-      "Ongoing conversation since " + supDayLabel(t.created_at) +
-      (t.status === "closed" ? " · resolved (a new message reopens it)" : "");
+      "One ongoing conversation since " + supDayLabel(t.created_at) +
+      (t.archived_at ? " · archived (a new message brings it back)"
+        : t.status === "closed" ? " · resolved (a new message reopens it)" : "");
     document.getElementById("supCloseBtn").textContent =
       t.status === "open" ? "Mark resolved" : "Reopen conversation";
+    var ab = document.getElementById("supArchiveBtn");
+    if (ab) ab.textContent = t.archived_at
+      ? "Restore conversation" : "Archive conversation";
   }
 
   window.bvSupportInboxBack = function () {
