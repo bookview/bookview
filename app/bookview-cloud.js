@@ -249,7 +249,9 @@
       state: (typeof normCaseState === "function" ? normCaseState(r.state) : (r.state || "")),
       // FIX-018: last recorded movement, for last-touch stall basis.
       updatedAt: r.updated_at || undefined,
-      status: r.status,
+      // Taxonomy (Dec 16, 2026): legacy "Pending" rows read as
+      // With Carrier (canonStage lives in app/index.html).
+      status: (typeof canonStage === "function" ? canonStage(r.status) : r.status),
       detail: r.detail || "",
       age: Math.max(0, daysBetween(new Date(r.app_date + "T12:00:00"), today)),
       fyc: Number(r.fyc) || 0,
@@ -413,6 +415,10 @@
         // (fire and forget; hidden pre-migration), so the Vera nav
         // badge is right before the panel is ever opened.
         dgLoad();
+        // Drafts tray (Dec 16, 2026): drafts still waiting on the
+        // agent ride the board load the same way (fire and forget;
+        // hidden when none are waiting or the table is absent).
+        drLoad();
         // FIX-008: the book's customized dropdown options ride the
         // board load the same way (fire and forget; seeds apply
         // until/unless a customized row exists).
@@ -519,7 +525,7 @@
       company: c.company || "",
       product: c.product || "",
       product_category: c.productCategory || "",
-      status: c.status || "Pending",
+      status: (typeof canonStage === "function" ? canonStage(c.status) : (c.status || "With Carrier")),
       detail: c.detail || "",
       app_date: isoOf(app),
       fyc: c.fyc || 0,
@@ -1506,7 +1512,7 @@
           ? labelSource.first + " " + (labelSource.middle_initial ? labelSource.middle_initial + ". " : "") +
             (labelSource.last_initial || "") + "."
           : "");
-      draftCard("<b>Vera draft:</b> " + (act.summary || act.type), function () {
+      draftCard("<b>Vera draft:</b> " + bvPlainDraftSummary(act), function () {
         return invokeVA({ action: "confirm", draft_id: data.draft_id, idempotency_key: bvIdemKey() }).then(function (res) {
           if (res && res.ok) {
             // Read-back (Deploy 4): show the server's old -> new
@@ -1525,6 +1531,7 @@
             botPlain(applied);
             applyBalance(res.balance);
             loadBoard();
+            drLoad();
             // A confirmed draft may have written a notebook note
             // ("remember…") — refresh the list behind the chat.
             window.bvRefreshNotebook();
@@ -1546,7 +1553,8 @@
         label: draftLabel || undefined,
         draftId: data.draft_id,
         onCancel: function () {
-          invokeVA({ action: "cancel", draft_id: data.draft_id });
+          invokeVA({ action: "cancel", draft_id: data.draft_id })
+            .then(function () { drLoad(); });
         }
       });
     }).catch(function (e) {
@@ -1569,6 +1577,52 @@
     }
   };
 
+
+  // Plain-language draft summary (Dec 16, 2026): the card shows
+  // what Vera will do in words an agent uses — never an internal
+  // action slug (a summary-less restore_case used to read exactly
+  // that). Server summaries are already plain; this is the
+  // fallback when one is missing, built from the payload label.
+  function bvPlainDraftSummary(act) {
+    act = act || {};
+    var s = String(act.summary || "").trim();
+    if (s) return s;
+    var payload = act.payload || {};
+    var label = payload.label ||
+      (payload.first ? payload.first + " " +
+        (payload.middle_initial ? payload.middle_initial + ". " : "") +
+        (payload.last_initial || "") + "." : "");
+    var verbs = {
+      create_case: "Add a case", move_case: "Move a case",
+      rename_case: "Rename a case", update_case: "Update a case",
+      archive_case: "Archive a case", delete_case: "Delete a case (recoverable)",
+      restore_case: "Bring a case back", recover_case: "Recover a removed case",
+      add_task: "Add a task", complete_task: "Complete a task",
+      update_task: "Update a task", delete_task: "Delete a task",
+      add_license: "Add a license", update_license: "Update a license",
+      delete_license: "Remove a license",
+      add_appointment: "Add an appointment",
+      update_appointment: "Update an appointment",
+      delete_appointment: "Remove an appointment",
+      set_renewal_checklist: "Update a renewal checklist",
+      schedule_event: "Add a calendar event",
+      update_event: "Update a calendar event",
+      delete_event: "Delete a calendar event",
+      add_note: "Save a notebook note", edit_note: "Edit a notebook note",
+      remove_note: "Remove a notebook note",
+      add_renewal: "Add a renewal", update_renewal: "Update a renewal",
+      delete_renewal: "Delete a renewal",
+      manage_options: "Change a dropdown list",
+      support_draft: "Message BookView Support",
+      invite_member: "Invite a member",
+      set_member_role: "Change a member's role",
+      revoke_member: "Remove a member's access",
+      import_cases: "Import cases", compound: "Make these changes"
+    };
+    var verb = verbs[act.type] || "Make this change";
+    return label ? verb + ": " + (window.bvLabel ? bvLabel(label) : label) : verb;
+  }
+  window.bvPlainDraftSummary = bvPlainDraftSummary;
 
   // ------------------------------------------------- dropdown options
   // FIX-008 (Deploy 2): per-book customized dropdown lists in
@@ -1607,6 +1661,146 @@
         return false;
       });
   };
+
+  // ------------------------------------------------- drafts tray
+  // Dec 16, 2026 (live-test FIX): drafts awaiting the agent were
+  // only visible as cards in the chat stream — scroll away or
+  // reload and they were effectively lost (and Vera's context
+  // could not read most of them). The tray lists every pending,
+  // unexpired draft for this book with its full summary and
+  // Confirm / Cancel, reusing the exact va confirm/cancel flow
+  // the chat card uses. Summaries only — the action payload (which
+  // can carry a member-invite email) is never selected. Viewers
+  // see no tray (drafts are writes). Expired drafts never list:
+  // expiry is 30 minutes and stale rows stay 'pending' in the
+  // table, so the expires_at filter is the truth.
+  var DR = { rows: [], open: false, bound: false, busy: false };
+  function drEl(id) { return document.getElementById(id); }
+  function drBind() {
+    if (DR.bound) return;
+    var toggle = drEl("vaDraftsToggle");
+    if (!toggle) return;
+    DR.bound = true;
+    toggle.addEventListener("click", function () {
+      DR.open = !DR.open;
+      drApplyOpen();
+    });
+  }
+  function drApplyOpen() {
+    var section = drEl("vaDrafts");
+    var body = drEl("vaDraftsBody");
+    var toggle = drEl("vaDraftsToggle");
+    if (body) body.hidden = !DR.open;
+    if (section) section.classList.toggle("open", DR.open);
+    if (toggle) toggle.setAttribute("aria-expanded",
+      DR.open ? "true" : "false");
+  }
+  function drWhen(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return "";
+    var mins = Math.max(0, Math.round((d - Date.now()) / 60000));
+    return mins <= 1 ? "expires in about a minute"
+      : "expires in " + mins + " min";
+  }
+  function drRender() {
+    var section = drEl("vaDrafts");
+    var body = drEl("vaDraftsBody");
+    var count = drEl("vaDraftsCount");
+    if (!section || !body) return;
+    drBind();
+    if (!DR.rows.length || BV.role === "viewer") {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    drApplyOpen();
+    if (count) count.textContent = "· " + DR.rows.length + " waiting";
+    body.textContent = "";
+    DR.rows.forEach(function (row) {
+      var wrap = document.createElement("div");
+      wrap.className = "va-draft-row";
+      var text = document.createElement("div");
+      text.className = "va-draft-text";
+      text.textContent = String(row.summary || "Draft waiting for your review")
+        .replace(/\s*⚠ Check:[\s\S]*$/, "");
+      wrap.appendChild(text);
+      var meta = document.createElement("div");
+      meta.className = "va-draft-meta";
+      meta.textContent = (row.source === "patrol" ? "From Vera's patrol · " : "") +
+        drWhen(row.expires_at);
+      wrap.appendChild(meta);
+      var acts = document.createElement("div");
+      acts.className = "va-draft-acts";
+      var ok = document.createElement("button");
+      ok.type = "button"; ok.className = "ok"; ok.textContent = "Confirm";
+      ok.disabled = DR.busy;
+      ok.addEventListener("click", function () { drConfirm(row); });
+      var no = document.createElement("button");
+      no.type = "button"; no.className = "quiet"; no.textContent = "Cancel";
+      no.disabled = DR.busy;
+      no.addEventListener("click", function () { drCancel(row); });
+      acts.appendChild(ok); acts.appendChild(no);
+      wrap.appendChild(acts);
+      body.appendChild(wrap);
+    });
+  }
+  function drLoad() {
+    if (!BV.bookOwnerId || BV.role === "viewer") {
+      DR.rows = []; drRender(); return Promise.resolve(false);
+    }
+    return sb.from("va_drafts")
+      .select("id,summary,source,created_at,expires_at")
+      .eq("owner_id", BV.bookOwnerId)
+      .eq("status", "pending")
+      .gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: true })
+      .limit(20)
+      .then(function (res) {
+        DR.rows = (!res.error && Array.isArray(res.data)) ? res.data : [];
+        drRender();
+        return !res.error;
+      })
+      .catch(function () { DR.rows = []; drRender(); return false; });
+  }
+  window.bvRefreshDrafts = function () { return drLoad(); };
+  function drConfirm(row) {
+    if (DR.busy) return;
+    DR.busy = true; drRender();
+    invokeVA({ action: "confirm", draft_id: row.id,
+               idempotency_key: bvIdemKey() }, 60000)
+      .then(function (res) {
+        DR.busy = false;
+        if (res && res.ok) {
+          if (window.__bvDiscardDraft) window.__bvDiscardDraft(row.id);
+          botPlain(res.applied || res.readback || res.summary || "Saved.");
+          applyBalance(res.balance);
+          loadBoard();
+        } else if (res && bvAuthExpired(res.status, res.error, res.code)) {
+          bvAuthExpiredMsg("Nothing was saved.");
+        } else {
+          botPlain("Couldn't save that draft — it may have expired. " +
+            "Nothing was written.");
+        }
+        drLoad();
+      })
+      .catch(function () {
+        DR.busy = false;
+        botPlain("I couldn't reach Vera just now — try again in a moment.");
+        drLoad();
+      });
+  }
+  function drCancel(row) {
+    if (DR.busy) return;
+    DR.busy = true; drRender();
+    invokeVA({ action: "cancel", draft_id: row.id })
+      .then(function () {
+        DR.busy = false;
+        if (window.__bvDiscardDraft) window.__bvDiscardDraft(row.id);
+        botPlain("Cancelled — nothing was saved.");
+        drLoad();
+      })
+      .catch(function () { DR.busy = false; drLoad(); });
+  }
 
   // ------------------------------------------------- Vera's patrol digest
   // Deploy 5 (FIX-016 B5): background Vera patrols the book daily
@@ -3299,9 +3493,9 @@
     histRecoverTombs = {};
     body.innerHTML = rows.map(function (r) {
       var what;
-      if (r.action === "created") what = "created <b>" + esc(r.case_label) + "</b>";
-      else if (r.action === "deleted") what = "deleted <b>" + esc(r.case_label) + "</b>";
-      else what = "<b>" + esc(r.case_label) + "</b> — " + esc(r.detail || "updated");
+      if (r.action === "created") what = "created <b>" + esc(window.bvLabel ? bvLabel(r.case_label) : r.case_label) + "</b>";
+      else if (r.action === "deleted") what = "deleted <b>" + esc(window.bvLabel ? bvLabel(r.case_label) : r.case_label) + "</b>";
+      else what = "<b>" + esc(window.bvLabel ? bvLabel(r.case_label) : r.case_label) + "</b> — " + esc(r.detail || "updated");
       var back = "";
       var dc = histDeletedCase(r);
       if (dc) {

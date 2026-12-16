@@ -747,7 +747,7 @@
   /* ============ v17 DESIGN ROLLOUT (Dec 8, 2026) ============
      The locked v17 mockup skin over the existing app. Navy structure,
      white content, bright blue for interactive elements only; stage
-     color has a job (blue Intake, amber Underwriting, green Closing);
+     color has a job (blue Intake, amber Processing, green Closing);
      date pills run red / amber / blue by urgency. Radii: 8px
      structure, 12px cards, pills only for status and avatars. Motion
      100/150/250ms ease-out, nothing moves uninitiated. Every id,
@@ -1220,6 +1220,31 @@
   /* viewers read the notebook; they never write it (cloud JS also
      withholds the controls — this is the chrome-level backstop) */
   body.bv-ro .va-nb-add,body.bv-ro .va-nb-acts{display:none}
+  /* Drafts tray (Dec 16, 2026): same quiet strip family as the
+     digest/notebook; summaries wrap in full, never truncated. */
+  .va-drafts{border-top:1px solid var(--hair)}
+  .va-drafts[hidden]{display:none}
+  .va-drafts-toggle{display:flex;align-items:center;gap:7px;width:100%;
+    min-height:44px;padding:0 14px;border:0;background:none;cursor:pointer;
+    font:600 13px inherit;color:var(--navy);text-align:left}
+  .va-drafts-count{font-weight:500;color:var(--faint);font-size:12px}
+  .va-drafts-chev{margin-left:auto;color:var(--faint);font-size:11px;
+    transition:transform .18s}
+  .va-drafts.open .va-drafts-chev{transform:rotate(180deg)}
+  .va-drafts-body{max-height:min(38dvh,320px);overflow-y:auto;padding:0 14px 12px}
+  .va-drafts-body[hidden]{display:none}
+  .va-draft-row{padding:9px 0;border-top:1px solid var(--line2)}
+  .va-draft-row:first-child{border-top:0}
+  .va-draft-text{font-size:13.5px;line-height:1.5;color:var(--ink);
+    white-space:pre-wrap;word-break:break-word}
+  .va-draft-meta{font-size:12px;color:var(--sub);margin-top:3px}
+  .va-draft-acts{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+  .va-draft-acts button{border:0;font:600 13px inherit;padding:7px 14px;
+    border-radius:999px;cursor:pointer}
+  .va-draft-acts .ok{background:var(--blue);color:#fff}
+  .va-draft-acts .quiet{background:rgba(15,30,58,.06);color:var(--ink)}
+  .va-draft-acts button:disabled{opacity:.55;cursor:default}
+  body.bv-ro .va-draft-acts{display:none}
   /* Vera's background patrol digest (Deploy 5): a calm card at the
      top of the Vera panel. Headline items are new/escalated since
      yesterday; carried items are still open but do not re-nag.
@@ -1303,7 +1328,7 @@
   .va-nb{margin-top:8px}
   /* expanded digest/notebook may shrink (their bodies scroll)
      before the composer ever moves */
-  .ai>.va-digest:not([hidden]),.ai>.va-nb:not([hidden]){
+  .ai>.va-digest:not([hidden]),.ai>.va-nb:not([hidden]),.ai>.va-drafts:not([hidden]){
     display:flex;flex-direction:column;flex:0 1 auto;min-height:0}
   .va-digest-toggle,.va-nb-toggle{flex:none}
   #vaDigestBody{min-height:0}
@@ -1578,11 +1603,35 @@ input::placeholder,textarea::placeholder{color:var(--faint)}
 .va-digest-chev{color:var(--faint);transition:transform .18s}
 .va-digest-toggle[aria-expanded="true"] .va-digest-chev{transform:rotate(180deg)}
 #vaDigestBody{max-height:min(38dvh,320px);overflow-y:auto}
-.chat{flex:1;overflow-y:auto;padding:26px 28px 8px;display:flex;flex-direction:column;gap:28px;background:none}
-.chat .msg,.chat .turn{font-size:15px;line-height:1.65;color:var(--ink);background:none;border:0;
-  border-radius:0;padding:0;max-width:100%;box-shadow:none}
-.chat .msg.me,.chat .turn.me{align-self:flex-end;background:var(--bubble);border-radius:18px;
-  padding:10px 16px;max-width:88%}
+/* Vera transcript (AJ, Dec 16, 2026): user and Vera must read as
+   two people, not one document — same language as Support chat.
+   The agent's messages are a soft bubble, right-aligned; Vera is
+   plain text on the left, labeled with a small orb + "Vera" when
+   she starts speaking (grouped follow-ups stay unlabeled), with a
+   subtle timestamp on every message. */
+.chat{flex:1;overflow-y:auto;padding:20px 28px 8px;display:flex;flex-direction:column;gap:5px;background:none}
+.chat .msg,.chat .turn{font-size:15px;line-height:1.6;color:var(--ink);background:none;border:0;
+  border-radius:0;padding:0;max-width:100%;box-shadow:none;white-space:pre-wrap;word-break:break-word}
+.chat .msg.user,.chat .msg.me,.chat .turn.me{align-self:flex-end;
+  background:var(--blue-soft);border:1px solid var(--hair);
+  border-radius:18px;border-bottom-right-radius:6px;
+  padding:9px 14px;max-width:85%;margin-top:10px}
+.chat .msg.bot{position:relative;align-self:flex-start;max-width:96%;
+  padding:1px 0 1px 32px}
+.chat .msg.bot.grp-first{margin-top:14px}
+.chat .msg.bot.grp-first::before{content:"";position:absolute;left:0;top:1px;
+  width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,var(--violet),transparent 72%);
+  border:1.5px solid var(--violet);box-sizing:border-box}
+.chat .msg.bot.grp-first::after{content:"Vera";display:block;
+  font-size:11.5px;font-weight:600;color:var(--muted);
+  margin:-1px 0 2px;letter-spacing:.01em}
+/* label sits above the text: pull it out of flow order visually */
+.chat .msg.bot.grp-first{display:flex;flex-direction:column}
+.chat .msg.bot.grp-first::after{order:-1}
+.chat .msg-time{display:block;font-size:11px;color:var(--faint);
+  margin-top:3px;line-height:1.3}
+.chat .msg.user .msg-time{text-align:right}
 .chips-ai{display:flex;flex-wrap:wrap;gap:2px 22px;padding:0 28px;margin:0}
 .chips-ai button{background:none;border:0;box-shadow:none;font-size:13px;font-weight:500;
   color:var(--muted);min-height:36px;padding:4px 0;cursor:pointer}
@@ -2057,7 +2106,7 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
           </table>
           <div class="bv-seg" id="phaseSeg" role="group" aria-label="Choose a phase">
             <button type="button" data-phase="0" aria-pressed="true" onclick="setPhonePhase(0)">Intake</button>
-            <button type="button" data-phase="1" aria-pressed="false" onclick="setPhonePhase(1)">Underwriting</button>
+            <button type="button" data-phase="1" aria-pressed="false" onclick="setPhonePhase(1)">Processing</button>
             <button type="button" data-phase="2" aria-pressed="false" onclick="setPhonePhase(2)">Closing</button>
           </div>
           <div class="case-list" id="caseList"></div>
@@ -2184,6 +2233,18 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
         </button>
         <div id="vaDigestBody" hidden></div>
         <div class="va-digest-err" id="vaDigestErr" role="alert"></div>
+      </section>
+      <!-- Drafts tray (Dec 16, 2026): every Vera draft still
+           waiting on the agent, in one place — confirm or cancel
+           without hunting through the chat. Behavior in
+           bookview-cloud.js; hidden when nothing is waiting. -->
+      <section class="va-drafts" id="vaDrafts" hidden aria-label="Drafts waiting">
+        <button class="va-drafts-toggle" id="vaDraftsToggle" type="button"
+          aria-expanded="false" aria-controls="vaDraftsBody">
+          Drafts<span class="va-drafts-count" id="vaDraftsCount"></span>
+          <span class="va-drafts-chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="va-drafts-body" id="vaDraftsBody" hidden></div>
       </section>
       <div class="chat" id="chat"></div>
       <div class="chips-ai" id="chips"></div>
@@ -2414,14 +2475,14 @@ const SEED = {
       {t:"Confirm beneficiary designations", done:true}]},
     {id:8, who:"Brenda A. H. 11", type:"Medicare", company:"Humana", product:"Med Supp", status:"Underwriting", detail:"Health questions", age:8, fyc:275, credits:275, size:0, share:1, splits:[], docs:true, funding:"", waitingOn:"Client", stuck:false, tasks:[
       {t:"Upload ID card copy", done:true}, {t:"Answer health-question follow-up", done:false, due:inDays(3)}]},
-    {id:9, who:"Peter M. G. 18", type:"Life", company:"Transamerica", product:"Term 30", status:"Pending", detail:"Application taken", age:1, fyc:1720, credits:1720, size:30000, share:1, splits:[], exam:inDays(5), docs:false, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+    {id:9, who:"Peter M. G. 18", type:"Life", company:"Transamerica", product:"Term 30", status:"With Carrier", detail:"Application taken", age:1, fyc:1720, credits:1720, size:30000, share:1, splits:[], exam:inDays(5), docs:false, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
       {t:"Complete Part 2 health questions", done:false, due:inDays(0)}]},
     {id:10, who:"Laura J. M. 7", type:"Advisory", company:"Fidelity", product:"401(k) rollover", status:"Awaiting Funds", detail:"Transfer in progress", age:14, fyc:2300, credits:0, size:210000, share:0.5, splits:[{code:"138338", pct:50}], docs:true, funding:"Rollover", waitingOn:"Carrier", recurring:true, stuck:true, tasks:[]},
-    {id:11, who:"Thomas A. W. 14", type:"Life", company:"Protective", product:"GUL", status:"Pending", detail:"Illustration approved", age:5, fyc:1940, credits:1940, size:136000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+    {id:11, who:"Thomas A. W. 14", type:"Life", company:"Protective", product:"GUL", status:"With Carrier", detail:"Illustration approved", age:5, fyc:1940, credits:1940, size:136000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
       {t:"Send illustration for signature", done:false, due:inDays(2)}]},
     {id:12, who:"Naveen M. D. 3", type:"Annuity", company:"Athene", product:"MYGA 3", status:"Delivered", detail:"Issued & delivered", age:30, fyc:2650, credits:2650, size:100000, share:1, splits:[], docs:true, postDocs:true, funding:"Rollover", waitingOn:"", stuck:false, tasks:[
       {t:"Schedule welcome call", done:false, due:inDays(4)}]},
-    {id:15, who:"Kavita R. D. 13", type:"Medical", company:"Anthem", product:"Silver PPO", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:340, credits:340, size:0, share:1, splits:[], docs:false, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
+    {id:15, who:"Kavita R. D. 13", type:"Health", company:"Anthem", product:"Silver PPO", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:340, credits:340, size:0, share:1, splits:[], docs:false, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
       {t:"Upload income verification docs", done:false, due:inDays(2)}]},
     {id:16, who:"Priya S. N. 2", type:"Dental", company:"Delta Dental", product:"PPO Premier", status:"Delivered", detail:"Issued & delivered", age:41, fyc:85, credits:85, size:1200, share:1, splits:[], docs:true, postDocs:false, funding:"", waitingOn:"", stuck:false, tasks:[
       {t:"Send ID card and welcome packet", done:false, due:inDays(3)}]},
@@ -2513,26 +2574,36 @@ function renderKPIs(){
   function kpi(n, l, cls, sub){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(l) + '</div><div class="ksub">' + esc(sub||"") + '</div></div>'; }
   renderProduction();
 }
-const STATUSES = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"];
-const STATUS_COLORS = {"Prospect": "#579bfc", "Submitted": "#a25ddc", "Pending": "#fdab3d", "Underwriting": "#0085a3", "Awaiting Funds": "#ff642e", "Deposited": "#00c875", "Delivery Pending": "#9cd326", "Delivered": "#037f4c", "Declined": "#e2445c"};
-const INFLIGHT = ["Prospect", "Submitted", "Pending", "Underwriting", "Awaiting Funds", "Delivery Pending"];
-/* v17 rollout: the board groups the nine stages into three phases —
-   Intake (blue), Underwriting (amber), Closing (green). Presentation
-   only; statuses, filters and data are unchanged. */
+const STATUSES = ["Prospect", "Submitted", "With Carrier", "Underwriting", "Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"];
+const STATUS_COLORS = {"Prospect": "#579bfc", "Submitted": "#a25ddc", "With Carrier": "#fdab3d", "Underwriting": "#0085a3", "Awaiting Funds": "#ff642e", "Deposited": "#00c875", "Delivery Pending": "#9cd326", "Delivered": "#037f4c", "Declined": "#e2445c"};
+const INFLIGHT = ["Prospect", "Submitted", "With Carrier", "Underwriting", "Awaiting Funds", "Delivery Pending"];
+/* Taxonomy adopted Dec 16, 2026 (AJ): stage "Pending" is now
+   "With Carrier" (the Pending KPI keeps its name for money/count),
+   the middle phase is "Processing" ("Underwriting" is only a
+   stage), and phase order matches stage order — Intake (Prospect),
+   Processing (Submitted, With Carrier, Underwriting), Closing.
+   Legacy "Pending" stage values (old rows, imports, drafts) read
+   as With Carrier everywhere via canonStage/statusOf. */
 const BV_PHASES = [
-  {name:"Intake", stages:["Prospect", "Pending"]},
-  {name:"Underwriting", stages:["Submitted", "Underwriting"]},
+  {name:"Intake", stages:["Prospect"]},
+  {name:"Processing", stages:["Submitted", "With Carrier", "Underwriting"]},
   {name:"Closing", stages:["Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"]}
 ];
 const DONE = ["Deposited", "Delivered"];
-function statusOf(c){ return c.status || "Pending"; }
+function canonStage(v){
+  const s = String(v == null ? "" : v).trim();
+  if (!s || /^pending$/i.test(s)) return "With Carrier";
+  const hit = STATUSES.find(x => x.toLowerCase() === s.toLowerCase());
+  return hit || s;
+}
+function statusOf(c){ return canonStage(c && c.status); }
 const myFyc = c => Math.round((c.fyc || 0) * (c.share == null ? 1 : c.share));
 function appDateOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function quarterOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return "Q" + (Math.floor(d.getMonth() / 3) + 1) + " " + d.getFullYear(); }
 function qKey(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() * 10 + Math.floor(d.getMonth() / 3) + 1; }
 function familyOf(p){
   p = (p || "").toLowerCase();
-  if (/dental|vision/.test(p)) return "Dental / Vision";
+  if (/dental|vision/.test(p)) return "Dental";
   if (/medicare|med supp/.test(p)) return "Medicare";
   if (/annuit|myga|fia/.test(p)) return "Annuity";
   if (/advisor|managed|401/.test(p)) return "Advisory";
@@ -2617,23 +2688,24 @@ function importStateOf(raw){
    carries it, else the age field). Prospect follows the server's
    prospect-aging check, which ages from the app date. */
 const STALL_BENCHMARKS = [
-  {stage:"Submitted", lines:["Life","Annuity","Disability","Long-Term Care","Group Benefits","Advisory","Financial Plan","Securities","Dental / Vision","Other"], warnDays:3, stuckDays:5, basis:"app-age"},
+  {stage:"Submitted", lines:["Life","Annuity","Disability","Long-Term Care","Group Benefits","Advisory","Financial Plan","Securities","Dental","Other"], warnDays:3, stuckDays:5, basis:"app-age"},
   {stage:"Submitted", lines:["Medicare","Health"], warnDays:7, stuckDays:14, basis:"app-age"},
-  {stage:"Pending", lines:["Life"], warnDays:30, stuckDays:56, basis:"app-age"},
+  {stage:"With Carrier", lines:["Life"], warnDays:30, stuckDays:56, basis:"app-age"},
   {stage:"Underwriting", lines:["Life"], warnDays:30, stuckDays:56, basis:"app-age"},
-  {stage:"Pending", lines:["Disability"], warnDays:21, stuckDays:42, basis:"app-age"},
+  {stage:"With Carrier", lines:["Disability"], warnDays:21, stuckDays:42, basis:"app-age"},
   {stage:"Underwriting", lines:["Disability"], warnDays:21, stuckDays:42, basis:"app-age"},
-  {stage:"Pending", lines:["Long-Term Care"], warnDays:28, stuckDays:56, basis:"app-age"},
+  {stage:"With Carrier", lines:["Long-Term Care"], warnDays:28, stuckDays:56, basis:"app-age"},
   {stage:"Underwriting", lines:["Long-Term Care"], warnDays:28, stuckDays:56, basis:"app-age"},
-  {stage:"Pending", lines:["Annuity"], warnDays:5, stuckDays:10, basis:"app-age"},
+  {stage:"With Carrier", lines:["Annuity"], warnDays:5, stuckDays:10, basis:"app-age"},
   {stage:"Underwriting", lines:["Annuity"], warnDays:5, stuckDays:10, basis:"app-age"},
   {stage:"Awaiting Funds", lines:["Life","Annuity","Advisory","Securities","Financial Plan"], warnDays:14, stuckDays:42, basis:"app-age"},
   {stage:"Deposited", lines:["all"], warnDays:2, stuckDays:5, basis:"last-touch"},
   {stage:"Delivery Pending", lines:["all"], warnDays:7, stuckDays:30, basis:"last-touch"},
   {stage:"Prospect", lines:["all"], warnDays:30, stuckDays:60, basis:"last-touch"}
 ];
-const CASE_LINE_ALIASES = {medical:"Health", dental:"Dental / Vision",
-  vision:"Dental / Vision", plan:"Financial Plan", ltc:"Long-Term Care"};
+const CASE_LINE_ALIASES = {medical:"Health", dental:"Dental",
+  "dental / vision":"Dental", vision:"Dental", plan:"Financial Plan",
+  ltc:"Long-Term Care"};
 function caseLineOf(c){
   const t = String((c && c.type) || "").trim();
   if (t) return CASE_LINE_ALIASES[t.toLowerCase()] || t;
@@ -2783,11 +2855,11 @@ function renderCases(){
   };
   const tableRow = c => {
     return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '" onclick="openCase(' + (+c.id || 0) + ')">' +
-      '<td><span class="who">' + esc(c.who) + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
+      '<td><span class="who">' + esc(bvLabel(c.who)) + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
       '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
-      '<td data-label="Stage" class="stagec">' + esc(c.detail || c.status) + '</td>' +
-      '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(c.status) ? "hot" : "") + '">' + esc(c.age) + 'd</td>' +
-      '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.share != null && c.share < 1 && c.fyc ? ' <span class="dim">of ' + money(c.fyc) + '</span>' : '') + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td>' +
+      '<td data-label="Stage" class="stagec">' + esc(c.detail || statusOf(c)) + '</td>' +
+      '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(statusOf(c)) ? "hot" : "") + '">' + esc(c.age) + 'd</td>' +
+      '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.share != null && c.share < 1 && c.fyc ? ' <span class="dim">my share of ' + money(c.fyc) + ' gross</span>' : '') + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td>' +
       '<td>' + flagOf(c) + '</td></tr>';
   };
   const listRow = c => {
@@ -2797,10 +2869,10 @@ function renderCases(){
     else if (isStuck(c)) flag = ' \u00B7 <span class="flag">\u25CF stuck</span>';
     else if (ot) flag = ' \u00B7 <span class="dim">' + ot + " open task" + (ot > 1 ? "s" : "") + '</span>';
     return '<div class="crow" onclick="openCase(' + (+c.id || 0) + ')">' +
-      '<div class="crow-top"><span class="who">' + esc(c.who) + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') +
+      '<div class="crow-top"><span class="who">' + esc(bvLabel(c.who)) + '</span>' + (c.sample ? '<span class="sample-tag">Sample</span>' : '') +
       '<span class="cmoney">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</span></div>' +
-      '<div class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? esc(c.company) + ' \u00B7 ' : '') + (c.product ? esc(c.product) + ' \u00B7 ' : '') + esc(c.detail || c.status) + ' \u00B7 </span>' +
-      '<span class="age' + (c.age > 7 && INFLIGHT.includes(c.status) ? " hot" : "") + '">' + esc(c.age) + 'd</span>' + flag + '</div></div>';
+      '<div class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? esc(c.company) + ' \u00B7 ' : '') + (c.product ? esc(c.product) + ' \u00B7 ' : '') + esc(c.detail || statusOf(c)) + ' \u00B7 </span>' +
+      '<span class="age' + (c.age > 7 && INFLIGHT.includes(statusOf(c)) ? " hot" : "") + '">' + esc(c.age) + 'd</span>' + flag + '</div></div>';
   };
   document.getElementById("caseRows").innerHTML = total ? groups.map(g =>
     '<tr class="srow-h" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><td colspan="6"><span class="sgname">' + esc(g.s) + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></td></tr>' +
@@ -2818,7 +2890,7 @@ function archCard(c){
   const prod = [c.product || c.type, c.company].filter(Boolean).join(" \u00B7 ");
   return '<article class="bv-case arch-case" onclick="openCase(' + (+c.id || 0) + ')">' +
     '<span class="bv-who">' + esc(bvLabel(c.who)) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
-    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
+    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>my FYC</small>' + (c.share != null && c.share < 1 && c.fyc ? '<span class="dim"> of ' + money(c.fyc) + ' gross</span>' : '') + '</span>' +
     '<p class="bv-prod"><span class="bv-prod-t">' + esc(prod) + '</span><span class="bv-arch-date">Archived ' + esc(archDate(c)) + '</span></p></article>';
 }
 function renderArchived(){
@@ -2826,7 +2898,7 @@ function renderArchived(){
     .sort((a, b) => Date.parse(b.archivedAt) - Date.parse(a.archivedAt));
   const ps = document.getElementById("phaseSeg"); if (ps) ps.style.display = "none";
   document.getElementById("caseRows").innerHTML = arch.length ? arch.map(c =>
-    '<tr onclick="openCase(' + (+c.id || 0) + ')"><td><span class="who">' + esc(c.who) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
+    '<tr onclick="openCase(' + (+c.id || 0) + ')"><td><span class="who">' + esc(bvLabel(c.who)) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
     '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
     '<td data-label="Stage" class="stagec">Archived</td>' +
     '<td data-label="Age" class="age">' + archDate(c) + '</td>' +
@@ -2851,7 +2923,7 @@ function delCard(c){
   const when = "Deleted " + delDate(c) + (c.deletedBy ? " \u00B7 by " + c.deletedBy : "");
   return '<article class="bv-case arch-case" onclick="openCase(' + (+c.id || 0) + ')">' +
     '<span class="bv-who">' + esc(bvLabel(c.who)) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
-    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
+    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>my FYC</small>' + (c.share != null && c.share < 1 && c.fyc ? '<span class="dim"> of ' + money(c.fyc) + ' gross</span>' : '') + '</span>' +
     '<p class="bv-prod"><span class="bv-prod-t">' + esc(prod) + '</span><span class="bv-arch-date">' + esc(when) + '</span></p></article>';
 }
 function renderDeleted(){
@@ -2859,7 +2931,7 @@ function renderDeleted(){
     .sort((a, b) => Date.parse(b.deletedAt) - Date.parse(a.deletedAt));
   const ps = document.getElementById("phaseSeg"); if (ps) ps.style.display = "none";
   document.getElementById("caseRows").innerHTML = del.length ? del.map(c =>
-    '<tr onclick="openCase(' + (+c.id || 0) + ')"><td><span class="who">' + esc(c.who) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
+    '<tr onclick="openCase(' + (+c.id || 0) + ')"><td><span class="who">' + esc(bvLabel(c.who)) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
     '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
     '<td data-label="Stage" class="stagec">Deleted</td>' +
     '<td data-label="Age" class="age">' + delDate(c) + '</td>' +
@@ -2873,7 +2945,16 @@ function renderDeleted(){
    Presentation only: same cases, same filter, same openCase() target.
    The table render above is unchanged (it still feeds #caseRows);
    this board is what is shown, at every width. */
-function bvLabel(who){ return (who || "").replace(/\. /g, " ").replace(/\.$/, ""); }
+/* Number-first labels (AJ, Dec 16, 2026): "33. Jade A A", never
+   "Jade A A 33" — the suffix read as an age. Stored labels keep
+   the old order; display reorders, input accepts both. */
+function bvLabel(who){
+  const s = String(who || "").trim();
+  const m = s.match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s+(\d{1,5})$/);
+  if (!m) return s.replace(/\. /g, " ").replace(/\.$/, "");
+  return m[4] + ". " + m[1].charAt(0).toUpperCase() + m[1].slice(1) +
+    " " + m[2].toUpperCase() + " " + m[3].toUpperCase();
+}
 const BV_FILE_CLOUD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h9.5a4 4 0 0 0 .9-7.9A5.5 5.5 0 0 0 6.6 8.3 4.5 4.5 0 0 0 7 18z"/></svg>';
 const BV_FILE_NONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.5 3.5"/></svg>';
 function bvCard(c){
@@ -2897,7 +2978,7 @@ function bvCard(c){
     : '<span class="bv-file" title="Case files not filed yet">' + BV_FILE_NONE + 'Not filed</span>';
   return '<article class="bv-case" onclick="openCase(' + (+c.id || 0) + ')">' +
     '<span class="bv-who">' + esc(bvLabel(c.who)) + (c.sample ? '<span class="sample-tag">Sample</span>' : '') + '</span>' +
-    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>FYC</small></span>' +
+    '<span class="bv-amt">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '<small>my FYC</small>' + (c.share != null && c.share < 1 && c.fyc ? '<span class="dim"> of ' + money(c.fyc) + ' gross</span>' : '') + '</span>' +
     '<p class="bv-prod"><span class="bv-prod-t">' + esc(prod) + '</span>' + file + '</p>' +
     '<p class="bv-task"><span class="bv-ask">' + esc(ask) + '</span><span class="bv-when ' + tone + '">' + esc(pill) + '</span></p></article>';
 }
@@ -2938,7 +3019,7 @@ function renderProduction(){
 }
 function renderRenewals(){
   document.getElementById("renewals").innerHTML = S.renewals.length ? S.renewals.map(r =>
-    '<div class="renew-row"><span><span class="who">' + esc(r.who) + '</span> <span class="dim">' + esc(r.line) + ' · ' + esc(r.carrier) + '</span></span>' +
+    '<div class="renew-row"><span><span class="who">' + esc(bvLabel(r.who)) + '</span> <span class="dim">' + esc(r.line) + ' · ' + esc(r.carrier) + '</span></span>' +
     '<span class="dim">' + esc(fmtDate(r.date)) + ' · ' + money(r.premium) + '/yr</span></div>').join("") : '<div class="dim" style="padding:6px 2px">No renewals in the next 30 days.</div>';
 }
 
@@ -2968,7 +3049,7 @@ function renderSheet(){
     (c.deletedAt ? '' : '<button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteTask(' + x.i + ');event.preventDefault();event.stopPropagation();">\u00D7</button>') + '</label>';
   const splits = (c.splits || []).map(s => s.code + " \u00B7 " + s.pct + "%").join(", ");
   const rows = [
-    ["Status", c.status + (c.detail ? " \u2014 " + c.detail : "")],
+    ["Status", statusOf(c) + (c.detail ? " \u2014 " + c.detail : "")],
     ["Type", c.type || "\u2014"],
     c.company ? ["Company", c.company] : null,
     normCaseState(c.state) ? ["State", caseStateName(c.state) + " (" + normCaseState(c.state) + ")"] : null,
@@ -2977,17 +3058,17 @@ function renderSheet(){
     c.archivedAt ? ["Archived", archDate(c)] : null,
     c.deletedAt ? ["Deleted", delDate(c) + (c.deletedBy ? " \u00B7 by " + c.deletedBy : "") + " \u2014 use Bring back to restore it"] : null,
     c.size ? ["Case size", money(c.size)] : null,
-    ["FYC", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round((c.share == null ? 1 : c.share) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
+    ["FYC (gross)", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round((c.share == null ? 1 : c.share) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
     splits ? ["Split with", splits] : null,
     c.exam ? ["Medical exam", fmtDate(c.exam)] : null,
     ["Case files", c.docs ? "\u2713 In cloud storage" : "Not filed yet"],
-    DONE.includes(c.status) ? ["Post-delivery files", c.postDocs ? "\u2713 Stored in cloud" : "Not stored yet"] : null,
+    DONE.includes(statusOf(c)) ? ["Post-delivery files", c.postDocs ? "\u2713 Stored in cloud" : "Not stored yet"] : null,
     c.funding ? ["Funding", c.funding] : null,
     c.waitingOn ? ["Waiting on", c.waitingOn] : null
   ].filter(Boolean);
   document.getElementById("sheet").innerHTML =
     '<button class="sheet-close" onclick="closeSheet()">\u2715</button>' +
-    '<h3>' + esc(c.who) + (c.product ? ' \u2014 ' + esc(c.product) : '') + '</h3>' +
+    '<h3>' + esc(bvLabel(c.who)) + (c.product ? ' \u2014 ' + esc(c.product) : '') + '</h3>' +
     (sheetEditing ? editFormHTML(c) : '<div class="dgrid">' + rows.map(r => '<div class="dk">' + esc(r[0]) + '</div><div>' + esc(r[1]) + '</div>').join("") + '</div>') +
     (isStuck(c) && open.length === 0 && !c.deletedAt
       ? '<div class="court-banner">\u23F3 This case is stalled with <b>no open tasks on your side</b> \u2014 the ball is in the carrier\u2019s court. A status call is the only move.</div>' : '') +
@@ -3049,9 +3130,9 @@ function refreshBoard(){ save(); renderKPIs(); renderFilters(); renderCases(); r
 let sheetConfirm = null;
 function actionsHTML(c){
   if (sheetEditing) return '<button class="btn" onclick="saveEdit()">Save</button><button class="btn plain" onclick="cancelEdit()">Cancel</button>';
-  if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + esc(c.who) + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
-  if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + esc(c.who) + '? It leaves the board and your numbers \u2014 find it under Deleted to bring it back.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
-  if (sheetConfirm === "deleteForever") return '<span class="sa-q">Delete ' + esc(c.who) + ' forever? It leaves the board and Deleted \u2014 but History keeps a recoverable copy of the case and its tasks, so you can bring it back from there.</span><button class="btn danger-quiet" onclick="deleteForeverCase()">Delete forever</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "archive") return '<span class="sa-q">Archive ' + esc(bvLabel(c.who)) + '? It leaves the board and your numbers \u2014 find it under Archived to restore it.</span><button class="btn" onclick="archiveCase()">Archive</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "delete") return '<span class="sa-q">Delete ' + esc(bvLabel(c.who)) + '? It leaves the board and your numbers \u2014 find it under Deleted to bring it back.</span><button class="btn danger-quiet" onclick="deleteCase()">Delete</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
+  if (sheetConfirm === "deleteForever") return '<span class="sa-q">Delete ' + esc(bvLabel(c.who)) + ' forever? It leaves the board and Deleted \u2014 but History keeps a recoverable copy of the case and its tasks, so you can bring it back from there.</span><button class="btn danger-quiet" onclick="deleteForeverCase()">Delete forever</button><button class="btn plain" onclick="cancelSheetConfirm()">Cancel</button>';
   if (c.deletedAt)
     return '<button class="btn plain" onclick="bringBackCase()">Bring back</button><button class="btn danger-quiet" onclick="askSheetConfirm(\'deleteForever\')">Delete forever</button>';
   return c.archivedAt
@@ -3119,20 +3200,26 @@ function deleteForeverCase(){
    name (free text, learned suggestions) — carrier product names are
    proprietary and a closed list would always be wrong. */
 const VOCAB_SEEDS = {
-  type: ["Life","Annuity","Advisory","Medicare","Health","Dental / Vision","Disability","Long-Term Care","Group Benefits","Financial Plan","Securities","Other"],
+  /* Taxonomy adopted Dec 16, 2026: the 10 case types. Legacy
+     Long-Term Care / Group Benefits cases keep their stored word
+     (selectable as the current value); new writes use these. */
+  type: ["Life","Annuity","Advisory","Medicare","Health","Dental","Disability","Financial Plan","Securities","Other"],
   detail: {
-    "Prospect": ["Discovery Scheduled","Discovery Held","Fact-Finder Completed","Illustration Presented","Illustration Signed","Proposal Presented","Application Taken","Awaiting Client Decision"],
-    "Submitted": ["Application Submitted","Received by Carrier","In Good Order","NIGO — Requirements Outstanding","Suitability Review","Best-Interest Review","Appointment / Licensing Pending","Submitted — Awaiting Interview"],
-    "Pending": ["Requirements Outstanding","Interview Pending","Exam Pending","APS Pending","Labs Pending","Premium Pending","Suitability Pending","NIGO Correction Pending"],
-    "Underwriting": ["Phone Interview Scheduled","Phone Interview Completed","Paramed Exam Scheduled","Paramed Exam Completed","Labs Pending","APS Ordered","APS Received","Underwriter Review"],
-    "Awaiting Funds": ["Check Pending","EFT / Bank Draft Pending","1035 Exchange Requested","Transfer / Rollover Requested","Awaiting Surrendering Carrier","Awaiting Custodian / TPA","CD / Brokerage Transfer Pending","Partial Funds Received"],
-    "Deposited": ["Funds Received","Funds Received & Applied","Premium Deposited","Transfer Completed","Account Funded","Contract Issued","Initial Deposit Confirmed","Awaiting Issue"],
-    "Delivery Pending": ["Issued — Awaiting Delivery","Delivery Requirements Outstanding","Delivery Receipt Pending","Statement of Health Pending","Amendment Pending","Revised Illustration Pending","Premium Due at Delivery","eDelivery Sent — Awaiting Signature"],
-    "Delivered": ["Delivered & Accepted","Placed — In Force","Delivery Receipt Signed","All Delivery Requirements Received","Contract Delivered","Account Opened & Funded","In Free-Look Period"],
+    /* Adopted starters (Dec 16, 2026) lead each list; the richer
+       FIX-007 options follow — nothing an agent could pick before
+       was removed. */
+    "Prospect": ["Application taken","Fact-find pending","Awaiting signature","Discovery Scheduled","Discovery Held","Fact-Finder Completed","Illustration Presented","Illustration Signed","Proposal Presented","Awaiting Client Decision"],
+    "Submitted": ["Sent to carrier","Awaiting carrier receipt","Application Submitted","Received by Carrier","In Good Order","NIGO — Requirements Outstanding","Suitability Review","Best-Interest Review","Appointment / Licensing Pending","Submitted — Awaiting Interview"],
+    "With Carrier": ["Requirements outstanding","Exam scheduled","Awaiting APS","Awaiting labs","Interview Pending","Exam Pending","APS Pending","Labs Pending","Premium Pending","Suitability Pending","NIGO Correction Pending"],
+    "Underwriting": ["With underwriter","Additional info requested","Phone Interview Scheduled","Phone Interview Completed","Paramed Exam Scheduled","Paramed Exam Completed","Labs Pending","APS Ordered","APS Received","Underwriter Review"],
+    "Awaiting Funds": ["Awaiting rollover","Awaiting 1035","Awaiting check","Check Pending","EFT / Bank Draft Pending","1035 Exchange Requested","Transfer / Rollover Requested","Awaiting Surrendering Carrier","Awaiting Custodian / TPA","CD / Brokerage Transfer Pending","Partial Funds Received"],
+    "Deposited": ["Funds received","Funds Received & Applied","Premium Deposited","Transfer Completed","Account Funded","Contract Issued","Initial Deposit Confirmed","Awaiting Issue"],
+    "Delivery Pending": ["Pending signatures","Delivery scheduled","Issued — Awaiting Delivery","Delivery Requirements Outstanding","Delivery Receipt Pending","Statement of Health Pending","Amendment Pending","Revised Illustration Pending","Premium Due at Delivery","eDelivery Sent — Awaiting Signature"],
+    "Delivered": ["Complete","Delivered & Accepted","Placed — In Force","Delivery Receipt Signed","All Delivery Requirements Received","Contract Delivered","Account Opened & Funded","In Free-Look Period"],
     /* Declined outcomes are NOT synonyms to carriers — each is its own
        detail (research §1). Stage name itself is unchanged (taxonomy
        rename not picked yet). */
-    "Declined": ["Declined by Carrier","Postponed by Carrier","Not Taken","Withdrawn by Client","Offer Not Accepted","Incomplete — Requirements Not Received","Cancelled Before Issue","Client Declined — No Longer Interested"]
+    "Declined": ["Declined by carrier","Withdrawn by client","Postponed by Carrier","Not Taken","Offer Not Accepted","Incomplete — Requirements Not Received","Cancelled Before Issue","Client Declined — No Longer Interested"]
   },
   company: ["Allianz Life","Athene","Corebridge Financial","Equitable","Jackson","Lincoln Financial","MassMutual","National Life Group","Nationwide","New York Life","Northwestern Mutual","Pacific Life","Principal","Protective","Prudential"],
   productCategory: {
@@ -3140,19 +3227,19 @@ const VOCAB_SEEDS = {
     "Annuity": ["FIA","MYGA","Fixed Annuity","SPIA","DIA","VA","RILA","Other"],
     "Medicare": ["Medicare Advantage","Medicare Supplement","Part D (PDP)","Other"],
     "Health": ["ACA / Marketplace","Off-Exchange Individual","Short-Term Medical","Other"],
-    "Dental / Vision": ["Dental","Vision","Dental / Vision Combo"],
+    "Dental": ["Dental","Vision","Dental / Vision Combo"],
     "Disability": ["Individual Disability","Group Disability","Business Overhead Expense","Other"],
     "Long-Term Care": ["Traditional LTC","Hybrid / Asset-Based LTC","LTC Rider","Other"],
     "Group Benefits": ["Group Health","Group Life","Group Dental / Vision","Group Disability","Voluntary Benefits","Other"]
     /* Advisory / Securities / Financial Plan / Other: no category
        dropdown — product name free text only (research §5). */
   },
-  funding: ["New Money / Cash","Check","EFT / Bank Draft","1035 Exchange","IRA Transfer / Rollover","401(k) / Qualified Plan Rollover","Non-Qualified Transfer","Existing Cash Value","CD Maturity","Brokerage / Mutual Fund Transfer"],
-  waitingOn: ["Client","Carrier","Underwriter","Exam Company","Medical Records / APS Provider","Agent","Surrendering Carrier / Custodian","Third-Party Administrator (TPA)"]
+  funding: ["New money","Rollover","1035 exchange","Transfer","Existing funds","New Money / Cash","Check","EFT / Bank Draft","1035 Exchange","IRA Transfer / Rollover","401(k) / Qualified Plan Rollover","Non-Qualified Transfer","Existing Cash Value","CD Maturity","Brokerage / Mutual Fund Transfer"],
+  waitingOn: ["Client","Carrier","Exam","Underwriter","Agent","Exam Company","Medical Records / APS Provider","Surrendering Carrier / Custodian","Third-Party Administrator (TPA)"]
 };
 /* Legacy type words → new canonical word, for NEW writes only (Vera /
    fallback / import). Stored cases keep their stored value. */
-const TYPE_ALIASES = {"medical":"Health","dental":"Dental / Vision","plan":"Financial Plan","ltc":"Long-Term Care","long term care":"Long-Term Care","group":"Group Benefits"};
+const TYPE_ALIASES = {"medical":"Health","dental / vision":"Dental","plan":"Financial Plan","ltc":"Long-Term Care","long term care":"Long-Term Care","group":"Group Benefits"};
 function canonCaseType(v){
   const t = String(v || "").trim();
   const hit = VOCAB_SEEDS.type.find(x => x.toLowerCase() === t.toLowerCase());
@@ -3175,6 +3262,35 @@ function vocabCleanList(v){
 function vocabCleanCustom(raw){
   const out = {};
   if (!raw || typeof raw !== "object") return out;
+  /* Taxonomy migration for stored custom lists (Dec 16, 2026):
+     a customized detail list keyed "Pending" becomes the
+     "With Carrier" list (merged if both exist), a customized
+     productCategory keyed "Dental / Vision" becomes "Dental",
+     and legacy type words inside a customized type list map to
+     the adopted words. Runs on every load; the migrated shape
+     persists on the next save. */
+  try {
+    if (raw.detail && typeof raw.detail === "object" && raw.detail["Pending"]){
+      raw = Object.assign({}, raw, {detail: Object.assign({}, raw.detail)});
+      const legacy = raw.detail["Pending"]; delete raw.detail["Pending"];
+      const cur = raw.detail["With Carrier"];
+      raw.detail["With Carrier"] = Array.isArray(cur)
+        ? cur.concat((Array.isArray(legacy) ? legacy : []).filter(
+            x => !cur.some(y => String(y).toLowerCase() === String(x).toLowerCase())))
+        : legacy;
+    }
+    if (raw.productCategory && typeof raw.productCategory === "object" &&
+        raw.productCategory["Dental / Vision"] && !raw.productCategory["Dental"]){
+      raw = Object.assign({}, raw, {productCategory: Object.assign({}, raw.productCategory)});
+      raw.productCategory["Dental"] = raw.productCategory["Dental / Vision"];
+      delete raw.productCategory["Dental / Vision"];
+    }
+    if (Array.isArray(raw.type)){
+      raw = Object.assign({}, raw, {type: raw.type.map(x =>
+        ({"medical":"Health","dental / vision":"Dental","plan":"Financial Plan"})[
+          String(x).trim().toLowerCase()] || x)});
+    }
+  } catch(e){ /* migration is best-effort; seeds still apply */ }
   ["type","company","funding","waitingOn"].forEach(k => {
     const l = vocabCleanList(raw[k]); if (l) out[k] = l;
   });
@@ -3374,7 +3490,7 @@ const LABEL_RE = /^[A-Za-z][A-Za-z'’-]*\s+[A-Za-z]\.?\s+[A-Za-z]\.?\s+\d+$/;
    that reveals a text input whose value is saved verbatim. Picking a
    value writes the same string the old text input wrote — a select is
    just a chooser; the cloud payload is unchanged. */
-const CASE_TYPES = VOCAB_SEEDS.type; /* FIX-007: the 12 canonical types */
+const CASE_TYPES = VOCAB_SEEDS.type; /* adopted Dec 16, 2026: the 10 case types */
 let efOther = {}; /* vocab fields currently in "Other…" free-text mode (UI-only, per edit session) */
 function efBookValues(fn){
   const seen = new Set();
@@ -3456,7 +3572,7 @@ function startEdit(){
   const c = sheetCase;
   sheetDraft = {
     who: c.who || "",
-    status: c.status || "Pending",
+    status: statusOf(c),
     detail: c.detail || "",
     type: c.type || "",
     company: c.company || "",
@@ -3523,9 +3639,9 @@ function editFormHTML(c){
     row("State", '<select class="ef-in" onchange="editField(\'state\',this.value)">' + caseStateSelectHTML(d.state) + '</select>') +
     row("App date", '<input class="ef-in" type="date" value="' + esc(d.appDate) + '" onchange="editField(\'appDate\',this.value)">') +
     row("Age", '<span class="ef-ro" id="efAge">' + efAge() + ' days in flight — from the app date</span>') +
-    row("FYC", num("fyc", d.fyc, ' min="0" step="any"')) +
+    row("FYC (gross)", num("fyc", d.fyc, ' min="0" step="any"')) +
     row("My share %", num("sharePct", d.sharePct, ' min="0" max="100" step="any"')) +
-    row("My FYC", '<span class="ef-ro"><span id="efMyFyc">' + money(Math.round((Number(d.fyc) || 0) * (Number(d.sharePct) || 0) / 100)) + '</span> — calculated from FYC × my share</span>') +
+    row("My FYC", '<span class="ef-ro"><span id="efMyFyc">' + money(Math.round((Number(d.fyc) || 0) * (Number(d.sharePct) || 0) / 100)) + '</span> — my share of gross FYC</span>') +
     row("Case size", num("size", d.size, ' min="0" step="any"')) +
     row("Medical exam", '<input class="ef-in" type="date" value="' + esc(d.exam) + '" onchange="editField(\'exam\',this.value)">') +
     row("Case files", '<label class="ef-check"><input type="checkbox"' + (d.docs ? " checked" : "") + ' onchange="editCheck(\'docs\',this)"> Filed in cloud storage</label>') +
@@ -4236,7 +4352,7 @@ function allDated(){
   S.events.forEach(e => { const d = new Date(); d.setDate(d.getDate() + e.off); items.push({date: isoOf(d), time: e.time || "", kind: e.kind || "", title: e.title}); });
   S.renewals.forEach(r => items.push({date: r.date, time: "", kind: "ren", title: "Renewal — " + r.who + " (" + r.carrier + ")"}));
   licDueItems(S.licenses, isoOf(new Date())).forEach(i => { if (i.date) items.push({date: i.date, time: "", kind: "lic", title: i.title}); });
-  S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + c.who}); }); });
+  S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + bvLabel(c.who)}); }); });
   return items;
 }
 function setCalMode(m){ calMode = m; renderCalendar(); }
@@ -4334,17 +4450,34 @@ let pending = null; // legacy mirror of the most recent draft's confirm fn
    button, bvAnswerHTML's escaped output). Anything carrying book /
    user / Vera text goes through botText, which never parses markup.
    .msg is white-space:pre-wrap, so plain text renders identically. */
+/* Transcript identity (AJ, Dec 16, 2026): Vera's first message in
+   a run carries the orb + "Vera" label (grp-first); grouped
+   follow-ups don't repeat it. Every message gets a subtle time. */
+function chatStamp(d){
+  const s = document.createElement("span"); s.className = "msg-time";
+  s.textContent = new Date().toLocaleTimeString([],
+    {hour: "numeric", minute: "2-digit"});
+  d.appendChild(s);
+}
+function botGroup(d){
+  const prev = chat.lastElementChild;
+  if (!prev || !prev.classList || !prev.classList.contains("bot"))
+    d.classList.add("grp-first");
+}
 function botMsg(html){
   const d = document.createElement("div"); d.className = "msg bot"; d.innerHTML = html;
+  botGroup(d); chatStamp(d);
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
 }
 function botText(text){
   const d = document.createElement("div"); d.className = "msg bot";
   d.textContent = String(text == null ? "" : text);
+  botGroup(d); chatStamp(d);
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
 }
 function userMsg(text){
   const d = document.createElement("div"); d.className = "msg user"; d.textContent = text;
+  chatStamp(d);
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight;
 }
 /* Open-draft registry (FIX-002, Dec 10, 2026): one draft card per
@@ -4360,7 +4493,7 @@ function userMsg(text){
    and supersedes) and can cancel server-side on Cancel. */
 const openDrafts = new Map(); // key -> {el, summaries[], fns[], draftIds[], onCancels[]}
 function draftKeyForLabel(who){
-  const m = String(who || "").match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
+  const m = caseLabelMatch(who);
   if (!m) return "case:" + String(who || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
   return "case:" + (m[1][0] + m[2] + m[3]).toLowerCase() + (m[4] ? "-" + m[4] : "");
 }
@@ -4408,6 +4541,7 @@ function draftCard(summary, onOk, opts){
     onCancels: [opts.onCancel || null],
     flagSets: [draftFlagsOf({flags: opts.flags || []})] };
   const d = document.createElement("div"); d.className = "msg bot";
+  botGroup(d);
   d.innerHTML = '<span class="draft-intro">Here\u2019s the draft \u2014 nothing is saved until you confirm:</span><div class="draft"><div class="dt">' + draftSummaryHTML(summary) + '</div>' +
     '<div class="draft-flags-slot">' + draftFlagsHTML(entry.flagSets.flat()) + '</div>' +
     '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
@@ -4468,10 +4602,16 @@ window.__bvDiscardDraft = function(draftId){
    mirrors the cloud rename_case action — draft, confirm, then only
    the label stem changes; the system number is preserved. */
 function caseLabelMatch(who){
-  return String(who || "").match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
+  const s = String(who || "").trim();
+  const f = s.match(/^(\d{1,5})\.?\s+([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*$/);
+  if (f) return [s, f[2], f[3], f[4], f[1]];
+  return s.match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
 }
 function caseByLabelRef(text){
-  const lm = String(text || "").match(/([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\b/);
+  const lm = (() => { const s = String(text || "");
+    const f = s.match(/\b(\d{1,5})\.?\s+([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\b/);
+    if (f) return [f[0], f[2], f[3], f[4], f[1]];
+    return s.match(/([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\b/); })();
   if (lm) {
     const hit = S.cases.find(c => {
       const cm = caseLabelMatch(c.who);
@@ -4705,7 +4845,7 @@ function stuckText(){
   if (!st.length) return "Nothing is stuck right now. Clean board.";
   return "You have " + st.length + " stuck cases:\n" + st.map(c => {
     const ot = openTasks(c).length;
-    return "• " + c.who + " — " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + c.age + "d, " + money(myFyc(c)) + " mine" +
+    return "• " + bvLabel(c.who) + " — " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + c.age + "d, " + money(myFyc(c)) + " mine" +
       (ot === 0 ? " — no open tasks: ball is in the carrier\u2019s court" : " — " + ot + " open task" + (ot>1?"s":"") + " on your side");
   }).join("\n");
 }
@@ -4718,7 +4858,7 @@ function statusText(st){
   const rows = S.cases.filter(c => statusOf(c) === st).slice().sort((a,b) => b.age - a.age);
   if (!rows.length) return "Nothing is " + st.toLowerCase() + " right now.";
   return rows.length + " case" + (rows.length === 1 ? "" : "s") + " " + st.toLowerCase() + ":\n" + rows.map(c =>
-    "\u2022 " + c.who + " \u2014 " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + (c.detail || c.status).toLowerCase() + ", " + c.age + "d, " + money(myFyc(c)) + (c.recurring ? "/yr" : "") + (isStuck(c) ? " \u2014 stuck" : "")).join("\n");
+    "\u2022 " + bvLabel(c.who) + " \u2014 " + (c.company ? c.company + " " : "") + (c.product || c.type || "") + ", " + (c.detail || statusOf(c)).toLowerCase() + ", " + c.age + "d, " + money(myFyc(c)) + (c.recurring ? "/yr" : "") + (isStuck(c) ? " \u2014 stuck" : "")).join("\n");
 }
 function findDayEvents(name){
   const now = new Date();
@@ -4773,7 +4913,7 @@ function handleAI(raw){
     if (!target) { botText("I don't see that case on your board — tell me its current label and I'll draft the rename."); return; }
     first = first.charAt(0).toUpperCase() + first.slice(1);
     const next = renamedWho(target, first, mi, li);
-    if (next === target.who) { botText("That case is already labeled " + target.who + "."); return; }
+    if (next === target.who) { botText("That case is already labeled " + bvLabel(target.who) + "."); return; }
     const c = target, old = target.who;
     draftCard("<b>Rename case:</b> " + old + " \u2192 " + next, () => {
       c.who = next;
@@ -4842,8 +4982,8 @@ function handleAI(raw){
           const parts = applyUpdateFieldsFB(c, fields);
           save(); renderCases(); renderKPIs(); renderTasks();
           botText(parts.length
-            ? "Updated " + c.who + " \u2014 " + parts.join(", ") + "."
-            : c.who + " is already up to date \u2014 nothing changed.");
+            ? "Updated " + bvLabel(c.who) + " \u2014 " + parts.join(", ") + "."
+            : bvLabel(c.who) + " is already up to date \u2014 nothing changed.");
         }, { key: draftKeyForLabel(label), label });
         return;
       }
@@ -4853,7 +4993,7 @@ function handleAI(raw){
   if (/\b(move|advance|update)\b/.test(t) && mvLabel) {
     const who = mvLabel[1] + " " + mvLabel[2];
     const c = S.cases.find(x => x.who === who);
-    const stName = /prospect/.test(t) ? "Prospect" : /deposit/.test(t) ? "Deposited" : /delivered/.test(t) ? "Delivered" : /delivery/.test(t) ? "Delivery Pending" : /declin/.test(t) ? "Declined" : /underwrit/.test(t) ? "Underwriting" : /fund/.test(t) ? "Awaiting Funds" : /pending/.test(t) ? "Pending" : /submitted/.test(t) ? "Submitted" : /app|application/.test(t) ? "Pending" : null;
+    const stName = /prospect/.test(t) ? "Prospect" : /deposit/.test(t) ? "Deposited" : /delivered/.test(t) ? "Delivered" : /delivery/.test(t) ? "Delivery Pending" : /declin/.test(t) ? "Declined" : /underwrit/.test(t) ? "Underwriting" : /fund/.test(t) ? "Awaiting Funds" : /with carrier|pending/.test(t) ? "With Carrier" : /submitted/.test(t) ? "Submitted" : /app|application/.test(t) ? "With Carrier" : null;
     if (c && stName) {
       draftCard("<b>Move case:</b> " + who + " \u2192 " + stName, () => {
         c.status = stName; c.detail = ""; if (!INFLIGHT.includes(stName)) c.stuck = false;
@@ -4931,7 +5071,7 @@ function handleAI(raw){
     const comm = (commText.match(/\$?\s?([\d,]{3,})/) || [null,"1,500"])[1].replace(/,/g,"");
     const stateCode = parseCaseStatePhrase(text);
     const bits = [type, company, name, stateCode ? caseStateName(stateCode) : ""].filter(Boolean).join(" \u00B7 ");
-    draftCard("<b>New case:</b> " + who + " \u00B7 " + bits + " \u00B7 status: Pending \u00B7 FYC " + money(parseInt(comm,10)),
+    draftCard("<b>New case:</b> " + who + " \u00B7 " + bits + " \u00B7 status: With Carrier \u00B7 FYC (gross) " + money(parseInt(comm,10)),
       () => {
         // Amend-safe (FIX-002): if this card was amended by later
         // facts, or the case landed meanwhile, fold into the
@@ -4947,7 +5087,7 @@ function handleAI(raw){
           botText("Saved. " + existing.who + " is updated on the board.");
           return;
         }
-        S.cases.push({id: Date.now(), who, type, company, product: name, state: stateCode, status: "Pending", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
+        S.cases.push({id: Date.now(), who, type, company, product: name, state: stateCode, status: "With Carrier", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
         save(); renderKPIs(); renderCases(); renderTasks();
         botText("Saved. " + who + " is on the board \u2014 I\u2019ll start aging it from today. Add its first task any time: \u201Cadd a task to " + who + "\u201D.");
       }, { key: draftKeyForLabel(who), label: who });
@@ -5075,7 +5215,7 @@ function openVA(){
   if (chatEl && !chatEl.children.length) {
     const hr = new Date().getHours();
     const g = document.createElement("div");
-    g.className = "msg bot va-greeting";
+    g.className = "msg bot va-greeting grp-first";
     g.textContent = (hr < 12 ? "Morning" : hr < 18 ? "Afternoon" : "Evening") + ". What are we doing?";
     chatEl.appendChild(g);
   }
@@ -5132,14 +5272,14 @@ function taskListRow(x){
     '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="toggleListTask(' + (+x.c.id || 0) + ',' + x.i + ')" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
     '<div class="tmain" onclick="openCase(' + (+x.c.id || 0) + ')">' +
       '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + esc(x.t.t) + '</div>' +
-      '<div class="tmeta">' + esc(x.c.who) + (x.c.company ? ' \u00B7 ' + esc(x.c.company) : '') + (x.c.product ? ' \u00B7 ' + esc(x.c.product) : '') +
+      '<div class="tmeta">' + esc(bvLabel(x.c.who)) + (x.c.company ? ' \u00B7 ' + esc(x.c.company) : '') + (x.c.product ? ' \u00B7 ' + esc(x.c.product) : '') +
       ' <span class="tdue ' + x.m.cls + '">' + esc(x.m.label) + '</span></div>' +
     '</div><span class="tchev">\u203A</span><button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteListTask(' + (+x.c.id || 0) + ',' + x.i + ');event.stopPropagation();">\u00D7</button></div>';
 }
 function renderTasks(){
   const el = document.getElementById("taskList"); if (!el) return;
   const dl = document.getElementById("qaCases");
-  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + esc(c.who) + '"></option>').join("");
+  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + esc(bvLabel(c.who)) + '"></option>').join("");
   const items = [];
   S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})); });
   const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String(a.t.due || "9999").localeCompare(String(b.t.due || "9999")));
@@ -5172,7 +5312,7 @@ function findOrCreateCase(label){
   if (!norm) return null;
   let c = S.cases.find(x => !x.archivedAt && !x.deletedAt && x.who.toUpperCase() === norm);
   if (!c) {
-    c = {id: Date.now(), who: norm, type: "", company: "", product: "", state: "", status: "Pending", detail: "New case", age: 0, fyc: 0, credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []};
+    c = {id: Date.now(), who: norm, type: "", company: "", product: "", state: "", status: "With Carrier", detail: "New case", age: 0, fyc: 0, credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []};
     S.cases.push(c);
   }
   return c;
@@ -5285,13 +5425,15 @@ function inferStatus(raw){
   if (/deliver/.test(x)) return "Delivery Pending";
   if (/submit|enroll/.test(x)) return "Submitted";
   if (/issued/.test(x)) return "Delivered";
-  return "Pending";
+  /* Legacy "Pending" imports (and anything unrecognized) land
+     With Carrier, the adopted name for that stage. */
+  return "With Carrier";
 }
 function inferLine(product, carrier, given){
   if (given) { const g = canonCaseType(given) ||
       VOCAB_SEEDS.type.find(L => given.toLowerCase().includes(L.toLowerCase())); if (g) return g; }
   const x = ((product || "") + " " + (carrier || "")).toLowerCase();
-  if (/dental|vision/.test(x)) return "Dental / Vision";
+  if (/dental|vision/.test(x)) return "Dental";
   if (/medicare|advantage|med supp|supplement/.test(x)) return "Medicare";
   if (/annuit|myga|fia|fixed index/.test(x)) return "Annuity";
   if (/advisor|rollover|managed|401\(k\)|ira/.test(x)) return "Advisory";
