@@ -1966,7 +1966,13 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
 <style>/* iMessage blue user bubbles (AJ Dec 16) */
 @media (prefers-color-scheme:dark){.chat .msg.user,.chat .msg.me,.chat .turn.me,.sup-msg.user{background:#0A84FF;color:#fff}}
 .chat .msg.user .msg-time{color:rgba(255,255,255,.75)}
-<style>#tab-tasks{position:relative}#tab-tasks .va-badge{position:absolute;top:2px;right:8px}</style></head>
+<style>#tab-tasks{position:relative}#tab-tasks .va-badge{position:absolute;top:2px;right:8px}</style><style>/* header lockup Dec 16: BV letters + wordmark, one Dashboard link, no mark image */
+header .logo{text-decoration:none;cursor:pointer;gap:0;min-height:44px}
+header .logo .bv-b{color:#626B7A}
+header .logo .bv-v{color:#0E7A3D;margin-right:10px}
+header .logo .bv-word{color:var(--navy)}
+header .logo:hover .bv-word{color:var(--ink)}
+</style></head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
 <div id="authGate">
@@ -2061,7 +2067,7 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
 
 <div class="wrap">
   <header>
-    <div class="logo"><img class="logo-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">Book<span>View</span></div>
+    <a class="logo" href="#dashboard" aria-label="BookView — go to Dashboard" onclick="showTab('dash');return false"><span class="bv-b">B</span><span class="bv-v">V</span><span class="bv-word">BookView</span></a>
     <div class="hright"><button id="tab-support" onclick="window.bvSupportTab&&bvSupportTab()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button><button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button></div>
     
   </header>
