@@ -235,7 +235,7 @@
   // (_id, and _ua = updated_at for tasks) so the per-row sync can
   // address them; the prototype ignores the extra fields.
   function taskRowToState(t) {
-    return { t: t.title, done: !!t.done, due: t.due_date || undefined, _id: t.id, _ua: t.updated_at || null };
+    return { t: t.title, done: !!t.done, due: t.due_date || undefined, label: t.custom_label || undefined, _id: t.id, _ua: t.updated_at || null };
   }
   function caseRowToState(r, taskRows, today) {
     return {
@@ -306,7 +306,7 @@
   function rowsToState(board, cases, tasks, renewals, licenses, events, tasksLeft) {
     var byCase = {};
     tasks.forEach(function (t) {
-      (byCase[t.case_id] = byCase[t.case_id] || []).push(t);
+      if (t.case_id) (byCase[t.case_id] = byCase[t.case_id] || []).push(t);
     });
     var today = todayMidnight();
     var state = {
@@ -320,6 +320,7 @@
       renewals: renewals.map(renewalRowToState),
       licenses: licenses.map(licenseRowToState),
       events: events.map(function (r) { return eventRowToState(r, today); }),
+      otherTasks: tasks.filter(function (t) { return !t.case_id; }).map(taskRowToState),
       onboarded: true,
       vaCredits: tasksLeft == null ? 1000 : tasksLeft
     };
@@ -603,7 +604,7 @@
     return { case_id: caseUuid, owner_id: owner, title: t.t, done: !!t.done, due_date: t.due || null, position: pos };
   }
   function taskBaseOf(row) {
-    return { id: row.id, ua: row.updated_at || null, title: row.title, done: !!row.done, due: row.due_date || null, pos: row.position || 0 };
+    return { id: row.id, ua: row.updated_at || null, title: row.title, done: !!row.done, due: row.due_date || null, pos: row.position || 0, label: row.custom_label || null };
   }
   // Base form of a whole task stack. pos is the row's index in the
   // DISPLAYED stack (the position-sorted order rowsToState shows),
@@ -656,7 +657,7 @@
     });
     var localCases = {};
     (S.cases || []).forEach(function (c) { if (c._uuid) localCases[c._uuid] = c; });
-    var base = { cursor: null, cases: {}, renewals: {}, licenses: {}, events: {} };
+    var base = { cursor: null, cases: {}, renewals: {}, licenses: {}, events: {}, otherTasks: {} };
     (caseRows || []).forEach(function (r) {
       var lc = localCases[r.id];
       var stack = stackBase(tasksByCase[r.id] || []);
@@ -680,6 +681,9 @@
     fill(renewalRows, S.renewals, "renewals", function (s) { return renewalPayload(s, BV.boardId, BV.bookOwnerId); });
     fill(licenseRows, S.licenses, "licenses", function (s) { return licensePayload(s, BV.boardId, BV.bookOwnerId); });
     fill(eventRows, S.events, "events", function (s) { return eventPayload(s, BV.boardId, BV.bookOwnerId, today); });
+    (taskRows || []).filter(function (t) { return !t.case_id; }).forEach(function (r) {
+      base.otherTasks[r.id] = taskBaseOf(r); base.otherTasks[r.id].label = r.custom_label || "Other";
+    });
     BV.base = base;
   }
 
@@ -1038,6 +1042,42 @@
           });
         });
       });
+
+      // Other/custom-label tasks (outside pipeline): case_id null.
+      (function () {
+        var baseOther = BV.base.otherTasks || (BV.base.otherTasks = {});
+        var seen = {};
+        (S.otherTasks || []).forEach(function (t, i) {
+          var want = { case_id: null, owner_id: owner, title: t.t, done: !!t.done,
+            due_date: t.due || null, position: i, custom_label: t.label || "Other" };
+          if (t._id && baseOther[t._id]) {
+            seen[t._id] = true;
+            var b = baseOther[t._id];
+            if (b.title === want.title && b.done === want.done && b.due === want.due_date && (b.label || "Other") === want.custom_label) return;
+            chain = chain.then(function () {
+              return sb.from("case_tasks").update(want).eq("id", t._id).select("*").then(function (r) {
+                if (r.error) throw r.error;
+                if (r.data && r.data[0]) { baseOther[t._id] = taskBaseOf(r.data[0]); t._ua = r.data[0].updated_at; }
+              });
+            });
+          } else if (!t._id) {
+            chain = chain.then(function () {
+              return sb.from("case_tasks").insert(want).select("*").then(function (r) {
+                if (r.error) throw r.error;
+                if (r.data && r.data[0]) { t._id = r.data[0].id; t._ua = r.data[0].updated_at; baseOther[t._id] = taskBaseOf(r.data[0]); }
+              });
+            });
+          }
+        });
+        Object.keys(baseOther).forEach(function (id) {
+          if (seen[id] || (S.otherTasks || []).some(function (t) { return t._id === id; })) return;
+          chain = chain.then(function () {
+            return sb.from("case_tasks").delete().eq("id", id).then(function (r) {
+              if (r.error) throw r.error; delete baseOther[id];
+            });
+          });
+        });
+      })();
 
       // ------------------------------------------ case deletions
       var localIds = {};
@@ -1845,7 +1885,8 @@
     var tab = dgEl("tab-tasks");
     if (!tab) return;
     var badge = tab.querySelector(".va-badge");
-    var n = dgUnseenCount();
+    var n = 0;
+    try { (S.cases || []).forEach(function (c) { if (!c.archivedAt && !c.deletedAt) (c.tasks || []).forEach(function (t) { if (!t.done) n++; }); }); (S.otherTasks || []).forEach(function (t) { if (!t.done) n++; }); } catch (e) {}
     if (!n) {
       if (badge) badge.remove();
       tab.setAttribute("aria-label", "Tasks");
@@ -1858,8 +1899,7 @@
     }
     badge.textContent = n > 9 ? "9+" : String(n);
     tab.setAttribute("aria-label",
-      "Tasks — " + n + " new item" + (n === 1 ? "" : "s") + " need" +
-      (n === 1 ? "s" : "") + " you");
+      "Tasks — " + n + " pending task" + (n === 1 ? "" : "s"));
   }
   function dgBtn(label, cls, fn) {
     var b = document.createElement("button");
@@ -1912,11 +1952,11 @@
     var visible = DG.items.filter(function (row) {
       return row.item && row.item.status === "active";
     });
-    if (title) title.innerHTML = "<b>" + visible.length + "</b> need you";
+    if (title) title.innerHTML = "Attention items · <b>" + visible.length + "</b>";
     if (!visible.length) {
       var empty = document.createElement("div");
       empty.className = "va-digest-empty";
-      empty.textContent = "Nothing needs you.";
+      empty.textContent = "Nothing needs attention.";
       body.appendChild(empty);
       dgBadgeRender();
       return;

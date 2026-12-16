@@ -1966,7 +1966,20 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
 <style>/* iMessage blue user bubbles (AJ Dec 16) */
 @media (prefers-color-scheme:dark){.chat .msg.user,.chat .msg.me,.chat .turn.me,.sup-msg.user{background:#0A84FF;color:#fff}}
 .chat .msg.user .msg-time{color:rgba(255,255,255,.75)}
-<style>#tab-tasks{position:relative}#tab-tasks .va-badge{position:absolute;top:2px;right:8px}</style><style>/* header lockup Dec 16: BV letters + wordmark, one Dashboard link, no mark image */
+<style>/* Vera panel (AJ Dec 16): never 3/4 screen, bottom nav always visible */
+.seg{z-index:70!important}
+body #vaPanel{width:min(400px,100vw)!important;top:0;bottom:calc(64px + env(safe-area-inset-bottom))!important;
+  height:calc(var(--bv-vvh,100dvh) - 64px - env(safe-area-inset-bottom))!important;max-height:calc(100dvh - 64px - env(safe-area-inset-bottom))!important;z-index:60}
+@media(max-width:640px){body #vaPanel{width:100vw!important}}
+</style><style>/* Pending Tasks (AJ Dec 16): sleek but impossible to miss */
+#pendingTasksHead{display:flex;align-items:baseline;gap:12px;margin:2px 0 16px}
+#pendingTasksHead .pt-num{margin-right:2px;font-size:34px;line-height:1;font-weight:800;letter-spacing:-.02em;color:var(--red);font-variant-numeric:tabular-nums}
+#pendingTasksHead .pt-label{font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.01em;color:var(--red)}
+#pendingTasksHead.clear .pt-num{display:none}
+#pendingTasksHead.clear .pt-label{font-size:20px;font-weight:650;color:var(--green)}
+#tab-tasks .va-badge{background:var(--red);color:#fff;font-weight:700}
+@media(max-width:640px){#pendingTasksHead .pt-num{font-size:30px}#pendingTasksHead .pt-label{font-size:20px}}
+</style><style>#tab-tasks{position:relative}#tab-tasks .va-badge{position:absolute;top:2px;right:8px}</style><style>/* header lockup Dec 16: BV letters + wordmark, one Dashboard link, no mark image */
 header .logo{text-decoration:none;cursor:pointer;gap:0;min-height:44px}
 header .logo .bv-word{color:var(--navy)}
 header .logo:hover .bv-word{color:var(--ink)}
@@ -2134,21 +2147,22 @@ header .logo:hover .bv-word{color:var(--ink)}
       <section id="view-tasks" style="display:none">
         <div class="card">
           <h2>Tasks</h2>
-          <p class="card-sub">Every task across every case — the same stacks, in one list. Check one off here and it closes on the case, too. Adding a task for a case that isn’t on your board yet? Type its label (like Brian J. K. 23) — the case is created for you.</p>
+          <div id="pendingTasksHead" class="clear" role="status" aria-live="polite"><span class="pt-num">0</span><span class="pt-label">No pending tasks</span></div>
+          <p class="card-sub">Every task across every case — the same stacks, in one list. Check one off here and it closes on the case, too. Not every task belongs to a case — pick Other or type your own label (initials only, no full names or account numbers).</p>
           <div class="qa">
             <input id="qaText" type="text" placeholder="New task…" onkeydown="if(event.key==='Enter')quickAddTask()">
-            <input id="qaCase" type="text" list="qaCases" placeholder="Case label — pick, or type a new one (e.g. Brian J. K. 23)" aria-label="Case for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <input id="qaCase" type="text" list="qaCases" placeholder="Case label, Other, or your own label" aria-label="Case label, Other, or custom label for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
             <datalist id="qaCases"></datalist>
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
       <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
            not in the Vera panel. Behavior in bookview-cloud.js. -->
-      <section class="va-digest" id="vaDigest" hidden aria-label="Needs you">
+      <section class="va-digest" id="vaDigest" hidden aria-label="Attention items">
         <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
              expanding on tap. Behavior in bookview-cloud.js. -->
         <button class="va-digest-toggle" id="vaDigestToggle" type="button"
           aria-expanded="false" aria-controls="vaDigestBody">
-          <i aria-hidden="true"></i><span id="vaDigestTitle">Needs you</span>
+          <i aria-hidden="true"></i><span id="vaDigestTitle">Attention items</span>
           <span class="va-digest-date" id="vaDigestDate"></span>
           <span class="va-digest-chev" aria-hidden="true">▾</span>
         </button>
@@ -5266,22 +5280,47 @@ function dueMeta(iso){
   return {g:2, label:fmtDate(iso), cls:"up"};
 }
 function taskListRow(x){
+  const label = x.other ? (x.t.label || "Other") : bvLabel(x.c.who);
+  const meta = x.other ? esc(label) + ' <button type="button" class="task-label-edit" title="Edit label" aria-label="Edit task label" onclick="editOtherTaskLabel(' + x.i + ');event.stopPropagation();">✎</button>'
+    : esc(label) + (x.c.company ? ' \u00B7 ' + esc(x.c.company) : '') + (x.c.product ? ' \u00B7 ' + esc(x.c.product) : '');
   return '<div class="trow">' +
-    '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="toggleListTask(' + (+x.c.id || 0) + ',' + x.i + ')" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
-    '<div class="tmain" onclick="openCase(' + (+x.c.id || 0) + ')">' +
+    '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="' + (x.other ? 'toggleOtherTask(' + x.i + ')' : 'toggleListTask(' + (+x.c.id || 0) + ',' + x.i + ')') + '" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
+    '<div class="tmain"' + (x.other ? '' : ' onclick="openCase(' + (+x.c.id || 0) + ')"') + '>' +
       '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + esc(x.t.t) + '</div>' +
-      '<div class="tmeta">' + esc(bvLabel(x.c.who)) + (x.c.company ? ' \u00B7 ' + esc(x.c.company) : '') + (x.c.product ? ' \u00B7 ' + esc(x.c.product) : '') +
-      ' <span class="tdue ' + x.m.cls + '">' + esc(x.m.label) + '</span></div>' +
-    '</div><span class="tchev">\u203A</span><button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteListTask(' + (+x.c.id || 0) + ',' + x.i + ');event.stopPropagation();">\u00D7</button></div>';
+      '<div class="tmeta">' + meta + ' <span class="tdue ' + x.m.cls + '">' + esc(x.m.label) + '</span></div>' +
+    '</div>' + (x.other ? '' : '<span class="tchev">\u203A</span>') + '<button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="' + (x.other ? 'deleteOtherTask(' + x.i + ')' : 'deleteListTask(' + (+x.c.id || 0) + ',' + x.i + ')') + ';event.stopPropagation();">\u00D7</button></div>';
 }
+function toggleOtherTask(i){ const t=(S.otherTasks||[])[i]; if(!t)return; t.done=!t.done; save(); renderTasks(); renderKPIs(); }
+function deleteOtherTask(i){ if(!(S.otherTasks||[])[i])return; S.otherTasks.splice(i,1); save(); renderTasks(); renderKPIs(); }
+function editOtherTaskLabel(i){ const t=(S.otherTasks||[])[i]; if(!t)return;
+  const v=prompt("Task label — initials only, no full names or account numbers", t.label||"Other");
+  if(v===null)return; t.label=v.trim().slice(0,60)||"Other"; save(); renderTasks(); }
 function renderTasks(){
   const el = document.getElementById("taskList"); if (!el) return;
   const dl = document.getElementById("qaCases");
-  if (dl) dl.innerHTML = S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + esc(bvLabel(c.who)) + '"></option>').join("");
+  if (dl) dl.innerHTML = '<option value="Other"></option>' + S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + esc(bvLabel(c.who)) + '"></option>').join("");
   const items = [];
   S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})); });
+  (S.otherTasks || []).forEach((t, i) => items.push({c: null, t, i, other: true, m: dueMeta(t.due)}));
   const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String(a.t.due || "9999").localeCompare(String(b.t.due || "9999")));
   const done = items.filter(x => x.t.done);
+  const pt = document.getElementById("pendingTasksHead");
+  if (pt) {
+    pt.classList.toggle("clear", !open.length);
+    pt.innerHTML = open.length
+      ? '<span class="pt-num">' + open.length + '</span><span class="pt-label">Pending Task' + (open.length === 1 ? "" : "s") + '</span>'
+      : '<span class="pt-label">No pending tasks</span>';
+  }
+  const ttab = document.getElementById("tab-tasks");
+  if (ttab) {
+    let tb = ttab.querySelector(".va-badge");
+    if (!open.length) { if (tb) tb.remove(); ttab.setAttribute("aria-label", "Tasks — no pending tasks"); }
+    else {
+      if (!tb) { tb = document.createElement("span"); tb.className = "va-badge"; ttab.appendChild(tb); }
+      tb.textContent = open.length > 9 ? "9+" : String(open.length);
+      ttab.setAttribute("aria-label", "Tasks — " + open.length + " pending task" + (open.length === 1 ? "" : "s"));
+    }
+  }
   const names = ["Overdue", "Today", "Upcoming", "No date"], clss = ["ov", "td", "up", "nod"];
   let html = "";
   names.forEach((name, gi) => {
@@ -5318,12 +5357,16 @@ function findOrCreateCase(label){
 function quickAddTask(){
   const inp = document.getElementById("qaText"), lab = document.getElementById("qaCase");
   const v = inp.value.trim(); if (!v) return;
-  const c = findOrCreateCase(lab.value); if (!c) return;
+  const raw = (lab.value || "").trim();
+  const norm = raw.replace(/\s+/g, " ").toUpperCase();
+  const c = norm && norm !== "OTHER" ? S.cases.find(x => !x.archivedAt && !x.deletedAt &&
+    (x.who.toUpperCase() === norm || bvLabel(x.who).toUpperCase() === norm)) : null;
   const d = new Date();
   const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  c.tasks = c.tasks || [];
-  c.tasks.push({t: v, done: false, due: iso});
-  inp.value = "";
+  if (c) { c.tasks = c.tasks || []; c.tasks.push({t: v, done: false, due: iso}); }
+  else { S.otherTasks = S.otherTasks || [];
+    S.otherTasks.push({t: v, done: false, due: iso, label: (!raw || norm === "OTHER") ? "Other" : raw.slice(0, 60)}); }
+  inp.value = ""; lab.value = "";
   save(); renderTasks(); renderCases(); renderKPIs();
 }
 
