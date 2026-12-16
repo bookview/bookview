@@ -1238,6 +1238,9 @@
   .va-draft-text{font-size:13.5px;line-height:1.5;color:var(--ink);
     white-space:pre-wrap;word-break:break-word}
   .va-draft-meta{font-size:12px;color:var(--sub);margin-top:3px}
+  .draft-expiry{font-size:12px;color:var(--sub,var(--muted));margin:0 0 9px}
+  .draft-expiry[hidden]{display:none}
+  .draft button:disabled{opacity:.55;cursor:default}
   .va-draft-acts{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
   .va-draft-acts button{border:0;font:600 13px inherit;padding:7px 14px;
     border-radius:999px;cursor:pointer}
@@ -4371,6 +4374,10 @@ function allDated(){
   S.renewals.forEach(r => items.push({date: r.date, time: "", kind: "ren", title: "Renewal — " + r.who + " (" + r.carrier + ")"}));
   licDueItems(S.licenses, isoOf(new Date())).forEach(i => { if (i.date) items.push({date: i.date, time: "", kind: "lic", title: i.title}); });
   S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + bvLabel(c.who)}); }); });
+  // Other/custom-label tasks are pending tasks too (Dec 16 stress
+  // fix): an open one with a due date belongs on the calendar in
+  // every mode, titled with its label, with no case to open.
+  (S.otherTasks || []).forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", title: "Due: " + t.t + " — " + (t.label || "Other")}); });
   return items;
 }
 function setCalMode(m){ calMode = m; renderCalendar(); }
@@ -4523,6 +4530,34 @@ function draftSummaryHTML(summary){
   const m = String(summary == null ? "" : summary).match(/^\s*<b>([^<]*)<\/b>\s*([\s\S]*)$/);
   return m ? "<b>" + esc(m[1]) + "</b> " + esc(m[2]) : esc(summary);
 }
+/* Draft expiry on the chat card (Dec 16 stress fix): the server
+   draft response carries no expires_at, so the cloud layer feeds
+   the real value from the drafts-tray row via __bvSetDraftExpiry
+   (or opts.expiresAt if the response ever grows one). Only a real
+   server expiry is ever shown — never an assumed 30 minutes. The
+   cloud layer's 30s tick calls __bvTickDraftExpiry to keep the
+   countdown honest; an expired card disables Confirm rather than
+   letting the agent tap into a certain failure. */
+function draftExpiryText(iso){
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  const ms = d - Date.now();
+  if (ms <= 0) return "This draft expired \u2014 nothing was saved. Ask Vera again.";
+  const mins = Math.max(0, Math.round(ms / 60000));
+  return mins <= 1 ? "Draft expires in about a minute"
+    : "Draft expires in " + mins + " min";
+}
+function draftExpiryRender(entry){
+  if (!entry || !entry.el) return;
+  const slot = entry.el.querySelector(".draft-expiry");
+  if (!slot) return;
+  const text = entry.expiresAt ? draftExpiryText(entry.expiresAt) : "";
+  slot.textContent = text;
+  slot.hidden = !text;
+  const ok = entry.el.querySelector(".draft .ok");
+  if (ok && entry.expiresAt)
+    ok.disabled = new Date(entry.expiresAt) - Date.now() <= 0;
+}
 function draftCard(summary, onOk, opts){
   opts = opts || {};
   // Deploy 4: server also appends flags to the summary ("⚠ Check: …")
@@ -4550,6 +4585,8 @@ function draftCard(summary, onOk, opts){
     existing.el.querySelector(".draft-intro").textContent =
       "Updated draft \u2014 nothing is saved until you confirm:";
     existing.el.querySelector(".dt").innerHTML = existing.summaries.map(draftSummaryHTML).join("<br>");
+    if (opts.expiresAt) existing.expiresAt = opts.expiresAt;
+    draftExpiryRender(existing);
     chat.appendChild(existing.el); // bring the amended card to the bottom
     chat.scrollTop = chat.scrollHeight;
     return existing;
@@ -4557,13 +4594,16 @@ function draftCard(summary, onOk, opts){
   const entry = { el: null, label: opts.label || "", summaries: [summary], fns: [onOk],
     draftIds: [opts.draftId || null],
     onCancels: [opts.onCancel || null],
+    expiresAt: opts.expiresAt || null,
     flagSets: [draftFlagsOf({flags: opts.flags || []})] };
   const d = document.createElement("div"); d.className = "msg bot";
   botGroup(d);
   d.innerHTML = '<span class="draft-intro">Here\u2019s the draft \u2014 nothing is saved until you confirm:</span><div class="draft"><div class="dt">' + draftSummaryHTML(summary) + '</div>' +
     '<div class="draft-flags-slot">' + draftFlagsHTML(entry.flagSets.flat()) + '</div>' +
+    '<div class="draft-expiry" hidden></div>' +
     '<div class="row"><button class="ok">Confirm</button><button class="no">Cancel</button></div></div>';
   entry.el = d;
+  draftExpiryRender(entry);
   openDrafts.set(key, entry);
   d.querySelector(".ok").onclick = () => {
     if (openDrafts.get(key) !== entry) return; // already settled
@@ -4593,6 +4633,23 @@ window.__bvOpenDraftIds = function(){
   const ids = [];
   openDrafts.forEach(e => e.draftIds.forEach(id => { if (id) ids.push(id); }));
   return ids;
+};
+/* Dec 16 stress fix: the cloud layer learns a chat draft's real
+   expires_at from the tray row and stamps it on the card; its
+   30s tick re-renders every open card's countdown in place. */
+window.__bvSetDraftExpiry = function(draftId, expiresAt){
+  if (!draftId || !expiresAt) return false;
+  let done = false;
+  openDrafts.forEach(e => {
+    if (e.draftIds.indexOf(draftId) < 0) return;
+    e.expiresAt = expiresAt;
+    draftExpiryRender(e);
+    done = true;
+  });
+  return done;
+};
+window.__bvTickDraftExpiry = function(){
+  openDrafts.forEach(e => { if (e.expiresAt) draftExpiryRender(e); });
 };
 window.__bvDiscardDraft = function(draftId){
   let done = false;
@@ -5290,11 +5347,11 @@ function taskListRow(x){
       '<div class="tmeta">' + meta + ' <span class="tdue ' + x.m.cls + '">' + esc(x.m.label) + '</span></div>' +
     '</div>' + (x.other ? '' : '<span class="tchev">\u203A</span>') + '<button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="' + (x.other ? 'deleteOtherTask(' + x.i + ')' : 'deleteListTask(' + (+x.c.id || 0) + ',' + x.i + ')') + ';event.stopPropagation();">\u00D7</button></div>';
 }
-function toggleOtherTask(i){ const t=(S.otherTasks||[])[i]; if(!t)return; t.done=!t.done; save(); renderTasks(); renderKPIs(); }
-function deleteOtherTask(i){ if(!(S.otherTasks||[])[i])return; S.otherTasks.splice(i,1); save(); renderTasks(); renderKPIs(); }
+function toggleOtherTask(i){ const t=(S.otherTasks||[])[i]; if(!t)return; t.done=!t.done; save(); renderTasks(); renderKPIs(); renderCalendar(); }
+function deleteOtherTask(i){ if(!(S.otherTasks||[])[i])return; S.otherTasks.splice(i,1); save(); renderTasks(); renderKPIs(); renderCalendar(); }
 function editOtherTaskLabel(i){ const t=(S.otherTasks||[])[i]; if(!t)return;
   const v=prompt("Task label — initials only, no full names or account numbers", t.label||"Other");
-  if(v===null)return; t.label=v.trim().slice(0,60)||"Other"; save(); renderTasks(); }
+  if(v===null)return; t.label=v.trim().slice(0,60)||"Other"; save(); renderTasks(); renderCalendar(); }
 function renderTasks(){
   const el = document.getElementById("taskList"); if (!el) return;
   const dl = document.getElementById("qaCases");
@@ -5367,7 +5424,7 @@ function quickAddTask(){
   else { S.otherTasks = S.otherTasks || [];
     S.otherTasks.push({t: v, done: false, due: iso, label: (!raw || norm === "OTHER") ? "Other" : raw.slice(0, 60)}); }
   inp.value = ""; lab.value = "";
-  save(); renderTasks(); renderCases(); renderKPIs();
+  save(); renderTasks(); renderCases(); renderKPIs(); renderCalendar();
 }
 
 /* ============ INIT ============ */

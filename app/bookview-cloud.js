@@ -1552,8 +1552,41 @@
           ? labelSource.first + " " + (labelSource.middle_initial ? labelSource.middle_initial + ". " : "") +
             (labelSource.last_initial || "") + "."
           : "");
-      draftCard("<b>Vera draft:</b> " + bvPlainDraftSummary(act), function () {
-        return invokeVA({ action: "confirm", draft_id: data.draft_id, idempotency_key: bvIdemKey() }).then(function (res) {
+      // Dec 16 stress fix: a Confirm that fails on the wire
+      // (502/offline/timeout) or on a stale session used to strand
+      // the still-pending server draft — card consumed, tray never
+      // refreshed, nothing to tap until reload. The card is now
+      // re-rendered as the retry surface and the tray refreshed
+      // either way. Retries reuse one idempotency key, so a
+      // confirm that actually landed before the failure replays
+      // instead of applying twice. A server-side refusal (expired
+      // / already settled) does NOT restore the card — the tray
+      // refresh is the truth there.
+      var draftSummary = "<b>Vera draft:</b> " + bvPlainDraftSummary(act);
+      // Deploy 4 verify flags: wherever the server attached them
+      // (response / action / payload), they render on the card.
+      var draftFlags = (typeof draftFlagsOf === "function")
+        ? draftFlagsOf(data, act, payload) : [];
+      var confirmKey = bvIdemKey();
+      var showDraftCard = function () {
+        draftCard(draftSummary, confirmDraft, {
+          flags: draftFlags,
+          key: draftLabel && window.draftKeyForLabel ? draftKeyForLabel(draftLabel) : undefined,
+          label: draftLabel || undefined,
+          draftId: data.draft_id,
+          expiresAt: data.expires_at || data.draft_expires_at || undefined,
+          onCancel: function () {
+            invokeVA({ action: "cancel", draft_id: data.draft_id })
+              .then(function () { drLoad(); });
+          }
+        });
+      };
+      var restoreDraftCard = function () {
+        showDraftCard();
+        drRefreshCardExpiry(data.draft_id);
+      };
+      var confirmDraft = function () {
+        return invokeVA({ action: "confirm", draft_id: data.draft_id, idempotency_key: confirmKey }, 60000).then(function (res) {
           if (res && res.ok) {
             // Read-back (Deploy 4): show the server's old -> new
             // confirmation in full; never truncate it.
@@ -1578,25 +1611,21 @@
           } else if (res && bvAuthExpired(res.status, res.error, res.code)) {
             // FIX-019: confirm hit a stale session — nothing saved.
             bvAuthExpiredMsg("Nothing was saved.");
+            restoreDraftCard();
           } else if (res && /^invoke_/.test(res.error || "")) {
-            botPlain("I couldn't reach Vera just now — try again in a moment.");
+            botPlain("I couldn't reach Vera just now — try again in a moment. " +
+              "Your draft is still here; tap Confirm to retry.");
+            restoreDraftCard();
           } else {
             botPlain("Couldn't save that — " + ((res && res.error) || "please try again") + ". Nothing was written.");
+            drLoad();
           }
         });
-      }, {
-        // Deploy 4 verify flags: wherever the server attached them
-        // (response / action / payload), they render on the card.
-        flags: (typeof draftFlagsOf === "function")
-          ? draftFlagsOf(data, act, payload) : [],
-        key: draftLabel && window.draftKeyForLabel ? draftKeyForLabel(draftLabel) : undefined,
-        label: draftLabel || undefined,
-        draftId: data.draft_id,
-        onCancel: function () {
-          invokeVA({ action: "cancel", draft_id: data.draft_id })
-            .then(function () { drLoad(); });
-        }
-      });
+      };
+      showDraftCard();
+      // A new draft refreshes the tray (and stamps the card with
+      // the row's real expiry) instead of waiting for a reload.
+      drRefreshCardExpiry(data.draft_id);
     }).catch(function (e) {
       // Never leave Vera stuck on "…" (AJ, Dec 14 2026): any
       // client-side failure surfaces honestly with a retry.
@@ -1714,7 +1743,7 @@
   // see no tray (drafts are writes). Expired drafts never list:
   // expiry is 30 minutes and stale rows stay 'pending' in the
   // table, so the expires_at filter is the truth.
-  var DR = { rows: [], open: false, bound: false, busy: false };
+  var DR = { rows: [], open: false, bound: false, busy: false, seq: 0 };
   function drEl(id) { return document.getElementById(id); }
   function drBind() {
     if (DR.bound) return;
@@ -1742,6 +1771,10 @@
     return mins <= 1 ? "expires in about a minute"
       : "expires in " + mins + " min";
   }
+  function drMetaText(row) {
+    return (row.source === "patrol" ? "From Vera's patrol · " : "") +
+      drWhen(row.expires_at);
+  }
   function drRender() {
     var section = drEl("vaDrafts");
     var body = drEl("vaDraftsBody");
@@ -1749,7 +1782,11 @@
     if (!section || !body) return;
     drBind();
     if (!DR.rows.length || BV.role === "viewer") {
+      // Clear stale rows too: a hidden tray must not keep settled
+      // drafts' Confirm buttons sitting in the DOM.
       section.hidden = true;
+      body.textContent = "";
+      if (count) count.textContent = "";
       return;
     }
     section.hidden = false;
@@ -1759,6 +1796,7 @@
     DR.rows.forEach(function (row) {
       var wrap = document.createElement("div");
       wrap.className = "va-draft-row";
+      wrap.setAttribute("data-draft-id", row.id);
       var text = document.createElement("div");
       text.className = "va-draft-text";
       text.textContent = String(row.summary || "Draft waiting for your review")
@@ -1766,8 +1804,7 @@
       wrap.appendChild(text);
       var meta = document.createElement("div");
       meta.className = "va-draft-meta";
-      meta.textContent = (row.source === "patrol" ? "From Vera's patrol · " : "") +
-        drWhen(row.expires_at);
+      meta.textContent = drMetaText(row);
       wrap.appendChild(meta);
       var acts = document.createElement("div");
       acts.className = "va-draft-acts";
@@ -1788,6 +1825,11 @@
     if (!BV.bookOwnerId || BV.role === "viewer") {
       DR.rows = []; drRender(); return Promise.resolve(false);
     }
+    // Refreshes now fire from several places (panel open, new
+    // draft, confirm failure, expiry tick) — only the latest
+    // load may render, so a slow stale response can't resurrect
+    // a settled draft or drop a fresh one.
+    var seq = ++DR.seq;
     return sb.from("va_drafts")
       .select("id,summary,source,created_at,expires_at,typ:action->>type")
       .eq("owner_id", BV.bookOwnerId)
@@ -1796,13 +1838,61 @@
       .order("created_at", { ascending: true })
       .limit(20)
       .then(function (res) {
+        if (seq !== DR.seq) return false;
         DR.rows = (!res.error && Array.isArray(res.data)) ? res.data.filter(function (r) { return r.typ !== "answer" && String(r.summary || "").trim(); }) : [];
         drRender();
         return !res.error;
       })
-      .catch(function () { DR.rows = []; drRender(); return false; });
+      .catch(function () {
+        if (seq !== DR.seq) return false;
+        DR.rows = []; drRender(); return false;
+      });
   }
   window.bvRefreshDrafts = function () { return drLoad(); };
+  // Refresh the tray and stamp the chat card for this draft with
+  // the row's real expires_at (the draft response has none).
+  function drRefreshCardExpiry(draftId) {
+    return drLoad().then(function () {
+      if (!window.__bvSetDraftExpiry) return;
+      var row = DR.rows.filter(function (r) { return r.id === draftId; })[0];
+      if (row) window.__bvSetDraftExpiry(draftId, row.expires_at);
+    });
+  }
+  // Dec 16 stress fix: expiry copy used to be computed once at
+  // load and never tick — "expires in 25 min" sat frozen and a
+  // draft expiring under an open panel stayed listed and
+  // confirmable. Every 30s (visible tab only): chat-card
+  // countdowns re-render, tray meta updates in place (buttons
+  // are NOT rebuilt, so a tap in flight is never disturbed),
+  // and any row past expiry triggers a reload that drops it.
+  function drTick() {
+    if (document.hidden) return;
+    if (window.__bvTickDraftExpiry) window.__bvTickDraftExpiry();
+    if (!DR.rows.length) return;
+    var now = Date.now();
+    var expired = DR.rows.some(function (r) {
+      return new Date(r.expires_at) - now <= 0;
+    });
+    if (expired) { drLoad(); return; }
+    var body = drEl("vaDraftsBody");
+    if (!body) return;
+    DR.rows.forEach(function (row) {
+      var wrap = body.querySelector(
+        '[data-draft-id="' + String(row.id).replace(/"/g, "") + '"]');
+      var meta = wrap && wrap.querySelector(".va-draft-meta");
+      if (meta) meta.textContent = drMetaText(row);
+    });
+  }
+  window.__bvDraftTick = drTick;
+  setInterval(drTick, 30000);
+  // Sign-out / book switch: one book's waiting drafts never
+  // linger into the next session (same rule as nbReset/dgReset).
+  function drReset() {
+    DR.seq++;
+    DR.rows = [];
+    DR.busy = false;
+    drRender();
+  }
   function drConfirm(row) {
     if (DR.busy) return;
     DR.busy = true; drRender();
@@ -1817,6 +1907,11 @@
           loadBoard();
         } else if (res && bvAuthExpired(res.status, res.error, res.code)) {
           bvAuthExpiredMsg("Nothing was saved.");
+        } else if (res && /^invoke_/.test(res.error || "")) {
+          // Dec 16 stress fix: a wire failure is not an expiry —
+          // say so, and the refreshed row below stays confirmable.
+          botPlain("I couldn't reach Vera just now — try again in a moment. " +
+            "Nothing was written; the draft is still waiting in Drafts above.");
         } else {
           botPlain("Couldn't save that draft — it may have expired. " +
             "Nothing was written.");
@@ -2508,6 +2603,10 @@
     window.openVA = function () {
       localOpenVA();
       nbLoad();
+      // Dec 16 stress fix: drafts waiting (incl. patrol drafts
+      // and any whose Confirm failed earlier) refresh on every
+      // panel open, not just on board load.
+      drLoad();
       // Phase 2 Batch 1: every open starts from the collapsed
       // strip (applied now, before the async load re-renders).
       DG.open = false;
@@ -3596,6 +3695,7 @@
     BV.bookOwnerId = null; BV.role = "owner"; BV.members = []; BV.bookOwnerLabel = "";
     nbReset(); // Batch 1: the notebook belongs to the book just left
     dgReset(); // Deploy 5: so does the patrol digest + badge
+    drReset(); // Dec 16 stress fix: and the drafts tray
     var bar = document.getElementById("bvBookBar");
     if (bar) bar.style.display = "none";
     document.body.classList.remove("bv-ro");
