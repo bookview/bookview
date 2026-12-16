@@ -1968,8 +1968,6 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
 .chat .msg.user .msg-time{color:rgba(255,255,255,.75)}
 <style>#tab-tasks{position:relative}#tab-tasks .va-badge{position:absolute;top:2px;right:8px}</style><style>/* header lockup Dec 16: BV letters + wordmark, one Dashboard link, no mark image */
 header .logo{text-decoration:none;cursor:pointer;gap:0;min-height:44px}
-header .logo .bv-b{color:#626B7A}
-header .logo .bv-v{color:#0E7A3D;margin-right:10px}
 header .logo .bv-word{color:var(--navy)}
 header .logo:hover .bv-word{color:var(--ink)}
 </style></head>
@@ -2067,7 +2065,7 @@ header .logo:hover .bv-word{color:var(--ink)}
 
 <div class="wrap">
   <header>
-    <a class="logo" href="#dashboard" aria-label="BookView — go to Dashboard" onclick="showTab('dash');return false"><span class="bv-b">B</span><span class="bv-v">V</span><span class="bv-word">BookView</span></a>
+    <a class="logo" href="#dashboard" aria-label="BookView — go to Dashboard" onclick="showTab('dash');return false"><span class="bv-word">BookView</span></a>
     <div class="hright"><button id="tab-support" onclick="window.bvSupportTab&&bvSupportTab()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button><button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button></div>
     
   </header>
@@ -2215,8 +2213,7 @@ header .logo:hover .bv-word{color:var(--ink)}
       <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.js) -->
       <section id="view-support" style="display:none">
         <div class="card">
-          <h2>Support</h2>
-          <p class="card-sub">One ongoing conversation per agent, newest first. <button class="sup-inbox-link" onclick="bvSupportMyChat()">Open my chat</button></p>
+          <h2>Inbox</h2>
           <div id="supInboxList"></div>
           <div id="supThreadView" style="display:none">
             <button class="btn plain" onclick="bvSupportInboxBack()">&larr; Conversations</button>
@@ -2315,7 +2312,6 @@ header .logo:hover .bv-word{color:var(--ink)}
 <div id="bvSupportPanel" style="display:none" role="dialog" aria-label="Support chat">
   <div class="sup-head">
     <div class="sup-id">
-      <div class="sup-avatar" aria-hidden="true"><span><b>B</b><i>V</i></span></div>
       <div>
         <div class="sup-title">BookView</div>
         <div class="sup-sub">We usually reply within a day</div>

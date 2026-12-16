@@ -2508,10 +2508,11 @@
   // get the inbox; everyone else — owner, editor, and viewer
   // alike, since support is about their own account — gets their
   // single persistent thread panel. Pure, so tests can pin it.
-  function supRoute(isSupport) { return isSupport ? "inbox" : "panel"; }
+  function supRoute(isSupport) { return "panel"; }
   window.bvSupportTab = function () {
-    if (supRoute(SUP.isSupport) === "inbox") window.bvShowSupport();
-    else window.bvSupportToggle();
+    // AJ Dec 16: Support always opens MY chat first, staff too.
+    // Staff inbox is the small "Inbox" link in the chat header.
+    if (!supPanelOpen()) window.bvSupportToggle();
   };
   // Staff are agents too: their own ongoing chat stays one tap away
   // from the inbox, and the panel links back to the inbox.
