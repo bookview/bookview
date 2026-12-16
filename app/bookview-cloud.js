@@ -2300,6 +2300,16 @@
     if (supRoute(SUP.isSupport) === "inbox") window.bvShowSupport();
     else window.bvSupportToggle();
   };
+  // Staff are agents too: their own ongoing chat stays one tap away
+  // from the inbox, and the panel links back to the inbox.
+  window.bvSupportMyChat = function () {
+    if (!supPanelOpen()) window.bvSupportToggle();
+  };
+  window.bvSupportShowInbox = function () {
+    var p = document.getElementById("bvSupportPanel");
+    if (p) p.style.display = "none";
+    window.bvShowSupport();
+  };
   function supWhen(iso) {
     var d = new Date(iso);
     return d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + ", " +
@@ -2355,16 +2365,63 @@
     return !!p && p.style.display !== "none";
   }
 
-  function supRenderMessages(el, messages) {
+  // One ongoing chat rendering (AJ Dec 16, 2026): date separators,
+  // grouped bubbles, sender label only when the other side starts
+  // talking, time only under the last bubble of a group. No ticket
+  // chrome — this is a conversation, not a case file.
+  function supDayLabel(iso) {
+    var d = new Date(iso), now = new Date();
+    var day = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()); };
+    var diff = Math.round((day(now) - day(d)) / 86400000);
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Yesterday";
+    var opts = { weekday: "short", month: "short", day: "numeric" };
+    if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+    return d.toLocaleDateString("en-US", opts);
+  }
+  function supTime(iso) {
+    return new Date(iso).toLocaleTimeString("en-US",
+      { hour: "numeric", minute: "2-digit" });
+  }
+  function supRenderMessages(el, messages, opts) {
     if (!el) return;
-    el.innerHTML = messages.map(function (m) {
-      var who = m.sender === "user" ? "You"
-        : m.sender === "support" ? "BookView Support" : "Vera";
+    opts = opts || {};
+    if (!messages.length) {
+      el.innerHTML = opts.hello === false ? "" :
+        '<div class="sup-hello"><div class="sup-who them">BookView</div>' +
+        '<div class="sup-msg support tail-them">Hi — this is your ' +
+        "BookView support chat. Ask us anything about your pipeline, " +
+        "Vera, or your account. This conversation stays here, so you " +
+        'can pick it up anytime.</div></div>';
+      el.scrollTop = el.scrollHeight;
+      return;
+    }
+    var html = "", lastDay = "";
+    messages.forEach(function (m, i) {
+      var day = supDayLabel(m.created_at);
+      var prev = messages[i - 1], next = messages[i + 1];
       var side = m.sender === "user" ? "me" : "them";
-      return '<div class="sup-who ' + side + '">' + who + "</div>" +
-        '<div class="sup-msg ' + esc(m.sender) + '">' + esc(m.body) + "</div>" +
-        '<div class="sup-when ' + side + '">' + esc(supWhen(m.created_at)) + "</div>";
-    }).join("");
+      var firstOfGroup = !prev || prev.sender !== m.sender || day !== lastDay;
+      var lastOfGroup = !next || next.sender !== m.sender ||
+        supDayLabel(next.created_at) !== day;
+      if (day !== lastDay) {
+        html += '<div class="sup-day">' + esc(day) + "</div>";
+        lastDay = day;
+      }
+      if (firstOfGroup && side === "them") {
+        html += '<div class="sup-who them">' +
+          (m.sender === "vera" ? "Vera" : "BookView") + "</div>";
+      }
+      html += '<div class="sup-msg ' + esc(m.sender) +
+        (firstOfGroup ? " grp-first" : "") +
+        (lastOfGroup ? " tail-" + side : "") + '">' +
+        esc(m.body) + "</div>";
+      if (lastOfGroup) {
+        html += '<div class="sup-when ' + side + '">' +
+          esc(supTime(m.created_at)) + "</div>";
+      }
+    });
+    el.innerHTML = html;
     el.scrollTop = el.scrollHeight;
   }
 
@@ -2374,7 +2431,11 @@
       .then(function (res) {
         if (res.error) throw res.error;
         SUP.thread = res.data || null;
-        if (!SUP.thread) { SUP.messages = []; return null; }
+        if (!SUP.thread) {
+          SUP.messages = [];
+          supRenderMessages(document.getElementById("bvSupportMsgs"), []);
+          return null;
+        }
         return supLoadMessages();
       })
       .catch(function (e) { console.error("[BookView] support load failed", e); return null; });
@@ -2390,8 +2451,8 @@
         var list = document.getElementById("bvSupportMsgs");
         supRenderMessages(list, SUP.messages);
         var empty = document.getElementById("bvSupportEmpty");
-        if (empty) empty.style.display = SUP.messages.length ? "none" : "";
-        if (list) list.style.display = SUP.messages.length ? "" : "none";
+        if (empty) empty.style.display = "none";
+        if (list) list.style.display = "";
         supBadge();
       });
   }
@@ -2523,7 +2584,7 @@
         SUP.inboxThreads = res.data || [];
         if (!SUP.inboxThreads.length) {
           document.getElementById("supInboxList").innerHTML =
-            '<p class="card-sub">No support threads yet.</p>';
+            '<p class="card-sub">No conversations yet. When an agent messages BookView, it lands here.</p>';
           return null;
         }
         var ids = SUP.inboxThreads.map(function (t) { return t.id; });
@@ -2555,9 +2616,11 @@
       return '<button class="sup-thread-row" onclick="bvSupportOpenThreadIdx(' + ti + ')">' +
         '<span><span class="sup-t-email">' + esc(t.user_email) + "</span>" +
         '<span class="sup-t-prev">' + (last ? esc(last.body) : "No messages yet") + "</span></span>" +
-        '<span class="sup-t-meta"><span class="sup-t-when">' + esc(supWhen(t.last_message_at)) + "</span><br>" +
-        '<span class="sup-pill ' + esc(t.status) + '">' + esc(t.status) + "</span>" +
-        (unread ? ' <span class="sup-pill unread">' + unread + " new</span>" : "") +
+        '<span class="sup-t-meta"><span class="sup-t-when">' +
+        esc(supDayLabel(t.last_message_at) === "Today"
+          ? supTime(t.last_message_at) : supDayLabel(t.last_message_at)) +
+        "</span>" +
+        (unread ? '<br><span class="sup-unread">' + unread + "</span>" : "") +
         "</span></button>";
     }).join("");
   }
@@ -2576,16 +2639,16 @@
     document.getElementById("supThreadTitle").textContent = t.user_email;
     supRenderThreadMeta(t);
     var msgs = (SUP.inboxMsgs[id] || []).slice().reverse();
-    supRenderMessages(document.getElementById("supThreadMsgs"), msgs);
+    supRenderMessages(document.getElementById("supThreadMsgs"), msgs, { hello: false });
     try { localStorage.setItem(supInboxSeenKey(id), new Date().toISOString()); } catch (e) { /* ignore */ }
   };
 
   function supRenderThreadMeta(t) {
     document.getElementById("supThreadMeta").textContent =
-      "Thread " + t.status + " · started " + supWhen(t.created_at) +
-      " · last message " + supWhen(t.last_message_at);
+      "Ongoing conversation since " + supDayLabel(t.created_at) +
+      (t.status === "closed" ? " · resolved (a new message reopens it)" : "");
     document.getElementById("supCloseBtn").textContent =
-      t.status === "open" ? "Close thread" : "Reopen thread";
+      t.status === "open" ? "Mark resolved" : "Reopen conversation";
   }
 
   window.bvSupportInboxBack = function () {
@@ -2609,7 +2672,7 @@
         if (res.error) throw res.error;
         (SUP.inboxMsgs[id] = SUP.inboxMsgs[id] || []).unshift(res.data);
         var msgs = SUP.inboxMsgs[id].slice().reverse();
-        supRenderMessages(document.getElementById("supThreadMsgs"), msgs);
+        supRenderMessages(document.getElementById("supThreadMsgs"), msgs, { hello: false });
       })
       .catch(function (e) {
         console.error("[BookView] support reply failed", e);
@@ -2665,6 +2728,8 @@
       // check leaves the user on their own thread panel — RLS is
       // the boundary either way.
       SUP.isSupport = !res.error && res.data === true;
+      var link = document.getElementById("supInboxLink");
+      if (link) link.style.display = SUP.isSupport ? "" : "none";
     }).catch(function () { /* own-thread panel; RLS is the boundary */ });
   }
 

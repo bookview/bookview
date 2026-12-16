@@ -1834,6 +1834,86 @@ body:has(.sheet-back.open) #bvSyncPill,body:has(#vaPanel.open) #bvSyncPill,body:
 body input[type=checkbox]{appearance:none;-webkit-appearance:none;background:transparent;border:1.5px solid var(--hair2);border-radius:6px;cursor:pointer;flex:none}
 body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue)}
 </style>
+
+<style>
+/* Support = one ongoing chat, rebuilt (AJ Dec 16, 2026).
+   Same language as the Vera panel: quiet surface, their words as
+   plain type, your words in a soft bubble, hairlines only. */
+#bvSupportPanel{position:fixed;top:0;right:0;bottom:auto;z-index:1600;
+  width:min(420px,100vw);height:var(--bv-vvh,100dvh);max-height:none;
+  background:var(--surface);color:var(--ink);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;font-family:inherit}
+.sup-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:24px 24px 6px;border:0}
+.sup-id{display:flex;align-items:center;gap:12px;min-width:0}
+.sup-avatar{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--hover);font-size:13px;font-weight:700;letter-spacing:.01em}
+.sup-avatar b{color:#626B7A}.sup-avatar i{color:#0E7A3D;font-style:normal}
+.sup-title{font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.sup-sub{font-size:12.5px;color:var(--faint);margin-top:1px}
+.sup-head-actions{display:flex;align-items:center;gap:6px;flex:none}
+.sup-inbox-link{background:none;border:0;color:var(--blue);font:inherit;font-size:13px;
+  font-weight:600;cursor:pointer;padding:8px 4px;min-height:44px}
+#bvSupportPanel .sup-x{width:36px;height:36px;display:grid;place-items:center;color:var(--muted);
+  font-size:18px;border:0;border-radius:50%;background:var(--hover);cursor:pointer;flex:none}
+#bvSupportPanel .sup-x:hover{color:var(--ink)}
+.sup-msgs{flex:1;overflow-y:auto;background:none;color:var(--ink);
+  padding:18px 24px 8px;display:flex;flex-direction:column;gap:4px}
+.sup-day{align-self:center;font-size:11.5px;font-weight:600;color:var(--faint);
+  letter-spacing:.05em;text-transform:uppercase;margin:18px 0 10px}
+.sup-day:first-child{margin-top:0}
+.sup-who{font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted);margin:14px 0 4px;align-self:flex-start}
+.sup-msg{font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.sup-msg.support,.sup-msg.vera{align-self:flex-start;max-width:94%;background:none;border:0;
+  color:var(--ink);padding:1px 0;border-radius:0}
+.sup-msg.user{align-self:flex-end;max-width:88%;background:var(--bubble);color:var(--ink);
+  border-radius:18px;padding:10px 16px}
+.sup-msg.user.grp-first{margin-top:10px}
+.sup-msg.user.tail-me{border-bottom-right-radius:6px}
+.sup-when{font-size:11px;color:var(--faint);margin:3px 2px 4px}
+.sup-when.me{align-self:flex-end}.sup-when.them{align-self:flex-start}
+.sup-empty{display:none!important}
+.sup-hello{margin-top:4px}
+.sup-hello .sup-who{margin-top:0}
+.sup-privacy{padding:6px 24px 0;font-size:11.5px;color:var(--faint)}
+.sup-err{margin:10px 24px 0}
+.sup-composer{display:flex;gap:10px;align-items:flex-end;background:none;border:0;
+  padding:12px 24px calc(20px + env(safe-area-inset-bottom))}
+.sup-composer input{flex:1;min-width:0;font-size:16px;line-height:1.4;
+  border:1px solid var(--hair2);border-radius:22px;padding:11px 18px;min-height:44px;
+  background:var(--surface)!important;color:var(--ink)!important;font-family:inherit;outline:none}
+.sup-composer input:focus{outline:2px solid var(--blue);outline-offset:0;border-color:transparent}
+.sup-composer button{background:var(--blue);color:#fff;border:0;border-radius:50%;
+  width:44px;height:44px;flex:none;display:grid;place-items:center;font-size:17px;cursor:pointer}
+.sup-composer button:hover{background:#0057C2}
+/* staff conversations list — same quiet language, no ticket pills */
+.sup-thread-row{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;
+  text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0;
+  padding:15px 2px;margin:0;cursor:pointer;font-family:inherit;color:var(--ink)}
+.sup-thread-row:hover{background:var(--hover)}
+.sup-thread-row .sup-t-email{font-weight:600;color:var(--ink);font-size:14.5px}
+.sup-thread-row .sup-t-prev{display:block;color:var(--muted);font-size:13px;margin-top:2px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.sup-thread-row .sup-t-meta{text-align:right;flex:0 0 auto}
+.sup-thread-row .sup-t-when{font-size:12px;color:var(--faint)}
+.sup-unread{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:999px;
+  background:var(--blue);color:#fff;font-size:11px;font-weight:700;padding:0 6px;margin-top:5px}
+#supThreadMsgs{flex:none;border:0;border-radius:0;max-height:44vh;padding:10px 2px 4px;scrollbar-width:thin}
+.sup-msgs{scrollbar-width:thin}
+#view-support .sup-privacy{padding-left:2px}
+#view-support .sup-composer{padding:12px 2px calc(16px + env(safe-area-inset-bottom))}
+#view-support .sup-err{margin-left:2px;margin-right:2px}
+.sup-quiet-btn{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;
+  cursor:pointer;padding:8px 2px;min-height:44px}
+.sup-quiet-btn:hover{color:var(--ink)}
+@media(max-width:760px){
+  .sup-head{padding:18px 20px 4px}
+  .sup-msgs{padding:14px 20px 6px}
+  .sup-privacy{padding-left:20px;padding-right:20px}
+  .sup-composer{padding-left:20px;padding-right:20px}
+  .sup-err{margin-left:20px;margin-right:20px}
+}
+</style>
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
@@ -2063,22 +2143,22 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
       <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.js) -->
       <section id="view-support" style="display:none">
         <div class="card">
-          <h2>Support inbox</h2>
-          <p class="card-sub">Every user's support thread, newest activity first. Replies go out as BookView Support.</p>
+          <h2>Support</h2>
+          <p class="card-sub">One ongoing conversation per agent, newest first. <button class="sup-inbox-link" onclick="bvSupportMyChat()">Open my chat</button></p>
           <div id="supInboxList"></div>
           <div id="supThreadView" style="display:none">
-            <button class="btn plain" onclick="bvSupportInboxBack()">&larr; All threads</button>
+            <button class="btn plain" onclick="bvSupportInboxBack()">&larr; Conversations</button>
             <h3 id="supThreadTitle" style="margin:14px 0 4px"></h3>
             <p class="card-sub" id="supThreadMeta" style="margin-bottom:12px"></p>
             <div class="sup-msgs" id="supThreadMsgs"></div>
             <div class="sup-privacy">Don&rsquo;t include client account numbers or full names.</div>
             <div class="sup-err" id="supReplyErr" role="alert" style="display:none"></div>
             <div class="sup-composer">
-              <input id="supReplyText" type="text" placeholder="Reply as BookView Support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
+              <input id="supReplyText" type="text" placeholder="Message…" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
               <button onclick="bvSupportSendReply()" aria-label="Send reply">&uarr;</button>
             </div>
             <div style="margin-top:12px">
-              <button class="btn plain" id="supCloseBtn" onclick="bvSupportToggleClose()">Close thread</button>
+              <button class="sup-quiet-btn" id="supCloseBtn" onclick="bvSupportToggleClose()">Mark resolved</button>
             </div>
           </div>
         </div>
@@ -2167,18 +2247,24 @@ body input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue
 </button>
 <div id="bvSupportPanel" style="display:none" role="dialog" aria-label="Support chat">
   <div class="sup-head">
-    <div>
-      <div class="sup-title">Support</div>
-      <div class="sup-sub">Message the BookView team — we usually reply within a day.</div>
+    <div class="sup-id">
+      <div class="sup-avatar" aria-hidden="true"><span><b>B</b><i>V</i></span></div>
+      <div>
+        <div class="sup-title">BookView</div>
+        <div class="sup-sub">We usually reply within a day</div>
+      </div>
     </div>
-    <button class="sup-x" onclick="bvSupportToggle()" aria-label="Close support chat">&times;</button>
+    <div class="sup-head-actions">
+      <button class="sup-inbox-link" id="supInboxLink" style="display:none" onclick="bvSupportShowInbox()">Inbox</button>
+      <button class="sup-x" onclick="bvSupportToggle()" aria-label="Close support chat">&times;</button>
+    </div>
   </div>
   <div class="sup-msgs" id="bvSupportMsgs"></div>
-  <div class="sup-empty" id="bvSupportEmpty">No messages yet.<br>Message the BookView team — we usually reply within a day.</div>
+  <div class="sup-empty" id="bvSupportEmpty" aria-hidden="true"></div>
   <div class="sup-privacy">Don&rsquo;t include client account numbers or full names.</div>
   <div class="sup-err" id="bvSupportErr" role="alert" style="display:none"></div>
   <div class="sup-composer">
-    <input id="bvSupportText" type="text" placeholder="Message support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
+    <input id="bvSupportText" type="text" placeholder="Message BookView…" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
     <button onclick="bvSupportSend()" aria-label="Send support message">&uarr;</button>
   </div>
 </div>
