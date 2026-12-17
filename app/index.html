@@ -2424,6 +2424,39 @@ header{padding:14px 0 10px}
   .task-row,.lic-row{padding:12px 14px}
 }
 </style>
+<style>/* Spacing consistency (AJ Dec 16) — Licenses form is the
+   reference: 10px gaps, 44px inputs (11/14 padding, 12px radius),
+   14px cards at 14/16 padding, 24px section rhythm. Final sheet. */
+:root{--bv-gap:10px;--bv-radius:14px;--bv-radius-in:12px;--bv-pad:14px 16px}
+.qa,.lic-form,.lic-tools,.bv-invite-row{gap:var(--bv-gap);padding:12px 0}
+.qa input,.lic-form input,.lic-form select,.lic-tools input,.lic-tools select,
+.add-task input,.ef-in,.bv-member select,.bv-invite-row select,.bv-invite-row input{
+  min-height:44px;padding:11px 14px;border-radius:var(--bv-radius-in);font-size:15px}
+.lic,.bv-member,.va-draft,.draftbox,.empty-cell,.renew-row{
+  padding:var(--bv-pad);border-radius:var(--bv-radius);margin-bottom:10px}
+.task-row,.lic-row,.sup-thread-row{padding:var(--bv-pad)}
+.mini-seg,.bv-seg{padding:3px;border-radius:var(--bv-radius-in);gap:2px}
+.mini-seg button,.bv-seg button{min-height:38px;border-radius:9px;padding:6px 14px}
+#view-tasks .card,#view-lic .card,#view-cal .card,#view-support .card{padding-top:16px}
+.lic-h{padding:24px 0 8px;margin:0}
+.sheet{padding:24px;border-radius:var(--bv-radius)}
+.bv-hist-row{padding:12px 2px;gap:var(--bv-gap)}
+/* Calendar: seg bubble clear of schedule card, aligned widths */
+.cal-tools{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.cal-nav{display:flex;align-items:center;gap:var(--bv-gap)}
+.cal-nav .navbtn{width:44px;height:44px;flex:none;border-radius:var(--bv-radius-in);
+  display:inline-flex;align-items:center;justify-content:center;font-size:20px}
+.cal-nav .mini-seg{display:inline-flex;align-items:stretch}
+.cal-nav .mini-seg button{flex:1}
+#view-cal .card-sub{margin:0 0 16px}
+#calendar{margin-top:0;border-radius:var(--bv-radius)}
+@media (max-width:760px){
+  .cal-tools{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}
+  .cal-nav{width:100%}
+  .cal-nav .mini-seg{flex:1}
+  .sheet{padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+}
+</style>
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
