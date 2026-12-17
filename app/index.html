@@ -2341,6 +2341,89 @@ body #vaPanel{width:min(384px,100vw)!important;background:var(--surface);color:v
   .lic-sum,.lic-summary{flex-wrap:wrap}
 }
 </style>
+
+<style>/* $10M polish (AJ Dec 16) — final sheet, wins over layered eras.
+   Filter row, KPI strip, color discipline, density, hierarchy,
+   empty-phase lines, thin nav icons. CSS only + 3 JS lines. */
+/* KPI — one quiet strip, hairline dividers, no cards */
+body .kpis{display:grid;grid-template-columns:1.25fr .75fr .9fr .75fr 1fr;gap:0;
+  margin:16px 0 20px;padding:0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+body .kpis .kpi{background:none;border:0;border-radius:0;box-shadow:none;
+  padding:12px 14px 11px;min-width:0}
+body .kpis .kpi + .kpi{border-left:1px solid var(--hair)}
+body .kpis .kpi:first-child{padding-left:2px}
+body .kpis .kpi .num{font-size:20px;line-height:1.2;font-weight:650;letter-spacing:-.02em;color:var(--ink);white-space:nowrap}
+body .kpis .kpi.bad .num{color:var(--red)}
+body .kpis .kpi.warn .num{color:var(--ink)}
+body .kpis .kpi .lbl{font-size:10px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);margin-top:2px;white-space:nowrap}
+body .kpis .kpi .ksub{font-size:11px;color:var(--sub);margin-top:1px;white-space:nowrap}
+/* filters — one horizontal scroll row */
+.filters{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+  gap:20px;padding:2px 0 10px;margin:0}
+.filters::-webkit-scrollbar{display:none}
+.filters button{flex:none;white-space:nowrap;min-height:32px;padding:4px 0;font-size:13px;color:var(--sub)}
+.filters button.active{color:var(--ink);font-weight:650}
+.filters .fcnt{font-size:12px;color:var(--faint)}
+/* density + hierarchy */
+header{padding:14px 0 10px}
+.bv-card-head{display:flex;align-items:baseline;justify-content:flex-end;gap:16px;min-height:0}
+#bvBookBar{margin:0}
+.casescard h2{font-size:24px}
+.import-row{gap:18px;padding:0 0 10px}
+.import-row .btn{min-height:28px;font-size:12px;color:var(--faint);padding:2px 0}
+.bv-phases{gap:24px;padding-top:2px}
+.bv-phase-head{padding:0 0 6px;border-bottom:1px solid var(--hair)}
+.bv-stage-name{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:10px 0 2px}
+.bv-case{background:none;border:0;border-bottom:1px solid var(--hair);border-radius:0!important;padding:10px 2px}
+.bv-case:hover{background:var(--hover)}
+.bv-who{font-size:15px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.bv-amt{font-size:14px;font-weight:600;color:var(--ink)}
+.bv-amt small{font-size:11px;color:var(--faint);font-weight:400}
+.bv-prod{font-size:12.5px;color:var(--sub);margin-top:1px}
+.bv-ask{font-size:12.5px;color:var(--sub)}
+.bv-when{font-size:12px;color:var(--faint)}
+.bv-when.urgent{color:var(--red);font-weight:650}
+.bv-when.soon{color:var(--ink);font-weight:600}
+.bv-file{color:var(--faint)} .bv-file.is-cloud{color:var(--sub)}
+.pill,.pill.ann,.pill.adv,.pill.med,.pill.mdc,.pill.den{background:var(--fill);color:var(--sub)}
+/* empty phase — one quiet line */
+.bv-phase.bv-phase-empty{display:flex!important;align-items:baseline;justify-content:space-between;gap:12px;
+  padding:9px 0;border-bottom:1px solid var(--hair)}
+.bv-phase-empty h4{margin:0;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.bv-phase-empty span{font-size:12px;color:var(--faint)}
+/* all screens: tighter titles + rows */
+.card h2,#calTitle{font-size:24px}
+#view-dash .card:not(.casescard){margin-top:24px}
+.task-row,.lic-row{padding:12px 16px}
+.qa,.lic-form{padding:12px 0}
+.qa input,.lic-form input,.lic-form select{min-height:44px;padding:11px 14px}
+.lic{padding:14px 16px;margin-bottom:10px}
+.renew-row{padding:11px 16px}
+.empty-cell{padding:12px 16px}
+/* bottom nav — thinner Apple-like icons */
+.seg button{font-size:10px;font-weight:550;min-height:56px;gap:2px;color:var(--sub)}
+.seg button svg{width:22px;height:22px;stroke-width:1.35}
+.seg .orb-tile.tab{width:22px;height:22px}
+@media (max-width:760px){
+  body{padding:0 16px 96px}
+  header{padding:12px 0 8px}
+  .casescard h2,.card h2,#calTitle{font-size:22px}
+  body .kpis{grid-template-columns:1.3fr .75fr .9fr .75fr 1.05fr!important;gap:0!important;
+    margin:12px 0 16px;padding:0!important}
+  body .kpis .kpi{padding:10px 8px 9px!important}
+  body .kpis .kpi:first-child{padding-left:2px!important}
+  body .kpis .kpi:last-child{grid-column:auto}
+  body .kpis .kpi .num{font-size:17px}
+  body .kpis .kpi .lbl{font-size:9.5px;letter-spacing:.05em}
+  body .kpis .kpi .ksub{display:none}
+  .filters{gap:18px;padding-bottom:8px}
+  .bv-seg{display:none!important}
+  .bv-phases{grid-template-columns:minmax(0,1fr);gap:16px}
+  .bv-phase{display:block!important}
+  .bv-case{padding:9px 2px}
+  .task-row,.lic-row{padding:12px 14px}
+}
+</style>
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
@@ -2443,11 +2526,11 @@ body #vaPanel{width:min(384px,100vw)!important;background:var(--surface);color:v
 
   <div class="seg">
     <div class="seg-inner seg3">
-      <button id="tab-dash" class="active" onclick="showTab('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Dashboard</button>
-      <button id="tab-tasks" onclick="showTab('tasks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 5.2 7.9 8.6 4.6M3.5 12.2l1.7 1.7 3.4-3.3M3.5 18.2l1.7 1.7 3.4-3.3M12 6h9M12 12h9M12 18h9"/></svg>Tasks</button>
+      <button id="tab-dash" class="active" onclick="showTab('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Dashboard</button>
+      <button id="tab-tasks" onclick="showTab('tasks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 5.2 7.9 8.6 4.6M3.5 12.2l1.7 1.7 3.4-3.3M3.5 18.2l1.7 1.7 3.4-3.3M12 6h9M12 12h9M12 18h9"/></svg>Tasks</button>
       <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
-      <button id="tab-lic" onclick="showTab('lic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>Licenses</button>
-      <button id="tab-cal" onclick="showTab('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+      <button id="tab-lic" onclick="showTab('lic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>Licenses</button>
+      <button id="tab-cal" onclick="showTab('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
     </div>
   </div>
 
@@ -2945,7 +3028,7 @@ function renderKPIs(){
     kpi(money(produced), "Production", "", "This quarter, my FYC") +
     kpi(inflight.length, "Cases", "", "In flight") +
     kpi(pending, "Pending", "", "With carrier") +
-    kpi(stuck.length, "Stuck", "bad", "Needs action") +
+    kpi(stuck.length, "Stuck", stuck.length ? "bad" : "", stuck.length ? "Needs action" : "None stuck") +
     kpi(S.renewals.length, "Renewals", "", "Next 30 days");
   function kpi(n, l, cls, sub){ return '<div class="kpi ' + (cls||"") + '"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(l) + '</div><div class="ksub">' + esc(sub||"") + '</div></div>'; }
   renderProduction();
@@ -3196,8 +3279,14 @@ function renderFilters(){
     for (let i = 0; i < BV_PHASES.length; i++) if (BV_PHASES[i].stages.includes(l)) return '<span class="rail-dot p' + i + '"></span>';
     return "";
   };
-  document.getElementById("filters").innerHTML = lines.map((l, i) =>
-    '<button class="' + (filter===l ? "active" : "") + '" onclick="setFilterIdx(' + i + ')">' + phaseDot(l) + esc(l === "All" ? "All stages" : l) + (l === "All" ? "" : ' <span class="fcnt">' + countFor(l) + '</span>') + '</button>').join("");
+  /* $10M polish (AJ Dec 16): no filter wall — zero-count stages
+     hide (All stages + the active filter always stay, so a filter
+     can always be cleared); the row scrolls horizontally. */
+  document.getElementById("filters").innerHTML = lines
+    .map((l, i) => ({l, i, n: countFor(l)}))
+    .filter(x => x.l === "All" || x.n > 0 || filter === x.l)
+    .map(x =>
+    '<button class="' + (filter===x.l ? "active" : "") + '" onclick="setFilterIdx(' + x.i + ')">' + phaseDot(x.l) + esc(x.l === "All" ? "All stages" : x.l) + (x.l === "All" ? "" : ' <span class="fcnt">' + x.n + '</span>') + '</button>').join("");
 }
 function setFilter(l){ filter = l; renderFilters(); renderCases(); }
 /* Phase 2: filter buttons pass an index — handlers never carry
@@ -3368,7 +3457,7 @@ function boardHTML(groups){
       return '<div class="bv-stage' + (s === "Declined" ? " is-declined" : "") + '"><div class="bv-stage-name"><span>' + esc(s) + '</span><span class="bv-cnt">' + rows.length + '</span></div>' +
         (rows.length ? rows.map(bvCard).join("") : '<div class="dim" style="padding:2px 2px 10px;font-size:12.5px">No cases in this status.</div>') + '</div>';
     }).join("");
-    if (!stages) return "";
+    if (!stages) return '<section class="bv-phase bv-phase-empty p' + pi + '" data-phase="' + pi + '"><h4>' + esc(ph.name) + '</h4><span>Nothing here</span></section>';
     const fyc = ph.stages.reduce((a, s) => a + (s === "Declined" ? 0 : (byStatus[s] || []).reduce((x, c) => x + myFyc(c), 0)), 0);
     return '<section class="bv-phase p' + pi + '" data-phase="' + pi + '"><div class="bv-phase-head"><h4>' + esc(ph.name) + '</h4><span class="bv-fyc">' + money(fyc) + ' FYC</span></div>' + stages + '</section>';
   }).join("");
