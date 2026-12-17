@@ -5754,16 +5754,53 @@ function sendAI(){
 document.getElementById("aiText").addEventListener("keydown", e => { if (e.key === "Enter") sendAI(); });
 
 /* ============ VA POP-UP ============ */
+/* Vera greeting (AJ, Dec 16): time-aware in the agent's own
+   timezone — new Date() is client-local, so morning in one
+   place is never "Afternoon" from somewhere else. Late night
+   and any clock failure fall back to a neutral line. Variants
+   rotate by day, stable within a day so reopening never
+   flickers. */
+function veraGreeting(now){
+  try {
+    const d = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+    if (isNaN(d.getTime())) return "What are we doing?";
+    const hr = d.getHours();
+    const seed = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
+    const pick = list => list[seed % list.length];
+    if (hr >= 5 && hr < 12) return pick([
+      "Morning. What are we doing?",
+      "Good morning. What\u2019s first?",
+      "Morning. Where do we start?"]);
+    if (hr >= 12 && hr < 17) return pick([
+      "Afternoon. What are we doing?",
+      "Good afternoon. What\u2019s next?",
+      "Afternoon. Where do we start?"]);
+    if (hr >= 17 && hr < 22) return pick([
+      "Evening. What are we doing?",
+      "Good evening. What\u2019s left today?",
+      "Evening. Where do we start?"]);
+    return pick([
+      "What are we doing?",
+      "What needs doing?",
+      "Where do we start?"]);
+  } catch (e) { return "What are we doing?"; }
+}
+window.bvVeraGreeting = veraGreeting;
 function openVA(){
   document.getElementById("vaPanel").classList.add("open");
-  /* Fidelity fix: greeting like the mockup when chat is empty. */
+  /* Greeting when chat is empty; while the greeting is still
+     the only line, refresh it on each open so a panel first
+     opened in the afternoon doesn't keep saying so at night.
+     Once a real conversation exists, history stays as-is. */
   const chatEl = document.getElementById("chat");
   if (chatEl && !chatEl.children.length) {
-    const hr = new Date().getHours();
     const g = document.createElement("div");
     g.className = "msg bot va-greeting grp-first";
-    g.textContent = (hr < 12 ? "Morning" : hr < 18 ? "Afternoon" : "Evening") + ". What are we doing?";
+    g.textContent = veraGreeting();
     chatEl.appendChild(g);
+  } else if (chatEl && chatEl.children.length === 1 &&
+             chatEl.children[0].classList.contains("va-greeting")) {
+    chatEl.children[0].textContent = veraGreeting();
   }
   document.getElementById("tab-va").classList.add("active");
   /* Phase 2 Batch 1 (audit #1): opening Vera lands on chat ready
