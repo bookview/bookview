@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BookView — Your whole book. One screen.</title>
 <meta name="description" content="BookView is the one-screen dashboard for individual insurance and advisory agents. Every case, what's stuck, what's renewing, what you're owed — plus Vera. Not a CRM.">
+<link rel="canonical" href="https://bookview.llc/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BookView">
+<meta property="og:title" content="BookView — Your whole book. One screen.">
+<meta property="og:description" content="The one-screen dashboard for individual insurance and advisory agents. Every case, what's stuck, what's renewing, what you're owed — plus Vera. Not a CRM.">
+<meta property="og:url" content="https://bookview.llc/">
+<meta property="og:image" content="https://bookview.llc/apple-touch-icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="BookView — Your whole book. One screen.">
+<meta name="twitter:description" content="The one-screen dashboard for individual insurance and advisory agents. Every case, what's stuck, what's renewing, what you're owed — plus Vera. Not a CRM.">
+<meta name="twitter:image" content="https://bookview.llc/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -264,6 +275,7 @@ footer a:hover{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
 }
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2167,11 +2179,14 @@ maybeFirstRun();
     <h2>Get on the founding list</h2>
     <p>BookView is invite-only. Access opens to a small founding group first — leave your email to join the list, and you'll be in the first group invited, and the first asked what the screen is missing.</p>
     <form id="joinForm" action="https://formspree.io/f/mqpqgykn" method="POST">
-      <input type="email" id="joinEmail" name="email" placeholder="you@youragency.com" required>
+      <label class="visually-hidden" for="joinEmail">Email address</label>
+      <input type="email" id="joinEmail" name="email" placeholder="you@youragency.com" autocomplete="email" required>
+      <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       <input type="hidden" name="_subject" value="New BookView founding-list signup">
       <button class="btn" type="submit">Join the list</button>
     </form>
-    <p class="thanks" id="joinThanks">You're on the list. Watch your inbox — founding invites go out first.</p>
+    <p class="thanks" id="joinThanks" role="status" aria-live="polite">You're on the list. Watch your inbox — founding invites go out first.</p>
+    <p class="thanks" id="joinError" role="alert" style="color:var(--red)">That didn't go through. Check the email and try again.</p>
     <p class="fineprint">We only email you about BookView — launch invites and product news. No spam, and we never sell your address. See our <a href="privacy.html">Privacy Policy</a>.</p>
   </div>
 
@@ -2185,9 +2200,12 @@ maybeFirstRun();
   document.getElementById('joinForm').addEventListener('submit', function(e){
     e.preventDefault();
     var form = e.target, email = document.getElementById('joinEmail').value;
-    fetch(form.action, {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: JSON.stringify({email: email, _subject: 'New BookView founding-list signup'})})
-      .then(function(r){ if (r.ok) { document.getElementById('joinThanks').style.display = 'block'; document.getElementById('joinEmail').value = ''; } else { form.submit(); } })
-      .catch(function(){ form.submit(); });
+    var thanks = document.getElementById('joinThanks'), error = document.getElementById('joinError');
+    thanks.style.display = 'none'; error.style.display = 'none';
+    var gotcha = form.querySelector('[name="_gotcha"]');
+    fetch(form.action, {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'}, body: JSON.stringify({email: email, _subject: 'New BookView founding-list signup', _gotcha: gotcha ? gotcha.value : ''})})
+      .then(function(r){ if (r.ok) { thanks.style.display = 'block'; document.getElementById('joinEmail').value = ''; } else { error.style.display = 'block'; } })
+      .catch(function(){ error.style.display = 'block'; });
   });
 </script>
   <script>

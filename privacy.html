@@ -32,7 +32,7 @@
 <div class="wrap">
 <title>Privacy Policy — BookView</title>
 <h1>Privacy Policy</h1>
-<p class="meta">BookView LLC · Last updated November 23, 2026</p>
+<p class="meta">BookView LLC · Last updated December 21, 2026</p>
 
 <div class="callout"><p style="margin:0"><strong>The short version:</strong> BookView is built so we never need your clients' identifying information — and we don't want it. We collect your account email, the case-status board you build, and what's needed to run Vera and billing. We don't sell personal information, and we don't run advertising trackers.</p></div>
 
@@ -42,11 +42,20 @@
 <li><strong>Your board:</strong> the case labels, statuses, dates, task notes, license and appointment dates, and commission figures you enter, import, or confirm through Vera. Board entries use labels — a first name and last initial plus an assigned number, or a nickname you choose — and never a full name.</li>
 <li><strong>Vera conversations:</strong> your messages to Vera, Vera's drafts, and the workflow preferences Vera remembers for you (for example, how you like stuck cases flagged). You can view and delete Vera's memory.</li>
 <li><strong>Usage and device data:</strong> basic logs needed to run and secure the service (pages used, timestamps, error reports).</li>
-<li><strong>Founding list:</strong> if you join the founding list, we store the email you submit, via our form provider, to send launch invitations.</li>
+<li><strong>Founding list:</strong> if you join the founding list, the email you submit is processed by Formspree, our form provider, and stored by us to send launch invitations.</li>
 </ul>
 
 <h2>What we deliberately do not collect</h2>
 <p>BookView is designed to operate without client personal information. Our import tools strip identifier fields before storage, and Vera refuses or redacts identifiers in messages. If client personal information is submitted despite this design, we delete or redact it when detected and do not use it for any purpose.</p>
+
+<h2>Service providers who process data for us</h2>
+<p>We use a small number of service providers (processors) to run BookView. Each processes only the data needed for its job, under its own privacy and security commitments, and none is permitted to sell your information:</p>
+<ul>
+<li><strong>Supabase</strong> — hosts our database and sign-in system. Your account information, board, Vera conversations, and task balance are stored in Supabase.</li>
+<li><strong>Formspree</strong> — processes founding-list signup submissions. The email address you submit on our website is sent to Formspree so we can receive and manage the list.</li>
+<li><strong>Stripe</strong> — processes payments (see Payments below).</li>
+<li><strong>Our AI model provider</strong> — processes Vera requests as described below, with identifiers stripped before sending.</li>
+</ul>
 
 <h2>Payments</h2>
 <p>Payments are processed by our payment processor (Stripe). We never see or store your full card number. We keep billing records such as your plan, task balance, and transaction history.</p>
