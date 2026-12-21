@@ -4142,6 +4142,7 @@ const BV_VOICE = {
   ws: null, stream: null, ctx: null, node: null, src: null,
   recog: null, wantRecog: false,
   base: "", finalText: "", interim: "",
+  gen: 0, /* invalidates late async voice callbacks on send */
   startedAt: 0, timer: null, levelTimer: null,
   MAX_MS: 120000, /* 2-minute hard cap per dictation */
 };
@@ -4186,22 +4187,48 @@ function bvVoiceTick(){
 }
 function bvVoiceCleanup(){
   clearInterval(BV_VOICE.timer); BV_VOICE.timer = null;
-  if (BV_VOICE.node){ try { BV_VOICE.node.disconnect(); } catch (e) {} BV_VOICE.node = null; }
+  if (BV_VOICE.node){ BV_VOICE.node.onaudioprocess = null;
+    try { BV_VOICE.node.disconnect(); } catch (e) {} BV_VOICE.node = null; }
   if (BV_VOICE.src){ try { BV_VOICE.src.disconnect(); } catch (e) {} BV_VOICE.src = null; }
   if (BV_VOICE.ctx){ try { BV_VOICE.ctx.close(); } catch (e) {} BV_VOICE.ctx = null; }
-  if (BV_VOICE.stream){ BV_VOICE.stream.getTracks().forEach(t => t.stop()); BV_VOICE.stream = null; }
-  if (BV_VOICE.ws){ try { BV_VOICE.ws.close(); } catch (e) {} BV_VOICE.ws = null; }
+  if (BV_VOICE.stream){ BV_VOICE.stream.getTracks().forEach(t => {
+    t.enabled = false; t.stop(); }); BV_VOICE.stream = null; }
+  if (BV_VOICE.ws){ const ws = BV_VOICE.ws; BV_VOICE.ws = null;
+    ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
+    try { ws.close(); } catch (e) {} }
   BV_VOICE.wantRecog = false;
-  if (BV_VOICE.recog){ try { BV_VOICE.recog.stop(); } catch (e) {} BV_VOICE.recog = null; }
+  if (BV_VOICE.recog){ const recog = BV_VOICE.recog; BV_VOICE.recog = null;
+    recog.onresult = recog.onerror = recog.onend = null;
+    try { if (recog.abort) recog.abort(); else recog.stop(); } catch (e) {} }
+}
+/* Muse behavior (AJ, Dec 21): Send ends dictation immediately.
+   Snapshot is taken by sendAI first; this synchronously kills
+   mic/socket/recognition, clears listening UI + transcript
+   buffers, and invalidates every late callback so nothing can
+   refill the composer or send a second time. */
+function bvVoiceStopForSend(){
+  if (BV_VOICE.state === "idle") return false;
+  BV_VOICE.gen++;
+  bvVoiceCleanup();
+  BV_VOICE.state = "idle"; BV_VOICE.mode = null;
+  BV_VOICE.base = ""; BV_VOICE.finalText = ""; BV_VOICE.interim = "";
+  bvVoiceStatus(null); bvVoiceSetBtn();
+  const { inp } = bvVoiceEls();
+  if (inp){ inp.value = ""; bvVoiceGrow(); }
+  return true;
 }
 function bvVoiceFinish(note){
+  if (BV_VOICE.state === "idle") return;
   bvVoiceCleanup();
   BV_VOICE.state = "idle"; BV_VOICE.mode = null; BV_VOICE.interim = "";
   bvVoiceRender(); bvVoiceSetBtn();
   const { inp } = bvVoiceEls();
   const has = inp && inp.value.trim();
   bvVoiceStatus(note || (has ? "Tap send when ready — edit anything first." : null));
-  if (has) setTimeout(() => { if (BV_VOICE.state === "idle") bvVoiceStatus(null); }, 4000);
+  const gen = BV_VOICE.gen;
+  if (has) setTimeout(() => {
+    if (BV_VOICE.state === "idle" && BV_VOICE.gen === gen) bvVoiceStatus(null);
+  }, 4000);
   if (inp) inp.focus();
 }
 function bvVoiceStop(){
@@ -4211,8 +4238,12 @@ function bvVoiceStop(){
     /* Ask Deepgram to flush the final transcript, then finish
        on its Metadata/close or after a short grace period. */
     try { BV_VOICE.ws.send(JSON.stringify({ type: "CloseStream" })); } catch (e) {}
-    if (BV_VOICE.stream) BV_VOICE.stream.getTracks().forEach(t => t.stop());
-    setTimeout(() => { if (BV_VOICE.state === "stopping") bvVoiceFinish(); }, 1200);
+    if (BV_VOICE.stream) BV_VOICE.stream.getTracks().forEach(t => {
+      t.enabled = false; t.stop(); });
+    const gen = BV_VOICE.gen;
+    setTimeout(() => {
+      if (BV_VOICE.state === "stopping" && BV_VOICE.gen === gen) bvVoiceFinish();
+    }, 1200);
   } else {
     bvVoiceFinish();
   }
@@ -4232,9 +4263,13 @@ const BV_VOICE_KEYTERMS = ["FYC","paramed","underwriting","term life",
   "North American","Athene","Fidelity and Guaranty","Delaware Life",
   "appointment","CE credits","delivery pending","with carrier",
   "stuck","renewal","illustration","1035 exchange","MEC","RMD"];
-async function bvVoiceStream(token){
+async function bvVoiceStream(token, gen){
   const stream = await navigator.mediaDevices.getUserMedia({ audio: {
     echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  if (gen !== BV_VOICE.gen || BV_VOICE.state === "idle"){
+    stream.getTracks().forEach(t => { t.enabled = false; t.stop(); });
+    throw new Error("voice cancelled");
+  }
   BV_VOICE.stream = stream;
   const qs = new URLSearchParams({
     model: "nova-3", language: "en-US", smart_format: "true",
@@ -4252,7 +4287,10 @@ async function bvVoiceStream(token){
     ws.onopen = () => { clearTimeout(to); resolve(); };
     ws.onerror = () => { clearTimeout(to); reject(new Error("voice connect failed")); };
   });
+  if (gen !== BV_VOICE.gen || BV_VOICE.state === "idle")
+    throw new Error("voice cancelled");
   ws.onmessage = ev => {
+    if (gen !== BV_VOICE.gen) return;
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (m.type === "Results" && m.channel && m.channel.alternatives){
       const t = (m.channel.alternatives[0].transcript || "").trim();
@@ -4266,6 +4304,7 @@ async function bvVoiceStream(token){
     }
   };
   ws.onclose = () => {
+    if (gen !== BV_VOICE.gen) return;
     if (BV_VOICE.state === "listening")
       bvVoiceFinish("Voice connection dropped — what I heard is in the box.");
     else if (BV_VOICE.state === "stopping") bvVoiceFinish();
@@ -4280,7 +4319,8 @@ async function bvVoiceStream(token){
   const src = ctx.createMediaStreamSource(stream); BV_VOICE.src = src;
   const node = ctx.createScriptProcessor(4096, 1, 1); BV_VOICE.node = node;
   node.onaudioprocess = e => {
-    if (BV_VOICE.state !== "listening" || ws.readyState !== 1) return;
+    if (gen !== BV_VOICE.gen || BV_VOICE.state !== "listening" ||
+        ws.readyState !== 1) return;
     const input = e.inputBuffer.getChannelData(0);
     const ratio = ctx.sampleRate / 16000;
     const outLen = Math.floor(input.length / ratio);
@@ -4293,13 +4333,14 @@ async function bvVoiceStream(token){
   };
   src.connect(node); node.connect(ctx.destination);
 }
-function bvVoiceBrowser(){
+function bvVoiceBrowser(gen){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return false;
   const recog = new SR();
   recog.lang = "en-US"; recog.interimResults = true; recog.continuous = true;
   BV_VOICE.recog = recog; BV_VOICE.wantRecog = true;
   recog.onresult = e => {
+    if (gen !== BV_VOICE.gen) return;
     let interim = "";
     for (let i = e.resultIndex; i < e.results.length; i++){
       const t = e.results[i][0].transcript.trim();
@@ -4311,6 +4352,7 @@ function bvVoiceBrowser(){
     bvVoiceRender();
   };
   recog.onerror = e => {
+    if (gen !== BV_VOICE.gen) return;
     if (e.error === "not-allowed" || e.error === "service-not-allowed"){
       BV_VOICE.wantRecog = false;
       bvVoiceFinish("Microphone is blocked for this site. Allow it in browser settings, or type instead.");
@@ -4321,6 +4363,7 @@ function bvVoiceBrowser(){
     /* no-speech / aborted: onend restart handles it */
   };
   recog.onend = () => {
+    if (gen !== BV_VOICE.gen) return;
     /* Browsers end sessions on silence; restart while the
        agent still wants dictation (the old code stopped). */
     if (BV_VOICE.wantRecog && BV_VOICE.state === "listening"){
@@ -4340,15 +4383,20 @@ async function toggleMic(){
   BV_VOICE.base = inp && inp.value.trim() ? inp.value.trim() : "";
   BV_VOICE.finalText = ""; BV_VOICE.interim = "";
   BV_VOICE.state = "starting"; bvVoiceSetBtn();
+  const gen = ++BV_VOICE.gen;
   bvVoiceStatus("Starting voice…");
   let streamed = false;
   try {
     const token = await bvVoiceToken();
+    if (gen !== BV_VOICE.gen || BV_VOICE.state === "idle") return;
     if (token && navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
-      await bvVoiceStream(token);
+      await bvVoiceStream(token, gen);
       BV_VOICE.mode = "stream"; streamed = true;
     }
   } catch (e) {
+    if (gen !== BV_VOICE.gen || BV_VOICE.state === "idle"){
+      bvVoiceCleanup(); return;
+    }
     bvVoiceCleanup();
     if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")){
       BV_VOICE.state = "idle"; bvVoiceSetBtn();
@@ -4359,7 +4407,7 @@ async function toggleMic(){
   }
   if (!streamed){
     try {
-      if (!bvVoiceBrowser()){
+      if (!bvVoiceBrowser(gen)){
         BV_VOICE.state = "idle"; bvVoiceSetBtn();
         bvVoiceStatus("Voice input is not available in this browser. Typing works everywhere.");
         return;
@@ -4371,11 +4419,14 @@ async function toggleMic(){
       return;
     }
   }
+  if (gen !== BV_VOICE.gen || BV_VOICE.state === "idle"){
+    bvVoiceCleanup(); return;
+  }
   BV_VOICE.state = "listening";
   BV_VOICE.startedAt = Date.now();
   bvVoiceSetBtn(); bvVoiceTick();
   BV_VOICE.timer = setInterval(bvVoiceTick, 250);
-  bvVoiceStatus(streamed ? "Listening — tap the mic to stop. Nothing sends until you tap send." : "Listening with browser voice — tap the mic to stop. Nothing sends until you tap send.");
+  bvVoiceStatus(streamed ? "Listening — tap send when done, or the mic to stop and edit." : "Listening with browser voice — tap send when done, or the mic to stop and edit.");
 }
 function creditsLeft(){ return S.vaCredits == null ? 1000 : S.vaCredits; }
 function renderCredits(){
@@ -4391,7 +4442,11 @@ function demoTopUp(){
 function sendAI(){
   if (window.__bvVeraInFlight) return;
   const inp = document.getElementById("aiText");
-  const v = inp.value.trim(); if (!v) return;
+  const v = inp.value.trim();
+  /* Send while listening = send once + mic off now (Muse
+     behavior), including interim text already in composer. */
+  bvVoiceStopForSend();
+  if (!v) return;
   window.__bvVeraInFlight = true;
   try {
     if (creditsLeft() <= 0){
