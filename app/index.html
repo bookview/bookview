@@ -12,6 +12,59 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="shortcut icon" href="../favicon.ico">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script>
+/* Appearance (AJ, Dec 21, 2026): System / Light / Dark, saved per agent.
+   Paints before CSS from the last choice on this device; once the cloud
+   layer sets the cache scope (u:<userId>:b:<bookId>), the signed-in
+   agent's own saved choice wins — a new agent defaults to System, never
+   inherits the previous agent's mood. */
+(function(){
+  var pref="system", key="bvTheme:last", scoped=false, chosen=false;
+  function valid(v){return v==="system"||v==="light"||v==="dark"}
+  function read(k){try{var v=localStorage.getItem(k);return valid(v)?v:null}catch(e){return null}}
+  function write(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function resolved(){return pref==="system"
+    ? (window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")
+    : pref}
+  function apply(){
+    var r=resolved(), root=document.documentElement;
+    root.setAttribute("data-theme",r);
+    root.setAttribute("data-theme-pref",pref);
+    var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute("content", r==="dark"?"#000000":"#f5f5f7");
+    var sel=document.getElementById("bvThemeSelect");
+    if(sel&&sel.value!==pref) sel.value=pref;
+  }
+  pref=read(key)||"system";
+  window.bvThemeSet=function(v){
+    if(!valid(v)) return;
+    pref=v; chosen=!scoped; write(key,v);
+    if(scoped) write(scoped,v);
+    apply();
+  };
+  window.bvThemeScope=function(scope){
+    var m=String(scope||"").match(/^u:([^:]+):/);
+    scoped=m?("bvTheme:u:"+m[1]):null;
+    if(!scoped) return;
+    var saved=read(scoped);
+    if(saved) pref=saved;
+    else if(chosen) write(scoped,pref);
+    else pref="system";
+    chosen=false;
+    write(key,pref);
+    apply();
+  };
+  window.bvThemePref=function(){return pref};
+  if(window.matchMedia){
+    var mq=matchMedia("(prefers-color-scheme: dark)");
+    var onChange=function(){if(pref==="system")apply()};
+    if(mq.addEventListener) mq.addEventListener("change",onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  }
+  document.addEventListener("DOMContentLoaded",apply);
+  apply();
+})();
+</script>
 
 
 <style>
@@ -33,8 +86,7 @@
   --r-card:14px; --r-in:12px; --input-h:44px; --nav-h:72px;
   color-scheme:light;
 }
-@media (prefers-color-scheme:dark){
-  :root{
+:root[data-theme="dark"]{
     --bg:#000000; --surface:#1c1c1e; --surface2:#2c2c2e;
     --ink:#f5f5f7; --sub:#98989f; --faint:#636366;
     --hair:rgba(255,255,255,.12); --fill:rgba(120,120,128,.20);
@@ -42,8 +94,8 @@
     --red:#ff453a; --red-tint:rgba(255,69,58,.16);
     --green:#30d158; --green-tint:rgba(48,209,88,.16);
     color-scheme:dark;
-  }
 }
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#f5f5f7;--sub:#98989f;--faint:#636366;--hair:rgba(255,255,255,.12);--fill:rgba(120,120,128,.20);--blue:#2997ff;--blue-tint:rgba(41,151,255,.16);--red:#ff453a;--red-tint:rgba(255,69,58,.16);--green:#30d158;--green-tint:rgba(48,209,88,.16);color-scheme:dark}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{
@@ -72,6 +124,16 @@ header{display:flex;justify-content:space-between;align-items:center;padding:16p
 .sup-tab-badge{position:absolute;top:0;right:-14px;background:var(--red);color:#fff;
   font-size:11px;font-weight:700;line-height:16px;min-width:18px;height:18px;
   padding:0 5px;border-radius:999px;text-align:center}
+.theme-toggle{display:inline-flex;align-items:center;gap:6px;background:var(--fill);
+  border-radius:999px;padding:0 6px 0 12px;min-height:36px;color:var(--sub)}
+.theme-toggle svg{width:15px;height:15px;flex:none}
+.theme-toggle select{appearance:none;-webkit-appearance:none;background:none;border:0;
+  font:inherit;font-size:13px;font-weight:600;color:var(--sub);min-height:36px;
+  padding:0 14px 0 0;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2398989f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right center}
+.theme-toggle:hover,.theme-toggle:hover select{color:var(--ink)}
+.theme-toggle select:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:999px}
 /* The tab strip is the bottom nav on every width (mockup chrome);
    the legacy phone tabbar is retired in favor of it so the Tasks
    pending badge (JS appends it to #tab-tasks) always shows. */
@@ -351,7 +413,8 @@ textarea{width:100%;line-height:1.5;resize:vertical}
   font-weight:500;color:var(--sub)}
 .mini-seg button.active{background:var(--surface);color:var(--ink);font-weight:600;
   box-shadow:0 1px 4px rgba(0,0,0,.10)}
-@media (prefers-color-scheme:dark){.mini-seg button.active{background:var(--surface2);box-shadow:none}}
+html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-shadow:none}
+@media (prefers-color-scheme:dark){html:not([data-theme]) .mini-seg button.active{background:var(--surface2);box-shadow:none}}
 #view-cal .card-sub{display:none} /* mockup: seg row, then the grid */
 #calendar{margin-top:20px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--gap)}
@@ -383,6 +446,13 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .dwhen{flex:none;font-size:12px;font-weight:600;color:var(--blue);
   font-variant-numeric:tabular-nums;white-space:nowrap}
 .drow.due .dwhen,.drow.lic .dwhen{color:var(--red)}
+/* Day view: one schedule bubble like Month (AJ, Dec 21, 2026) — the
+   empty state and the rows live inside the same surface card. */
+.dlist.daylist{background:var(--surface);border:1px solid var(--hair);
+  border-radius:var(--r-card);overflow:hidden}
+.dlist.daylist .drow{border:0;border-top:1px solid var(--hair);border-radius:0}
+.dlist.daylist .drow:first-child{border-top:0}
+.dlist.daylist .tempty{padding:18px 16px;font-size:13px}
 .calcard.monthmode #calendar{background:var(--surface);border:1px solid var(--hair);
   border-radius:var(--r-card);overflow:hidden}
 .mhead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -707,6 +777,10 @@ body.bv-ro .tcbox,body.bv-ro .task input[type="checkbox"]{
 /* ---------- phone ---------- */
 @media (max-width:760px){
   :root{--gutter:20px}
+  .hright{gap:14px}
+  .hright>button{font-size:0;gap:0}
+  .hright>button svg{width:19px;height:19px}
+  .theme-toggle{padding-left:10px}
   .kpi .num{font-size:20px}
   .kpi{padding:0}
   .kpi .lbl{letter-spacing:-.06em}
@@ -856,7 +930,7 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
 <div class="wrap">
   <header>
     <a class="logo" href="#dashboard" aria-label="BookView — go to Dashboard" onclick="showTab('dash');return false"><span class="bv-word">BookView</span></a>
-    <div class="hright"><button id="tab-support" onclick="window.bvSupportTab&&bvSupportTab()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button><button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button></div>
+    <div class="hright"><label class="theme-toggle" title="Appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg><select id="bvThemeSelect" aria-label="Appearance" onchange="bvThemeSet(this.value)"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button id="tab-support" onclick="window.bvSupportTab&&bvSupportTab()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Support<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button><button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button></div>
     
   </header>
 
@@ -1232,7 +1306,7 @@ const BV_CACHE_BASES = ["bookviewV8", "bvDeletedSnapshots", "bvVocabOptions"];
 let bvCacheScope = "local";
 function bvCacheKey(base, scope){ return base + ":" + (scope || bvCacheScope); }
 function bvCacheScopeFor(userId, bookId){ return "u:" + userId + ":b:" + bookId; }
-function bvCacheSetScope(scope){ bvCacheScope = scope || "local"; }
+function bvCacheSetScope(scope){ bvCacheScope = scope || "local"; if (typeof bvThemeScope === "function") bvThemeScope(bvCacheScope); }
 function bvCacheClearScope(scope){
   try { BV_CACHE_BASES.forEach(b => localStorage.removeItem(bvCacheKey(b, scope))); }
   catch(e){}
@@ -3184,7 +3258,7 @@ function renderCalendar(){
     evs.sort((a, b) => (order[a.kind] ?? 4) - (order[b.kind] ?? 4));
     const sub = {appt:"Appointment", task:"Task deadline", due:"Task deadline", ren:"Policy renewal", lic:"License renewal"};
     const when = e => e.time ? e.time : (e.kind === "task" || e.kind === "due") ? "Due" : e.kind === "ren" ? "Renews" : e.kind === "lic" ? "Expires" : "All day";
-    let html = '<div class="dlist">';
+    let html = '<div class="dlist daylist">';
     if (!evs.length) html += '<div class="tempty">Nothing on this day \u2014 no appointments, deadlines, renewals, or expiries.</div>';
     html += evs.map(e => '<div class="drow ' + esc(e.kind) + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + (+e.cid || 0) + ')"' : '') + '>' +
       '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + esc(e.title) + '</div>' +
