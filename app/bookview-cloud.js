@@ -3560,24 +3560,27 @@
   // undo in the History sheet, so a history entry that records a
   // case's deletion carries a Bring back button whenever that case
   // is CURRENTLY soft-deleted (present in local state with deletedAt
-  // set). The join is case_id -> the case's cloud uuid, falling back
-  // to the label snapshot -> the case's current label (labels are
-  // unique in a book). AJ, Dec 16: History carries no delete rows
-  // that can't be recovered — a deleted entry renders only when
-  // Bring back can actually act (soft-deleted case still present,
-  // or a tombstone snapshot). Non-recoverable delete-forever rows
-  // are hidden in the UI; tombstone data stays backend-side.
+  // set). The join is case_id -> the case's cloud uuid. The label
+  // snapshot is only a fallback for legacy rows with no case_id,
+  // and only when it identifies exactly one deleted case — a reused
+  // label must never make an old deletion look recoverable by
+  // pointing Bring back at a different case. AJ, Dec 16/21: History
+  // carries no delete rows that can't be recovered, and no duplicate
+  // rows for one recoverable case — a deleted entry renders only
+  // when Bring back can actually act (soft-deleted case still
+  // present, or a tombstone snapshot), once per recoverable target.
+  // Non-recoverable delete-forever rows are hidden in the UI;
+  // tombstone data stays backend-side.
   var histBackKeys = [];
   function histDeletedCase(r) {
     if (r.action !== "deleted") return null;
     var cs = (typeof S !== "undefined" && S && S.cases) || [];
-    for (var i = 0; i < cs.length; i++) {
-      var c = cs[i];
-      if (!c.deletedAt) continue;
-      if (r.case_id && c._uuid && r.case_id === c._uuid) return c;
-      if (r.case_label && c.who === r.case_label) return c;
-    }
-    return null;
+    var matches = cs.filter(function (c) {
+      if (!c.deletedAt) return false;
+      return r.case_id ? c._uuid === r.case_id
+        : !!(r.case_label && c.who === r.case_label);
+    });
+    return matches.length === 1 ? matches[0] : null;
   }
   window.bvHistoryBringBack = function (i) {
     var key = histBackKeys[i];
@@ -3585,7 +3588,8 @@
     var cs = (typeof S !== "undefined" && S && S.cases) || [];
     var c = null;
     for (var j = 0; j < cs.length; j++) {
-      if ((cs[j].deletedAt || cs[j].archivedAt) && (cs[j]._uuid === key || cs[j].who === key)) { c = cs[j]; break; }
+      var hit = key.uuid ? cs[j]._uuid === key.uuid : cs[j].who === key.who;
+      if ((cs[j].deletedAt || cs[j].archivedAt) && hit) { c = cs[j]; break; }
     }
     if (!c) { window.bvHistoryOpen(); return; }  // stale row — reload the sheet
     delete c.deletedAt;
@@ -3605,14 +3609,20 @@
     if (r.action !== "deleted" || BV.role === "viewer") return null;
     var cs = (typeof S !== "undefined" && S && S.cases) || [];
     // Already back on the board (recovered or never left): no button.
+    // Identity is case_id when the row has one; the label is only a
+    // legacy fallback, so a new case reusing the label neither blocks
+    // nor falsely enables recovery of the old one.
     for (var i = 0; i < cs.length; i++) {
-      if (!cs[i].deletedAt && r.case_label && cs[i].who === r.case_label) return null;
+      var activeHit = r.case_id ? cs[i]._uuid === r.case_id
+        : !!(r.case_label && cs[i].who === r.case_label);
+      if (!cs[i].deletedAt && activeHit) return null;
     }
     for (var j = 0; j < (tombs || []).length; j++) {
       var tb = tombs[j];
       if (!tb.snapshot || tb.recovered_at) continue;
-      if ((r.case_id && tb.case_id === r.case_id) ||
-          (r.case_label && tb.case_label === r.case_label)) return tb;
+      var tombHit = r.case_id ? tb.case_id === r.case_id
+        : !!(r.case_label && tb.case_label === r.case_label);
+      if (tombHit) return tb;
     }
     return null;
   }
@@ -3676,7 +3686,7 @@
       .forEach(function (c) {
         var back = "";
         if (BV.role !== "viewer") {
-          histBackKeys.push(c._uuid || c.who);
+          histBackKeys.push({ uuid: c._uuid || null, who: c.who });
           back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
         }
         out.push('<div class="bv-hist-row">' +
@@ -3684,18 +3694,27 @@
           '<span class="bv-hist-what"><b>' + label(c.who) + "</b> — archived, recoverable</span>" +
           '<span class="bv-hist-when">' + esc(supWhen(c.archivedAt)) + "</span>" + back + "</div>");
       });
+    // One row per recoverable target: repeated "deleted" entries for
+    // the same case/tombstone (e.g. double-logged deletes) collapse
+    // to the newest row instead of stacking identical Bring back
+    // buttons that all act on the same case.
+    var histSeenTargets = {};
     (rows || []).forEach(function (r) {
       var what, back = "";
       if (r.action === "deleted") {
-        // AJ, Dec 16: no delete history that can't be recovered.
+        // AJ, Dec 16/21: no delete history that can't be recovered.
         // Render only when Bring back can act; otherwise hide the
         // row (tombstone/history data stays backend-side).
         var dc = BV.role === "viewer" ? null : histDeletedCase(r);
         var tb = dc ? null : histRecoverableTomb(r, tombs);
         if (!dc && !tb) return;
+        var targetKey = dc ? "case:" + (dc._uuid || ("idx:" + cs.indexOf(dc)))
+          : "tomb:" + tb.id;
+        if (histSeenTargets[targetKey]) return;
+        histSeenTargets[targetKey] = true;
         what = "deleted <b>" + label(r.case_label) + "</b> — recoverable";
         if (dc) {
-          histBackKeys.push(dc._uuid || dc.who);
+          histBackKeys.push({ uuid: dc._uuid || null, who: dc.who });
           back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
         } else {
           histRecoverKeys.push(tb.id);
