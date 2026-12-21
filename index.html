@@ -11,11 +11,13 @@
 <meta property="og:title" content="BookView — Your whole book. One screen.">
 <meta property="og:description" content="The one-screen dashboard for individual insurance and advisory agents. Every case, what's stuck, what's renewing, what you're owed — plus Vera. Not a CRM.">
 <meta property="og:url" content="https://bookview.llc/">
-<meta property="og:image" content="https://bookview.llc/apple-touch-icon.png">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://bookview.llc/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:title" content="BookView — Your whole book. One screen.">
 <meta name="twitter:description" content="The one-screen dashboard for individual insurance and advisory agents. Every case, what's stuck, what's renewing, what you're owed — plus Vera. Not a CRM.">
-<meta name="twitter:image" content="https://bookview.llc/apple-touch-icon.png">
+<meta name="twitter:image" content="https://bookview.llc/og-image.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="shortcut icon" href="favicon.ico">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -160,7 +162,8 @@ section{padding:48px 0 0}
 section.features{padding:40px}
 section .grid,section .vs{margin-top:24px}
 
-/* ---------- pricing: $29.99/500, $39.99/1,000 blue outline, $49.99/2,000+sharing ---------- */
+/* ---------- pricing: Solo $39, Office $99 featured, Enterprise $349.99/10 ---------- */
+.tier-name{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--sub)}
 .pricing-head{text-align:center;max-width:640px;margin:0 auto}
 .pricing-band-sub{font-size:15px;color:var(--sub);margin-top:14px}
 .tier-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
@@ -2055,34 +2058,40 @@ maybeFirstRun();
   <div class="pricing-band" id="pricing">
     <div class="pricing-head">
       <div class="pricing-eyebrow">Simple pricing</div>
-      <p class="pricing-band-sub">Pick the Vera task allowance that fits your book. Every plan includes your whole book on one screen, every line &amp; carrier. Founding members lock launch access first — cancel anytime.</p>
+      <p class="pricing-band-sub">Priced on the book you run, not on a meter. Every plan includes your whole pipeline on one screen, every line &amp; carrier, and Vera by voice or text. Founding members lock launch access first — cancel anytime.</p>
     </div>
     <div class="tier-grid">
       <div class="tier-card">
-        <div class="tier-amount">$29.99<span>/mo</span></div>
-        <div class="tier-tasks">500 Vera tasks <span>/ month</span></div>
+        <div class="tier-name">Solo</div>
+        <div class="tier-amount">$39<span>/mo</span></div>
+        <div class="tier-tasks">1,000 Vera tasks <span>/ month</span></div>
         <ul class="pricing-includes">
-          <li>Your whole book on one screen</li>
+          <li>Your whole pipeline on one screen</li>
           <li>Every line &amp; carrier</li>
+          <li>Voice dictation included — dictating uses no task, sending uses one</li>
         </ul>
         <a class="btn big ghost" href="#join">Join the founding list</a>
       </div>
       <div class="tier-card featured">
-        <div class="tier-badge">Most popular</div>
-        <div class="tier-amount">$39.99<span>/mo</span></div>
-        <div class="tier-tasks">1,000 Vera tasks <span>/ month</span></div>
+        <div class="tier-badge">For offices</div>
+        <div class="tier-name">Office</div>
+        <div class="tier-amount">$99<span>/mo</span></div>
+        <div class="tier-tasks">2,500 Vera tasks <span>/ month, pooled</span></div>
         <ul class="pricing-includes">
-          <li>Your whole book on one screen</li>
-          <li>Every line &amp; carrier</li>
+          <li>Everything in Solo</li>
+          <li>Sharing — assistant &amp; office manager get their own logins</li>
+          <li>One pooled Vera allowance for the office</li>
         </ul>
         <a class="btn big" href="#join">Join the founding list</a>
       </div>
       <div class="tier-card">
-        <div class="tier-amount">$49.99<span>/mo</span></div>
-        <div class="tier-tasks">2,000 Vera tasks <span>/ month</span></div>
+        <div class="tier-name">Enterprise</div>
+        <div class="tier-amount">$349.99<span>/mo</span></div>
+        <div class="tier-tasks">10 seats <span>· $35/agent, extra seats $35</span></div>
         <ul class="pricing-includes">
-          <li>Sharing mode — office manager &amp; assistant get their own logins</li>
-          <li>Every line &amp; carrier</li>
+          <li>For marketing organizations &amp; groups of 10+</li>
+          <li>Pilot first — prove it with your agents before you commit</li>
+          <li>1,000 Vera tasks per seat, pooled</li>
         </ul>
         <a class="btn big ghost" href="#join">Join the founding list</a>
       </div>
@@ -2125,8 +2134,8 @@ maybeFirstRun();
         </ul>
       </div>
       <div class="va-meter">
-        <div class="big">500–2,000 <span>tasks / month</span></div>
-        <p>Vera runs on tasks — every plan includes a monthly allowance: 500, 1,000, or 2,000 tasks by tier. One task is one entry. Unused tasks roll over — bank up to 3,000. Power users top up: 1,000 tasks for $40.</p>
+        <div class="big">1,000+ <span>tasks / month</span></div>
+        <p>Vera runs on tasks — Solo includes 1,000 a month, Office pools 2,500, Enterprise pools 1,000 per seat. One task is one work request. Dictating uses no task; sending uses one. Unused tasks roll over, and power users can top up: 1,000 tasks for $40.</p>
       </div>
     </div>
   </section>
@@ -2161,12 +2170,12 @@ maybeFirstRun();
     <p class="lead">The founding version is deliberately simple: bring your book in by CSV import or quick entry — minutes, not a migration — and the screen lights up. Live carrier connections come next, and founding members get them first.</p>
     <div class="price">
       <div>
-        <div class="big">From $29.99<span class="per">/month</span></div>
+        <div class="big">From $39<span class="per">/month</span></div>
         <p class="micro">Founding list members lock launch access first.<br>Cancel anytime. Your book stays yours — export it whenever.</p>
       </div>
       <ul>
         <li>The full one-screen dashboard</li>
-        <li>Vera tasks on every plan — 500, 1,000, or 2,000 a month by tier</li>
+        <li>Vera on every plan — Solo $39, Office $99, Enterprise $349.99 for 10 seats</li>
         <li>Stuck-case flags and aging</li>
         <li>Renewals and commissions views</li>
         <li>Licenses &amp; appointments tracking</li>

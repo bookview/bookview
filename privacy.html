@@ -55,6 +55,7 @@
 <li><strong>Formspree</strong> — processes founding-list signup submissions. The email address you submit on our website is sent to Formspree so we can receive and manage the list.</li>
 <li><strong>Stripe</strong> — processes payments (see Payments below).</li>
 <li><strong>Our AI model provider</strong> — processes Vera requests as described below, with identifiers stripped before sending.</li>
+<li><strong>Deepgram</strong> — when Deepgram voice transcription is enabled for your account, processes the audio you dictate to Vera, as described under Voice dictation below.</li>
 </ul>
 
 <h2>Payments</h2>
@@ -64,7 +65,8 @@
 <p>Vera requests are processed by an AI model provider acting as our service provider. Before a request is sent, identifiers are stripped; requests contain your board's labels and status data, not client identities. Vera conversation data is not used to train models for other customers.</p>
 
 <h2>Voice dictation</h2>
-<p>If you use voice dictation to talk to Vera, your browser's built-in speech recognition turns speech into text. Depending on your browser, that audio may be sent to the browser vendor for transcription — for example, Chrome sends audio to Google, and Safari may use Apple's speech services — under that vendor's privacy policy. BookView does not receive or store your audio; we receive only the resulting text, which is then handled like any other Vera message. Please do not dictate client identifying information.</p>
+<p>If you use voice dictation to talk to Vera, your speech is transcribed in one of two ways. When Deepgram transcription is enabled for your account, the audio you dictate is streamed to Deepgram, our speech-to-text provider, and returned as text. We send every Deepgram request with its zero-retention setting (mip_opt_out), under which Deepgram does not retain your audio or transcript and does not use them to train models; limited request metadata may be kept by Deepgram for up to 90 days. If Deepgram transcription is not enabled or is unavailable, your browser's built-in speech recognition is used instead: depending on your browser, that audio may be sent to the browser vendor for transcription — for example, Chrome sends audio to Google, and Safari may use Apple's speech services — under that vendor's privacy policy.</p>
+<p>Either way, BookView does not store your audio. We receive only the resulting text in your message composer, where you can edit it before sending; once sent, it is handled like any other Vera message. Please dictate case labels and initials only — never client identifying information.</p>
 
 <h2>How we use information</h2>
 <ul>
