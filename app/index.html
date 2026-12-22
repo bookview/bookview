@@ -1282,13 +1282,13 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
   </div>
 </div>
 
-<!-- SHARING — activity trail (Stage 2, migration 0007; behavior in bookview-cloud.js).
-     Reads public.case_history for the current book: who changed what. -->
+<!-- SHARING — History (behavior in bookview-cloud.js).
+     Recoverable only: deleted/archived cases that can be brought back. -->
 <div class="sheet-back" id="bvHistoryBack" onclick="if(event.target===this)bvHistoryClose()">
   <div class="sheet">
     <button class="sheet-close" onclick="bvHistoryClose()" aria-label="Close history">&times;</button>
     <h3>History</h3>
-    <p class="meta">Who changed what in this book — newest first.</p>
+    <p class="meta">Deleted and archived cases you can bring back — newest first.</p>
     <div id="bvHistoryBody"><p class="dim">Loading&hellip;</p></div>
   </div>
 </div>

@@ -3568,6 +3568,7 @@
     Promise.all([
       sb.from("case_history").select("*")
         .eq("board_id", BV.boardId)
+        .eq("action", "deleted")
         .order("created_at", { ascending: false })
         .limit(100),
       sb.from("case_tombstones").select("*")
@@ -3708,20 +3709,29 @@
     histRecoverKeys = [];
     histRecoverTombs = {};
     var label = function (v) { return esc(window.bvLabel ? bvLabel(v) : v); };
-    var out = [];
+    // AJ, Dec 21: History is recoverable ONLY. Audit rows (created,
+    // updated, and every other non-recoverable entry) never render;
+    // they stay backend-side. Archived and deleted entries render
+    // only when Bring back can actually act on them, merged into one
+    // newest-first list (archived used to pin above newer deletes).
+    var entries = [];
+    var seq = 0;
+    function pushEntry(when, html) {
+      var ts = Date.parse(when);
+      entries.push({ ts: isNaN(ts) ? 0 : ts, seq: seq++, html: html });
+    }
     // Archived cases aren't logged to case_history, so surface the
     // currently-archived ones from local state — recoverable, with
     // the same Bring back action as a soft delete.
     var cs = (typeof S !== "undefined" && S && S.cases) || [];
     cs.filter(function (c) { return c.archivedAt && !c.deletedAt; })
-      .sort(function (a, b) { return Date.parse(b.archivedAt) - Date.parse(a.archivedAt); })
       .forEach(function (c) {
         var back = "";
         if (BV.role !== "viewer") {
           histBackKeys.push({ uuid: c._uuid || null, who: c.who });
           back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
         }
-        out.push('<div class="bv-hist-row">' +
+        pushEntry(c.archivedAt, '<div class="bv-hist-row">' +
           '<span class="bv-hist-actor">Archived</span>' +
           '<span class="bv-hist-what"><b>' + label(c.who) + "</b> — archived, recoverable</span>" +
           '<span class="bv-hist-when">' + esc(supWhen(c.archivedAt)) + "</span>" + back + "</div>");
@@ -3732,39 +3742,31 @@
     // buttons that all act on the same case.
     var histSeenTargets = {};
     (rows || []).forEach(function (r) {
-      var what, back = "";
-      if (r.action === "deleted") {
-        // AJ, Dec 16/21: no delete history that can't be recovered.
-        // Render only when Bring back can act; otherwise hide the
-        // row (tombstone/history data stays backend-side).
-        var dc = BV.role === "viewer" ? null : histDeletedCase(r);
-        var tb = dc ? null : histRecoverableTomb(r, tombs);
-        if (!dc && !tb) return;
-        var targetKey = dc ? "case:" + (dc._uuid || ("idx:" + cs.indexOf(dc)))
-          : "tomb:" + tb.id;
-        if (histSeenTargets[targetKey]) return;
-        histSeenTargets[targetKey] = true;
-        what = "deleted <b>" + label(r.case_label) + "</b> — recoverable";
-        if (dc) {
-          histBackKeys.push({ uuid: dc._uuid || null, who: dc.who });
-          back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
-        } else {
-          histRecoverKeys.push(tb.id);
-          histRecoverTombs[tb.id] = tb;
-          back = '<button class="btn plain" onclick="bvHistoryRecover(' + (histRecoverKeys.length - 1) + ')">Bring back</button>';
-        }
-      } else if (r.action === "created") {
-        what = "created <b>" + label(r.case_label) + "</b>";
+      if (r.action !== "deleted") return;  // audit row — never shown
+      var dc = BV.role === "viewer" ? null : histDeletedCase(r);
+      var tb = dc ? null : histRecoverableTomb(r, tombs);
+      if (!dc && !tb) return;  // can't be brought back — hidden
+      var targetKey = dc ? "case:" + (dc._uuid || ("idx:" + cs.indexOf(dc)))
+        : "tomb:" + tb.id;
+      if (histSeenTargets[targetKey]) return;
+      histSeenTargets[targetKey] = true;
+      var back;
+      if (dc) {
+        histBackKeys.push({ uuid: dc._uuid || null, who: dc.who });
+        back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
       } else {
-        what = "<b>" + label(r.case_label) + "</b> — " + esc(r.detail || "updated");
+        histRecoverKeys.push(tb.id);
+        histRecoverTombs[tb.id] = tb;
+        back = '<button class="btn plain" onclick="bvHistoryRecover(' + (histRecoverKeys.length - 1) + ')">Bring back</button>';
       }
-      out.push('<div class="bv-hist-row">' +
+      pushEntry(r.created_at, '<div class="bv-hist-row">' +
         '<span class="bv-hist-actor">' + esc(r.actor_label || "Someone") + "</span>" +
-        '<span class="bv-hist-what">' + what + "</span>" +
+        '<span class="bv-hist-what">deleted <b>' + label(r.case_label) + "</b> — recoverable</span>" +
         '<span class="bv-hist-when">' + esc(supWhen(r.created_at)) + "</span>" + back + "</div>");
     });
-    body.innerHTML = out.length ? out.join("")
-      : '<p class="dim">No changes recorded yet. Case changes — who made them, and what moved — will appear here. Deleted cases appear only while they can be brought back.</p>';
+    entries.sort(function (a, b) { return (b.ts - a.ts) || (a.seq - b.seq); });
+    body.innerHTML = entries.length ? entries.map(function (e) { return e.html; }).join("")
+      : '<p class="dim">Nothing to bring back. Deleted and archived cases appear here only while they can be recovered.</p>';
   }
 
   function shareReset() {
