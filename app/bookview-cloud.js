@@ -1438,6 +1438,16 @@
     if (/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/.test(x)) return true;
     if (/\b(ssn|social security|date of birth|dob|policy number|account number|phone number|email address|home address)\b/i.test(x)) return true;
     if (/\b(?:named|called|client is|client named|mr\.?|mrs\.?|ms\.?|miss)\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b/.test(x)) return true;
+    /* Bare full name ("Jane Doe. I met her today", "prospect Jane
+       Doe", "met Jane Doe"): two capitalized name words that are
+       not a carrier/product/place phrase. Labels ("Jane D",
+       "34. Jane D") never match \u2014 second word is an initial. */
+    const NOT_NAME = /^(New York|North American|Pacific Life|Lincoln Financial|Prudential Financial|Fidelity and|Delaware Life|Mass Mutual|John Hancock|Term Life|Whole Life|Life Insurance|With Carrier|Delivery Pending|Pending Tasks|Vera Tasks|Book View|Google Drive|Social Security|Date Of)$/;
+    const nameRe = /(?:^|[.!?]\s+|\b(?:prospect|client|met|meet|with|for|add|new)\s+)([A-Z][a-z]{1,20})\s+([A-Z][a-z]{1,20})\b/g;
+    let nm;
+    while ((nm = nameRe.exec(x)) !== null){
+      if (!NOT_NAME.test(nm[1] + " " + nm[2]) && !/^(Add|Move|Show|What|When|Who|How|Update|Close|Open|Call|Send|Make|Take|Check|List|Find|Tell|Give|Book|Set|Put|Get|Ask|Note|Save|Delete|Remove|Change|Rename|Import|Schedule|Remind|Follow|Thanks|Thank|Hello|Morning|Afternoon|Evening|Saved|Here|There|This|That|Your|Yours|Vera|BookView)$/.test(nm[1])) return true;
+    }
     return false;
   }
   window.sendAI = function () {
@@ -1450,27 +1460,38 @@
     // index.html checks the same flag before touching the composer.
     if (window.__bvVeraInFlight) return;
     var inp = document.getElementById("aiText");
-    var v = (inp.value || "").trim();
+    var rawV = (inp.value || "").trim();
+    var v = (typeof window.bvRedactFullNames === "function")
+      ? window.bvRedactFullNames(rawV) : rawV;
+    var nameShortened = v !== rawV;
+    // Send ends dictation immediately (Muse behavior), cloud
+    // path included: snapshot is taken above, now kill mic/
+    // socket/buffers so late Deepgram final+interim callbacks
+    // cannot refill the composer after send or draft confirm.
+    if (typeof window.bvVoiceStopForSend === "function")
+      window.bvVoiceStopForSend();
     if (!v) return;
     window.__bvVeraInFlight = true;
     var thinking = null, sendKey = "";
     try {
     var history = collectVAHistory();
     inp.value = "";
+    // Hard guardrail BEFORE the bubble/history: a blocked
+    // identifier never lands on screen or in later history.
+    if (bvPIIHitCloud(v)) {
+      botPlain("⛔ I can't take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Use a label instead, like “34. Jane D” — first name and initials only, no full names.");
+      window.__bvVeraInFlight = false;
+      return;
+    }
     userMsg(v);
+    if (nameShortened)
+      botPlain("🔒 I shortened that full name to a label — BookView only keeps first name and initials.");
 
     // Sharing: a viewer is read-only — Vera makes no changes and
     // spends no tasks for them (the va function refuses server-side
     // too; this is the friendly front door of the same rule).
     if (BV.role === "viewer") {
       botPlain("You have view-only access to this book, so I can't change it for you. If you need to make changes, ask the book's owner for editor access.");
-      window.__bvVeraInFlight = false;
-      return;
-    }
-
-    // Same hard guardrail as the demo assistant (server re-checks too).
-    if (bvPIIHitCloud(v)) {
-      botPlain("⛔ I can't take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like “John M. S. 12”.");
       window.__bvVeraInFlight = false;
       return;
     }

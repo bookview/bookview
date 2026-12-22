@@ -1864,10 +1864,23 @@ function renderDeleted(){
    the old order; display reorders, input accepts both. */
 function bvLabel(who){
   const s = String(who || "").trim();
-  const m = s.match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s+(\d{1,5})$/);
+  /* Two-token labels too ("Jane D 34" -> "34. Jane D"): a case
+     with no middle initial still gets number-first display. */
+  const m = s.match(/^([A-Za-z]+)\s+(?:([A-Za-z])\.?\s+)?([A-Za-z])\.?\s+(\d{1,5})$/);
   if (!m) return s.replace(/\. /g, " ").replace(/\.$/, "");
   return m[4] + ". " + m[1].charAt(0).toUpperCase() + m[1].slice(1) +
-    " " + m[2].toUpperCase() + " " + m[3].toUpperCase();
+    (m[2] ? " " + m[2].toUpperCase() : "") + " " + m[3].toUpperCase();
+}
+/* Number-first inside Vera prose too: server summaries/readbacks
+   can embed the stored order ("Saved \u2014 Jane D 34 is on the
+   board", "John M S 12"); display reorders, stored labels and
+   already-number-first text are untouched. */
+function bvLabelText(text){
+  return String(text == null ? "" : text)
+    .replace(/\b([A-Z][a-z]+)\s+([A-Z])\.?\s+([A-Z])\.?\s+(\d{1,5})\b/g,
+      (m, f, mi, li, n) => n + ". " + f + " " + mi + " " + li)
+    .replace(/\b([A-Z][a-z]+)\s+([A-Z])\.?\s+(\d{1,5})\b/g,
+      (m, f, li, n) => n + ". " + f + " " + li);
 }
 const BV_FILE_CLOUD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h9.5a4 4 0 0 0 .9-7.9A5.5 5.5 0 0 0 6.6 8.3 4.5 4.5 0 0 0 7 18z"/></svg>';
 const BV_FILE_NONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.5 3.5"/></svg>';
@@ -3389,7 +3402,7 @@ function botMsg(html){
 }
 function botText(text){
   const d = document.createElement("div"); d.className = "msg bot";
-  d.textContent = String(text == null ? "" : text);
+  d.textContent = bvLabelText(text);
   botGroup(d); chatStamp(d);
   chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return d;
 }
@@ -3421,7 +3434,7 @@ function draftKeyForLabel(who){
    rest, so no caller can smuggle markup into the card. */
 function draftSummaryHTML(summary){
   const m = String(summary == null ? "" : summary).match(/^\s*<b>([^<]*)<\/b>\s*([\s\S]*)$/);
-  return m ? "<b>" + esc(m[1]) + "</b> " + esc(m[2]) : esc(summary);
+  return m ? "<b>" + esc(m[1]) + "</b> " + esc(bvLabelText(m[2])) : esc(bvLabelText(summary));
 }
 /* Draft expiry on the chat card (Dec 16 stress fix): the server
    draft response carries no expires_at, so the cloud layer feeds
@@ -3571,9 +3584,10 @@ window.__bvDiscardDraft = function(draftId){
    the label stem changes; the system number is preserved. */
 function caseLabelMatch(who){
   const s = String(who || "").trim();
-  const f = s.match(/^(\d{1,5})\.?\s+([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*$/);
-  if (f) return [s, f[2], f[3], f[4], f[1]];
-  return s.match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
+  const f = s.match(/^(\d{1,5})\.?\s+([A-Za-z]+)\s+(?:([A-Za-z])\.?\s+)?([A-Za-z])\.?\s*$/);
+  if (f) return [s, f[2], f[3] || "", f[4], f[1]];
+  const b = s.match(/^([A-Za-z]+)\s+(?:([A-Za-z])\.?\s+)?([A-Za-z])\.?\s*(\d{1,5})?\s*$/);
+  return b ? [s, b[1], b[2] || "", b[3], b[4]] : null;
 }
 function caseByLabelRef(text){
   const lm = (() => { const s = String(text || "");
@@ -3851,14 +3865,38 @@ function bvPIIHit(text){
   if (/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/.test(x)) return true;
   if (/\b(ssn|social security|date of birth|dob|policy number|account number|phone number|email address|home address)\b/i.test(x)) return true;
   if (/\b(?:named|called|client is|client named|mr\.?|mrs\.?|ms\.?|miss)\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b/.test(x)) return true;
+  /* Bare full name ("Jane Doe. I met her today", "prospect Jane
+     Doe", "met Jane Doe"): two capitalized name words that are
+     not a carrier/product/place phrase. Labels ("Jane D",
+     "34. Jane D") never match \u2014 second word is an initial. */
+  const NOT_NAME = /^(New York|North American|Pacific Life|Lincoln Financial|Prudential Financial|Fidelity and|Delaware Life|Mass Mutual|John Hancock|Term Life|Whole Life|Life Insurance|With Carrier|Delivery Pending|Pending Tasks|Vera Tasks|Book View|Google Drive|Social Security|Date Of)$/;
+  const nameRe = /(?:^|[.!?]\s+|\b(?:prospect|client|met|meet|with|for|add|new)\s+)([A-Z][a-z]{1,20})\s+([A-Z][a-z]{1,20})\b/g;
+  let nm;
+  while ((nm = nameRe.exec(x)) !== null){
+    if (!NOT_NAME.test(nm[1] + " " + nm[2]) && !/^(Add|Move|Show|What|When|Who|How|Update|Close|Open|Call|Send|Make|Take|Check|List|Find|Tell|Give|Book|Set|Put|Get|Ask|Note|Save|Delete|Remove|Change|Rename|Import|Schedule|Remind|Follow|Thanks|Thank|Hello|Morning|Afternoon|Evening|Saved|Here|There|This|That|Your|Yours|Vera|BookView)$/.test(nm[1])) return true;
+  }
   return false;
 }
+/* Full name -> label before display/send/history ("Jane Doe" ->
+   "Jane D"), so the surname never reaches Vera or the chat
+   transcript. Carriers/products in NOT_NAME are untouched;
+   other identifiers (SSN/phone/email) still hard-block. */
+function bvRedactFullNames(text){
+  const NOT_NAME = /^(New York|North American|Pacific Life|Lincoln Financial|Prudential Financial|Fidelity and|Delaware Life|Mass Mutual|John Hancock|Term Life|Whole Life|Life Insurance|With Carrier|Delivery Pending|Pending Tasks|Vera Tasks|Book View|Google Drive|Social Security|Date Of)$/;
+  let out = String(text == null ? "" : text);
+  out = out.replace(/\b(named|called|client is|client named|mr\.?|mrs\.?|ms\.?|miss)\s+([A-Z][a-z]{1,20})\s+([A-Z][a-z]{1,20})\b/g,
+    (m, pre, f, l) => (NOT_NAME.test(f + " " + l) || /^(Add|Move|Show|What|When|Who|How|Update|Close|Open|Call|Send|Make|Take|Check|List|Find|Tell|Give|Book|Set|Put|Get|Ask|Note|Save|Delete|Remove|Change|Rename|Import|Schedule|Remind|Follow|Thanks|Thank|Hello|Morning|Afternoon|Evening|Saved|Here|There|This|That|Your|Yours|Vera|BookView)$/.test(f)) ? m : pre + " " + f + " " + l[0]);
+  out = out.replace(/(^|[.!?]\s+|\b(?:prospect|client|met|meet|with|for|add|new)\s+)([A-Z][a-z]{1,20})\s+([A-Z][a-z]{1,20})\b/g,
+    (m, pre, f, l) => (NOT_NAME.test(f + " " + l) || /^(Add|Move|Show|What|When|Who|How|Update|Close|Open|Call|Send|Make|Take|Check|List|Find|Tell|Give|Book|Set|Put|Get|Ask|Note|Save|Delete|Remove|Change|Rename|Import|Schedule|Remind|Follow|Thanks|Thank|Hello|Morning|Afternoon|Evening|Saved|Here|There|This|That|Your|Yours|Vera|BookView)$/.test(f)) ? m : pre + f + " " + l[0]);
+  return out;
+}
+window.bvRedactFullNames = bvRedactFullNames;
 function handleAI(raw){
   const text = raw.trim();
   const t = text.toLowerCase();
   /* --- Rule 1 guardrail: no client PII --- */
   if (bvPIIHit(text)) {
-    botText("⛔ I can\u2019t take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like \u201CJohn M. S. 12\u201D, and I\u2019ll log it right away.");
+    botText("⛔ I can\u2019t take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Use a label instead, like \u201C34. Jane D\u201D \u2014 first name and initials only, no full names \u2014 and I\u2019ll log it right away.");
     return;
   }
   /* --- v4.0: import / move case / add license / schedule --- */
@@ -4223,7 +4261,11 @@ function bvVoiceCleanup(){
    buffers, and invalidates every late callback so nothing can
    refill the composer or send a second time. */
 function bvVoiceStopForSend(){
-  if (BV_VOICE.state === "idle") return false;
+  /* Always run, even when idle: dictation stopped via the mic
+     leaves base/finalText buffers behind, and a late Deepgram
+     final must never refill the composer after Send. The cloud
+     sendAI override calls this too (window export below) \u2014
+     the Dec 21 refill bug was cloud send bypassing it. */
   BV_VOICE.gen++;
   bvVoiceCleanup();
   BV_VOICE.state = "idle"; BV_VOICE.mode = null;
@@ -4233,6 +4275,7 @@ function bvVoiceStopForSend(){
   if (inp){ inp.value = ""; bvVoiceGrow(); }
   return true;
 }
+window.bvVoiceStopForSend = bvVoiceStopForSend;
 function bvVoiceFinish(note){
   if (BV_VOICE.state === "idle") return;
   bvVoiceCleanup();
@@ -4458,7 +4501,7 @@ function demoTopUp(){
 function sendAI(){
   if (window.__bvVeraInFlight) return;
   const inp = document.getElementById("aiText");
-  const v = inp.value.trim();
+  const v = bvRedactFullNames(inp.value.trim());
   /* Send while listening = send once + mic off now (Muse
      behavior), including interim text already in composer. */
   bvVoiceStopForSend();
