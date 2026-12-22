@@ -1429,6 +1429,17 @@
       .slice(-12);
   }
 
+
+  function bvPIIHitCloud(x){
+    x=String(x||"");
+    if (/\b\d{3}[-\s]\d{2}[-\s]\d{4}\b/.test(x)) return true;
+    if (/\b\d{9}\b/.test(x)) return true;
+    if (/(?:\+?1[\s.\-]?)?(?:\(\d{3}\)|\b\d{3})[\s.\-]\d{3}[\s.\-]\d{4}\b/.test(x)) return true;
+    if (/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/.test(x)) return true;
+    if (/\b(ssn|social security|date of birth|dob|policy number|account number|phone number|email address|home address)\b/i.test(x)) return true;
+    if (/\b(?:named|called|client is|client named|mr\.?|mrs\.?|ms\.?|miss)\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b/.test(x)) return true;
+    return false;
+  }
   window.sendAI = function () {
     // In-flight guard: a chip double-tap or a second Enter/send
     // while Vera is still answering must not fire a second cloud
@@ -1458,7 +1469,7 @@
     }
 
     // Same hard guardrail as the demo assistant (server re-checks too).
-    if (/\d{3}-\d{2}-\d{4}/.test(v) || /\b(ssn|social security|date of birth|policy number|account number)\b/i.test(v)) {
+    if (bvPIIHitCloud(v)) {
       botPlain("⛔ I can't take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like “John M. S. 12”.");
       window.__bvVeraInFlight = false;
       return;
