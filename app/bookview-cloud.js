@@ -1430,25 +1430,83 @@
   }
 
 
-  function bvPIIHitCloud(x){
-    x=String(x||"");
-    if (/\b\d{3}[-\s]\d{2}[-\s]\d{4}\b/.test(x)) return true;
+  /* PII hardening (Dec 21, 2026; stress-fix same day): full names in
+     context, phones, emails, SSNs. A full name is shortened to a
+     first-name-and-initials label ("Add Jane Doe" -> "Add Jane D")
+     before display/send/history, so the surname never reaches Vera
+     or the chat transcript; other identifiers hard-block via
+     bvPIIHitCloud. Covered name shapes: verb-first ("Add/Call/Move Jane
+     Doe"), sentence-start, trigger words, lowercase after a trigger
+     ("add jane doe"), "Doe, Jane" / "Doe,Jane", hyphenated and
+     apostrophe names ("Mary-Jane Watson", "Jane O'Brien"), middle
+     name or initial ("Jane Marie Doe", "Jane M Doe"). Conservative
+     elsewhere: carriers/products/stages ("New York Life", "North
+     American", "Term Life", "Delivery Pending") and labels
+     ("34. Jane D") never trip it. Exclusions are regex lookaheads,
+     not callback skips, so a skipped phrase ("New Prospect Jane
+     Doe") still lets the real name match at the next anchor.
+     KEEP IN SYNC: identical copy in the other client file
+     (index.html bvRedactFullNamesCloud/bvPIIHit, cloud
+     bvRedactFullNamesCloudCloud/bvPIIHitCloud); cloud applies both. */
+  function bvRedactFullNamesCloud(text){
+    var NOT_PAIR = "(?:New York|York Life|North American|Pacific Life|Lincoln Financial|Prudential Financial|Fidelity and|Delaware Life|Mass Mutual|John Hancock|Term Life|Whole Life|Universal Life|Variable Life|Life Insurance|Health Insurance|Dental Insurance|Vision Insurance|Disability Insurance|Final Expense|Long Term|Critical Illness|With Carrier|Delivery Pending|Pending Tasks|Vera Tasks|Book View|Google Drive|Social Security|Date Of|Corebridge Financial|Northwestern Mutual|Mutual of|National Life|Delta Dental|Allianz Life|United Healthcare|New Prospect|New Client|New Case)";
+    var NOT_FIRST = "(?:Add|Move|Show|What|When|Who|How|Why|Update|Close|Open|Call|Send|Make|Take|Check|List|Find|Tell|Give|Book|Set|Put|Get|Ask|Note|Save|Delete|Remove|Change|Rename|Import|Schedule|Remind|Follow|Text|Email|Contact|Create|Log|Enter|Thanks|Thank|Hello|Morning|Afternoon|Evening|Saved|Here|There|This|That|Your|Yours|Vera|BookView|Prospect|Client|Case|Today|Tomorrow|Tonight|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)";
+    var NOT_LAST = "(?:Today|Tomorrow|Tonight|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Term|Life|Insurance|Case|Prospect|Client|Submitted|Pending|Approved|Issued|Delivered|Declined|Carrier|Tasks|Dollar|Dollars|Million|Thousand|Hundred)";
+    var NOT_FIRST_L = "(?:add|call|move|new|prospect|client|case|term|whole|life|health|dental|vision|final|expense|million|dollar|thousand|hundred|pending|submitted|approved|issued|delivered|declined|delivery|carrier|vera|bookview|today|tomorrow|tonight|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|north|pacific|lincoln|prudential|fidelity|delaware|mass|john|hancock|york|national|mutual|delta|allianz|united|corebridge|northwestern|social|security|google|drive|the|a|an|my|your|her|his|their|this|that|it|me|us|him|them|up|out|back|in|on|to|for|with|at|by|from|about|please|thanks|thank|hello|hi|hey|follow|check|show|list|find|get|set|put|make|take|give|tell|ask|note|save|book|what|when|who|how|why|is|are|was|were|be|been|do|does|did|have|has|had|will|would|can|could|should|not|no|yes|ok|okay|sure|just|also|still|already|now|then|here|there|all|any|some|more|most|other|another|same|first|second|last|next|weekly|monthly|daily|annual|yearly|quarterly|minimum|maximum|total|full|half|double|single|joint|individual|group|family|spouse|wife|husband|mother|father|sister|brother|daughter|son|friend|neighbor|doctor|dentist|agent|advisor|manager|owner|assistant|office|home|work|cell|phone|email|address|number|policy|account|premium|face|amount|quote|application|app|form|file|document|task|reminder|meeting|appointment|license|state|states|residents)";
+    var NOT_LAST_L = "(?:today|tomorrow|tonight|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|term|life|insurance|case|cases|prospect|prospects|client|clients|submitted|pending|approved|issued|delivered|declined|carrier|tasks|task|dollar|dollars|million|thousand|hundred|quote|application|policy|premium|license|licenses|appointment|meeting|reminder|note|notes|file|form|number|address|phone|email|office|home|work|cell|residents|agents|people|person|man|woman|guy|lady|friend|wife|husband|spouse|mother|father|family|group|plan|plans|coverage|benefit|benefits|health|dental|vision|disability|annuity|retirement|income|tax|taxes|money|cash|check|payment|bill|bills|due|overdue|stuck|waiting|ready|done|complete|completed|finished|started|new|old|big|small|large|high|low|good|bad|best|better|more|less|most|least|very|really|please|thanks|thank|again|back|up|out|in|on|to|for|with|at|by|from|about|after|before|during|until|since|per|each|every|all|any|some|no|not|yes|ok|okay|sure|now|then|here|there|where|when|what|who|how|why|is|are|was|were|will|would|can|could|should|do|does|did|have|has|had|get|got|make|made|take|took|give|gave|tell|told|ask|asked|call|called|text|email|send|sent|move|moved|add|added|update|updated|check|checked|follow|following|wants|want|needs|need|likes|like|loves|hates|works|lives|live|named|known|looking|interested|able|available|busy|free|open|closed|left|right|first|second|third|last|next|other|another|same|different|own|only|even|also|just|still|already|always|never|often|sometimes|maybe|probably|much|many|few|several|both|either|neither|one|two|three|four|five|six|seven|eight|nine|ten)";
+    var W = "(?:Mc[A-Z][a-z]+|[A-Z][a-z]+|[A-Z](?=['\\u2019][A-Za-z]))(?:[-'\\u2019](?:Mc[A-Z][a-z]+|[A-Za-z][a-z]+))*";
+    var WL = "(?:[a-z]{2,}(?:[-'][a-z]+)*|[a-z]'[a-z]{2,})";
+    var TRIG = "(?:[Aa]dd|[Cc]all|[Mm]ove|[Tt]ext|[Ee]mail|[Cc]ontact|[Pp]rospect|[Cc]lient(?:\\s+(?:is|named))?|[Nn]ame\\s+is|[Mm]et|[Mm]eet|[Ww]ith|[Ff]or|[Tt]o|[Ff]rom|[Aa]bout|[Aa]nd|[Aa]lso|[Nn]ew|[Nn]amed|[Cc]alled|[Uu]pdate|[Ss]chedule|[Rr]emind|[Rr]ename|[Dd]elete|[Rr]emove|[Cc]lose|[Oo]pen|[Ss]end|[Cc]reate|[Ll]og|[Ee]nter|[Mm]r\\.?|[Mm]rs\\.?|[Mm]s\\.?|[Mm]iss|[Dd]r\\.?)";
+    var TRIG_L = "(?:add|call|move|text|email|contact|prospect|client(?:\\s+(?:is|named))?|name\\s+is|met|meet|with|for|to|from|about|and|also|new|named|called|update|schedule|remind|rename|delete|remove|close|open|send|create|log|enter|mr\\.?|mrs\\.?|ms\\.?|miss|dr\\.?)";
+    var PRE = "(^|[.!?:;]\\s+|\\n\\s*|[\"\\u201c(]\\s*|\\b" + TRIG + "\\s+)";
+    var PRE_L = "(^|[.!?:;]\\s+|\\n\\s*|[\"\\u201c(]\\s*|\\b" + TRIG_L + "\\s+)";
+    function capName(s){
+      return s.split("-").map(function(p){
+        return p.charAt(0).toUpperCase() + p.slice(1);
+      }).join("-");
+    }
+    var out = String(text == null ? "" : text);
+    /* "Doe, Jane" / "Doe,Jane" (+ optional middle) -> "Jane D" */
+    out = out.replace(new RegExp(PRE + "(?!" + NOT_FIRST + "\\b)(" + W + "),\\s*(?!" + NOT_FIRST + "\\b)(" + W + ")(?:\\s+(?:(?!" + NOT_LAST + "\\b)(" + W + ")|([A-Z])\\.?))?\\b", "g"),
+      function(m, pre, last, first, mid, midInit){
+        var mi = mid ? mid.charAt(0) : (midInit || "");
+        return pre + first + " " + (mi ? mi + " " : "") + last.charAt(0);
+      });
+    out = out.replace(new RegExp(PRE_L + "(?!" + NOT_FIRST_L + "\\b)(" + WL + "),\\s*(?!" + NOT_FIRST_L + "\\b)(" + WL + ")(?:\\s+(?:(?!" + NOT_LAST_L + "\\b)(" + WL + ")|([a-z])\\.?))?\\b", "g"),
+      function(m, pre, last, first, mid, midInit){
+        var mi = mid ? mid.charAt(0).toUpperCase() : (midInit ? midInit.toUpperCase() : "");
+        return pre + capName(first) + " " + (mi ? mi + " " : "") + last.charAt(0).toUpperCase();
+      });
+    /* Capitalized full name, optional middle name/initial */
+    out = out.replace(new RegExp(PRE + "(?!" + NOT_PAIR + "\\b)(?!" + NOT_FIRST + "\\b)(" + W + ")\\s+(?:(?:(?!" + NOT_LAST + "\\b)(" + W + ")|([A-Z])\\.?)\\s+)?(?!" + NOT_LAST + "\\b)(" + W + ")\\b", "g"),
+      function(m, pre, first, mid, midInit, last){
+        var mi = mid ? mid.charAt(0) : (midInit || "");
+        return pre + first + " " + (mi ? mi + " " : "") + last.charAt(0);
+      });
+    /* Lowercase full name, only right after a trigger word */
+    out = out.replace(new RegExp("\\b(" + TRIG_L + "\\s+)(?!" + NOT_FIRST_L + "\\b)(" + WL + ")\\s+(?:(?:(?!" + NOT_LAST_L + "\\b)(" + WL + ")|([a-z])\\.?)\\s+)?(?!" + NOT_LAST_L + "\\b)(" + WL + ")\\b", "g"),
+      function(m, pre, first, mid, midInit, last){
+        var mi = mid ? mid.charAt(0).toUpperCase() : (midInit ? midInit.toUpperCase() : "");
+        return pre + capName(first) + " " + (mi ? mi + " " : "") + last.charAt(0).toUpperCase();
+      });
+    return out;
+  }
+  function bvPIIHitCloud(text){
+    var x = String(text || "");
+    /* SSN: dashed / spaced / dotted groups, or bare 9 digits */
+    if (/\b\d{3}[-.\s]\d{2}[-.\s]\d{4}\b/.test(x)) return true;
     if (/\b\d{9}\b/.test(x)) return true;
-    if (/(?:\+?1[\s.\-]?)?(?:\(\d{3}\)|\b\d{3})[\s.\-]\d{3}[\s.\-]\d{4}\b/.test(x)) return true;
+  if (/\b\d{10}\b/.test(x)) return true;
+  if (/\b1\d{10}\b/.test(x)) return true;
+    /* Phone: separators optional, so bare 10-digit and
+       "(555)5550123" match too; optional leading 1 / +1 */
+    if (/(?:\+?1[\s.\-]?)?(?:\(\d{3}\)|\b\d{3})[\s.\-]?\d{3}[\s.\-]?\d{4}\b/.test(x)) return true;
     if (/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/.test(x)) return true;
     if (/\b(ssn|social security|date of birth|dob|policy number|account number|phone number|email address|home address)\b/i.test(x)) return true;
-    if (/\b(?:named|called|client is|client named|mr\.?|mrs\.?|ms\.?|miss)\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b/.test(x)) return true;
-    /* Bare full name ("Jane Doe. I met her today", "prospect Jane
-       Doe", "met Jane Doe"): two capitalized name words that are
-       not a carrier/product/place phrase. Labels ("Jane D",
-       "34. Jane D") never match \u2014 second word is an initial. */
-    const NOT_NAME = /^(New York|North American|Pacific Life|Lincoln Financial|Prudential Financial|Fidelity and|Delaware Life|Mass Mutual|John Hancock|Term Life|Whole Life|Life Insurance|With Carrier|Delivery Pending|Pending Tasks|Vera Tasks|Book View|Google Drive|Social Security|Date Of)$/;
-    const nameRe = /(?:^|[.!?]\s+|\b(?:prospect|client|met|meet|with|for|add|new)\s+)([A-Z][a-z]{1,20})\s+([A-Z][a-z]{1,20})\b/g;
-    let nm;
-    while ((nm = nameRe.exec(x)) !== null){
-      if (!NOT_NAME.test(nm[1] + " " + nm[2]) && !/^(Add|Move|Show|What|When|Who|How|Update|Close|Open|Call|Send|Make|Take|Check|List|Find|Tell|Give|Book|Set|Put|Get|Ask|Note|Save|Delete|Remove|Change|Rename|Import|Schedule|Remind|Follow|Thanks|Thank|Hello|Morning|Afternoon|Evening|Saved|Here|There|This|That|Your|Yours|Vera|BookView)$/.test(nm[1])) return true;
-    }
-    return false;
+    /* Full name: exactly what the redactor would shorten, so the
+       gate and the redactor can never disagree. After redaction
+       the label ("Jane D") no longer hits. */
+    return bvRedactFullNamesCloud(x) !== x;
   }
   window.sendAI = function () {
     // In-flight guard: a chip double-tap or a second Enter/send
@@ -1461,8 +1519,8 @@
     if (window.__bvVeraInFlight) return;
     var inp = document.getElementById("aiText");
     var rawV = (inp.value || "").trim();
-    var v = (typeof window.bvRedactFullNames === "function")
-      ? window.bvRedactFullNames(rawV) : rawV;
+    var v = bvRedactFullNamesCloud((typeof window.bvRedactFullNames === "function")
+      ? window.bvRedactFullNames(rawV) : rawV);
     var nameShortened = v !== rawV;
     // Send ends dictation immediately (Muse behavior), cloud
     // path included: snapshot is taken above, now kill mic/
@@ -3616,6 +3674,7 @@
     return matches.length === 1 ? matches[0] : null;
   }
   window.bvHistoryBringBack = function (i) {
+    if (BV.role === "viewer") return;  // read-only; RLS is the backstop
     var key = histBackKeys[i];
     if (key == null) return;
     var cs = (typeof S !== "undefined" && S && S.cases) || [];
@@ -3639,7 +3698,7 @@
   var histRecoverKeys = [];
   var histRecoverTombs = {};
   function histRecoverableTomb(r, tombs) {
-    if (r.action !== "deleted" || BV.role === "viewer") return null;
+    if (r.action !== "deleted") return null;
     var cs = (typeof S !== "undefined" && S && S.cases) || [];
     // Already back on the board (recovered or never left): no button.
     // Identity is case_id when the row has one; the label is only a
@@ -3660,6 +3719,7 @@
     return null;
   }
   window.bvHistoryRecover = function (i) {
+    if (BV.role === "viewer") return;  // read-only; RLS is the backstop
     var tb = histRecoverTombs[histRecoverKeys[i]];
     if (!tb || !tb.snapshot || !tb.snapshot.case) { window.bvHistoryOpen(); return; }
     var snap = tb.snapshot;
@@ -3743,26 +3803,66 @@
     var histSeenTargets = {};
     (rows || []).forEach(function (r) {
       if (r.action !== "deleted") return;  // audit row — never shown
-      var dc = BV.role === "viewer" ? null : histDeletedCase(r);
+      var dc = histDeletedCase(r);
       var tb = dc ? null : histRecoverableTomb(r, tombs);
       if (!dc && !tb) return;  // can't be brought back — hidden
       var targetKey = dc ? "case:" + (dc._uuid || ("idx:" + cs.indexOf(dc)))
         : "tomb:" + tb.id;
       if (histSeenTargets[targetKey]) return;
       histSeenTargets[targetKey] = true;
-      var back;
-      if (dc) {
-        histBackKeys.push({ uuid: dc._uuid || null, who: dc.who });
-        back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
-      } else {
-        histRecoverKeys.push(tb.id);
-        histRecoverTombs[tb.id] = tb;
-        back = '<button class="btn plain" onclick="bvHistoryRecover(' + (histRecoverKeys.length - 1) + ')">Bring back</button>';
+      var back = "";
+      if (BV.role !== "viewer") {
+        if (dc) {
+          histBackKeys.push({ uuid: dc._uuid || null, who: dc.who });
+          back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
+        } else {
+          histRecoverKeys.push(tb.id);
+          histRecoverTombs[tb.id] = tb;
+          back = '<button class="btn plain" onclick="bvHistoryRecover(' + (histRecoverKeys.length - 1) + ')">Bring back</button>';
+        }
       }
       pushEntry(r.created_at, '<div class="bv-hist-row">' +
         '<span class="bv-hist-actor">' + esc(r.actor_label || "Someone") + "</span>" +
         '<span class="bv-hist-what">deleted <b>' + label(r.case_label) + "</b> — recoverable</span>" +
         '<span class="bv-hist-when">' + esc(supWhen(r.created_at)) + "</span>" + back + "</div>");
+    });
+    // Orphan tombstones: a recoverable snapshot whose deleted row is
+    // missing from case_history (aged out of the 100-row limit, or
+    // never logged) must still render — History is driven by
+    // recoverable targets, not by history rows. Anything a history
+    // row already claimed is in histSeenTargets and skipped here.
+    (tombs || []).forEach(function (tb) {
+      if (!tb || !tb.snapshot || !tb.snapshot.case || tb.recovered_at) return;
+      var targetKey = "tomb:" + tb.id;
+      if (histSeenTargets[targetKey]) return;
+      var snapLabel = tb.case_label || tb.snapshot.case.label ||
+        tb.snapshot.case.who || "";
+      var present = cs.filter(function (c) {
+        return tb.case_id ? c._uuid === tb.case_id
+          : !!(snapLabel && c.who === snapLabel);
+      });
+      // Already back on the board (active or archived): no row here —
+      // an archived case already renders from local state above.
+      if (present.some(function (c) { return !c.deletedAt; })) return;
+      var dc2 = present.length === 1 && present[0].deletedAt ? present[0] : null;
+      if (present.length && !dc2) return;  // ambiguous label — never guess
+      histSeenTargets[targetKey] = true;
+      var back = "";
+      if (BV.role !== "viewer") {
+        if (dc2) {
+          histBackKeys.push({ uuid: dc2._uuid || null, who: dc2.who });
+          back = '<button class="btn plain" onclick="bvHistoryBringBack(' + (histBackKeys.length - 1) + ')">Bring back</button>';
+        } else {
+          histRecoverKeys.push(tb.id);
+          histRecoverTombs[tb.id] = tb;
+          back = '<button class="btn plain" onclick="bvHistoryRecover(' + (histRecoverKeys.length - 1) + ')">Bring back</button>';
+        }
+      }
+      var when = tb.deleted_at || tb.created_at || null;
+      pushEntry(when, '<div class="bv-hist-row">' +
+        '<span class="bv-hist-actor">Deleted</span>' +
+        '<span class="bv-hist-what">deleted <b>' + label(snapLabel) + "</b> — recoverable</span>" +
+        '<span class="bv-hist-when">' + (when ? esc(supWhen(when)) : "") + "</span>" + back + "</div>");
     });
     entries.sort(function (a, b) { return (b.ts - a.ts) || (a.seq - b.seq); });
     body.innerHTML = entries.length ? entries.map(function (e) { return e.html; }).join("")
