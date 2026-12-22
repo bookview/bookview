@@ -126,7 +126,7 @@ h1 em{font-style:normal}
   overflow:hidden;background:var(--surface)}
 .hv-video video{display:block;width:100%;height:auto}
 
-/* ---------- live demo (preview) ---------- */
+/* ---------- interactive demo preview (scripted, sample data) ---------- */
 .demo{padding:24px 0 0}
 .demo-h{margin-top:0}
 .demo .lead{margin-bottom:24px}
@@ -312,7 +312,7 @@ footer a:hover{color:var(--ink)}
         <div class="cta-row">
           <a class="btn big" href="#join">Join the founding list</a>
         </div>
-        <p class="micro">Invite-only &#10022; Founding members are first in &#10022; <a href="#demo">See the live demo</a></p>
+        <p class="micro">Invite-only &#10022; Founding members are first in &#10022; <a href="#demo">See the interactive preview</a></p>
       </div>
       <div class="hero-visual">
         <div class="hv-glow"></div>
@@ -330,19 +330,19 @@ footer a:hover{color:var(--ink)}
   </div>
 
   <div class="demo" id="demo">
-    <h2 class="demo-h">Try the real thing</h2>
-    <p class="lead">This is the actual BookView screen, running on sample data. Filter by status, show only what's stuck, click any case for detail — and try Vera, the assistant in the middle tab.</p>
-    <p class="demo-hint-top">Live demo — scroll inside the frame: tap the tabs, click any case, ask Vera.</p>
+    <h2 class="demo-h">Try an interactive preview</h2>
+    <p class="lead">An interactive preview with sample data — not a live account. Filter by status, show only what's stuck, and click any case for detail. Vera's replies in this preview are scripted in your browser; in the full product, Vera works on your actual book.</p>
+    <p class="demo-hint-top">Interactive preview — scroll inside the frame: tap the tabs, click any case, try the scripted Vera.</p>
     <div class="demo-frame">
       <div class="demo-bar">
         <div class="dot"></div>
         <div class="dot"></div>
         <div class="dot"></div>
-        <div class="demo-url">bookview.llc/demo — sample data</div>
+        <div class="demo-url">bookview.llc/demo — interactive preview, sample data</div>
       </div>
-      <iframe title="BookView dashboard demo" src="demo.html" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>
+      <iframe title="BookView dashboard demo" src="demo.html" loading="lazy" sandbox="allow-scripts"></iframe>
     </div>
-    <p class="demo-hint">Live demo — it scrolls, try the tabs</p>
+    <p class="demo-hint">Interactive preview — it scrolls, try the tabs</p>
     <p class="demo-cap strong">No full names, no account numbers — ever. BookView tracks case status, not client identity. Your clients' information stays in your CRM and carrier portals, where it belongs.</p>
   </div>
 
@@ -427,7 +427,7 @@ footer a:hover{color:var(--ink)}
           <li>Ask in plain words: "What's stuck?" "What am I owed?"</li>
           <li>Voice or text — dictate the note, Vera files it</li>
           <li>Drafts first, always. Vera never sends anything to a client</li>
-          <li>Never sees a client name — labels and initials only</li>
+          <li>Never sees a full client name — first-name-and-initials labels only</li>
         </ul>
       </div>
       <div class="va-meter">
