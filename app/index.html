@@ -215,19 +215,19 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .kpi .ksub{font-size:12px;color:var(--faint);margin-top:2px;white-space:nowrap}
 .bv-sample-bar{display:flex;align-items:center;justify-content:space-between;
   gap:16px;flex-wrap:wrap;background:var(--fill);border-radius:var(--r-card);
-  padding:14px 16px;font-size:13px;line-height:1.5;margin-top:20px}
+  padding:14px 16px;font-size:13px;line-height:1.5;margin-top:var(--section)}
 .bv-sample-btns{display:flex;gap:var(--gap);align-items:center}
 /* Toolbar: one aligned row — filters left, tools right, one baseline.
    DOM order is head / filters / legend / import; grid areas place them. */
-.casescard{display:grid;align-items:center;column-gap:20px;
+.casescard{display:grid;align-items:center;column-gap:var(--section);
   grid-template-columns:minmax(0,1fr) auto auto;
   grid-template-areas:"filters head import" "board board board"}
 .bv-card-head{grid-area:head}
 .bv-card-head h2{display:none}
 .bv-book-ctx{display:none}
-.bv-book-btns{display:flex;align-items:center;gap:20px}
-.filters{grid-area:filters;display:flex;align-items:center;gap:20px;
-  min-width:0;overflow-x:auto;scrollbar-width:none;height:36px;margin-top:20px}
+.bv-book-btns{display:flex;align-items:center;gap:var(--section)}
+.filters{grid-area:filters;display:flex;align-items:center;gap:var(--section);
+  min-width:0;overflow-x:auto;scrollbar-width:none;height:36px;margin-top:var(--section)}
 .filters::-webkit-scrollbar{display:none}
 .filters button{flex:none;height:36px;display:inline-flex;align-items:center;gap:5px;
   font-size:13px;font-weight:500;color:var(--sub);
@@ -235,8 +235,8 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .filters button .fcnt{color:var(--faint);font-variant-numeric:tabular-nums}
 .filters button.active{color:var(--ink);font-weight:600;border-bottom-color:var(--blue)}
 .rail-dot{display:none}
-.bv-card-head,.import-row{margin-top:20px}
-.import-row{grid-area:import;display:flex;align-items:center;gap:20px;height:36px}
+.bv-card-head,.import-row{margin-top:var(--section)}
+.import-row{grid-area:import;display:flex;align-items:center;gap:var(--section);height:36px}
 .import-row .btn{background:none;color:var(--sub);font-size:13px;font-weight:500;
   height:36px;padding:2px 0 0;border-bottom:2px solid transparent;border-radius:0}
 .import-row .btn:hover{color:var(--ink)}
@@ -298,11 +298,11 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 #pendingTasksHead{font-size:20px;font-weight:700;letter-spacing:-.02em;
   color:var(--red);margin-top:6px;display:flex;gap:8px;align-items:baseline}
 #pendingTasksHead.clear{color:var(--green)}
-.qa{display:flex;gap:var(--gap);margin-top:20px}
+.qa{display:flex;gap:var(--gap);margin-top:var(--section)}
 .qa input{flex:1}
 .qa .btn{flex:none}
 .va-digest{background:var(--surface);border:1px solid var(--hair);
-  border-radius:var(--r-card);margin-top:20px;overflow:hidden}
+  border-radius:var(--r-card);margin-top:var(--section);overflow:hidden}
 .va-digest-toggle{width:100%;display:flex;align-items:center;gap:8px;
   padding:14px 16px;font-size:13px;font-weight:600;text-align:left}
 .va-digest-toggle i{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none}
@@ -354,7 +354,7 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .lic-sum b.lic-red,.lic-sum b.lic-amber{color:var(--red)}
 .lic-sum span{display:block;font-size:11px;font-weight:600;letter-spacing:.05em;
   text-transform:uppercase;color:var(--sub);margin-top:4px}
-.lic-tools{display:flex;gap:var(--gap);margin-top:20px}
+.lic-tools{display:flex;gap:var(--gap);margin-top:var(--section)}
 .lic-tools input{flex:1}
 .lic-tools select{flex:none}
 .lic-h{color:var(--sub);margin-top:var(--section);margin-bottom:var(--gap)}
@@ -405,7 +405,7 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .lic-imp-row{font-size:13px;padding:10px 0;border-top:1px solid var(--hair)}
 
 /* ---------- calendar ---------- */
-.cal-tools{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.cal-tools{display:flex;align-items:flex-start;gap:var(--section);flex-wrap:wrap}
 .cal-nav{margin-left:auto;display:flex;align-items:center;gap:var(--gap)}
 .navbtn{width:36px;height:36px;border-radius:var(--r-in);background:var(--surface);
   border:1px solid var(--hair);color:var(--sub);display:grid;place-items:center;
@@ -418,7 +418,7 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-shadow:none}
 @media (prefers-color-scheme:dark){html:not([data-theme]) .mini-seg button.active{background:var(--surface2);box-shadow:none}}
 #view-cal .card-sub{display:none} /* mockup: seg row, then the grid */
-#calendar{margin-top:20px}
+#calendar{margin-top:var(--section)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--gap)}
 .day{background:var(--surface);border:1px solid var(--hair);
   border-radius:var(--r-card);padding:12px;min-height:180px;min-width:0;cursor:pointer}
@@ -432,7 +432,7 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
   overflow:hidden;text-overflow:ellipsis}
 .ev.due,.ev.lic{background:var(--red-tint);color:var(--red)}
 .ev .tm{font-variant-numeric:tabular-nums}
-.dlist{margin-top:20px}
+.dlist{margin-top:var(--section)}
 .dlist.wkagenda{margin-top:var(--section)}
 .drow{display:flex;align-items:center;gap:12px;background:var(--surface);
   border:1px solid var(--hair);border-top:0;padding:14px 16px}
@@ -451,10 +451,15 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
 /* Day view: one schedule bubble like Month (AJ, Dec 21, 2026) — the
    empty state and the rows live inside the same surface card. */
 .dlist.daylist{background:var(--surface);border:1px solid var(--hair);
-  border-radius:var(--r-card);overflow:hidden}
+  border-radius:var(--r-card);overflow:hidden;
+  max-width:640px;margin-left:auto;margin-right:auto}
 .dlist.daylist .drow{border:0;border-top:1px solid var(--hair);border-radius:0}
 .dlist.daylist .drow:first-child{border-top:0}
-.dlist.daylist .tempty{padding:18px 16px;font-size:13px}
+.dlist.daylist .ddot{order:0}
+.dlist.daylist .dwhen{order:1;min-width:64px}
+.dlist.daylist .dmain{order:2}
+.dlist.daylist .tchev{order:3;margin-left:auto}
+.dlist.daylist .tempty{padding:32px 24px;font-size:14px;text-align:center}
 .calcard.monthmode #calendar{background:var(--surface);border:1px solid var(--hair);
   border-radius:var(--r-card);overflow:hidden}
 .mhead{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
