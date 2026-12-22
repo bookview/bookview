@@ -1,0 +1,156 @@
+/* BookView shared PII + label module — SINGLE SOURCE (Dec 21, 2026).
+   Loaded by app/index.html and demo.html (as app/bookview-pii.js)
+   before their main scripts; bookview-cloud.js consumes the same
+   globals. This replaces the three drifting copies that lived in
+   app index.html, bookview-cloud.js (the *Cloud duplicates) and
+   demo.html (weaker guard, newer label code). Edit PII/label logic
+   HERE only — tools/stress-gate.mjs fails if a second definition
+   reappears in any client file.
+   Fail-closed contract: consumers check BV_PII_READY / typeof
+   before sending anything to Vera; if this file failed to load,
+   sends block instead of going out unredacted. */
+"use strict";
+/* Number-first labels (AJ, Dec 16, 2026): "33. Jade A A", no periods.
+   Normalizes legacy name-first / initials labels for display. */
+function bvLabel(who){
+  const s = String(who || "").trim().replace(/\s+/g, " ");
+  let m = s.match(/^(\d{1,5})\.?\s+([A-Za-z]+)(?:\s+([A-Za-z])\.?)?(?:\s+([A-Za-z])\.?)?$/);
+  if (m) return m[1] + ". " + m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase() + (m[3] ? " " + m[3].toUpperCase() : "") + (m[4] ? " " + m[4].toUpperCase() : "");
+  m = s.match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s+(\d{1,5})$/);
+  if (m) return m[4] + ". " + m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() + " " + m[2].toUpperCase() + " " + m[3].toUpperCase();
+  /* Two-token name-first too ("Jane D 34" -> "34. Jane D"): the
+     app copy handled this, the demo copy did not — merged here. */
+  m = s.match(/^([A-Za-z]+)\s+([A-Za-z])\.?\s+(\d{1,5})$/);
+  if (m) return m[3] + ". " + m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase() + " " + m[2].toUpperCase();
+  m = s.match(/^([A-Za-z]{2,4})\s+(\d{1,5})$/);
+  if (m) return m[2] + ". " + m[1].toUpperCase();
+  return s.replace(/\./g, "");
+}
+/* Number-first inside Vera prose too: server summaries/readbacks
+   can embed the stored order ("Saved \u2014 Jane D 34 is on the
+   board", "John M S 12"); display reorders, stored labels and
+   already-number-first text are untouched. */
+function bvLabelText(text){
+  return String(text == null ? "" : text)
+    .replace(/\b([A-Z][a-z]+)\s+([A-Z])\.?\s+([A-Z])\.?\s+(\d{1,5})\b/g,
+      (m, f, mi, li, n) => n + ". " + f + " " + mi + " " + li)
+    .replace(/\b([A-Z][a-z]+)\s+([A-Z])\.?\s+(\d{1,5})\b/g,
+      (m, f, li, n) => n + ". " + f + " " + li);
+}
+function deriveLabel(name, n){
+  /* Number-first label: "101. Daniel R K" — first name + initials,
+     matching the product format ("33. Jade A A"), no periods. */
+  const toks = String(name || "").replace(/[^A-Za-z ]/g, " ").split(/\s+/).filter(Boolean);
+  if (!toks.length) return (100 + n) + ". CSV";
+  const first = toks[0].charAt(0).toUpperCase() + toks[0].slice(1).toLowerCase();
+  const ini = toks.length > 2 ? [toks[1][0], toks[toks.length - 1][0]]
+            : toks.length > 1 ? [toks[1][0]] : [];
+  return (100 + n) + ". " + first + (ini.length ? " " + ini.map(c => c.toUpperCase()).join(" ") : "");
+}
+/* Import-label sanitizer (shared): a label column is untrusted —
+   keep only label-shaped values, normalized number-first; anything
+   else (a full name, markup) is reduced to a derived label, never
+   landed as-is. lab = raw label cell, name = raw name cell,
+   n = 1-based row number for deriveLabel. */
+function bvImpLabel(lab, name, n){
+  lab = String(lab || "").replace(/\s+/g, " ").trim();
+  if (lab) {
+    if (/^\d{1,5}\.?\s+[A-Za-z]+(?:\s+[A-Za-z]\.?){0,2}$/.test(lab) ||
+        /^[A-Za-z]+(?:\s+[A-Za-z]\.?){1,2}\s+\d{1,5}$/.test(lab) ||
+        /^[A-Za-z]{2,4}\s+\d{1,5}$/.test(lab))
+      return bvLabel(lab);
+    return deriveLabel(lab, n);
+  }
+  return deriveLabel(name, n);
+}
+/* CSV columns that are identifiers by header: always stripped. */
+const BV_PII_COL = /(ssn|social|dob|birth|phone|email|address|policy\s*(no|num|#)|account|member\s*id)/i;
+/* PII hardening (Dec 21, 2026; stress-fix same day): full names in
+   context, phones, emails, SSNs. A full name is shortened to a
+   first-name-and-initials label ("Add Jane Doe" -> "Add Jane D")
+   before display/send/history, so the surname never reaches Vera
+   or the chat transcript; other identifiers hard-block via
+   bvPIIHit. Covered name shapes: verb-first ("Add/Call/Move Jane
+   Doe"), sentence-start, trigger words, lowercase after a trigger
+   ("add jane doe"), "Doe, Jane" / "Doe,Jane", hyphenated and
+   apostrophe names ("Mary-Jane Watson", "Jane O'Brien"), middle
+   name or initial ("Jane Marie Doe", "Jane M Doe"). Conservative
+   elsewhere: carriers/products/stages ("New York Life", "North
+   American", "Term Life", "Delivery Pending") and labels
+   ("34. Jane D") never trip it. Exclusions are regex lookaheads,
+   not callback skips, so a skipped phrase ("New Prospect Jane
+   Doe") still lets the real name match at the next anchor.
+   SINGLE SOURCE: this file (app/bookview-pii.js) is the only
+   copy — app, demo and cloud all load it; edit here only. */
+function bvRedactFullNames(text){
+  var NOT_PAIR = "(?:New York|York Life|North American|Pacific Life|Lincoln Financial|Prudential Financial|Fidelity and|Delaware Life|Mass Mutual|John Hancock|Term Life|Whole Life|Universal Life|Variable Life|Life Insurance|Health Insurance|Dental Insurance|Vision Insurance|Disability Insurance|Final Expense|Long Term|Critical Illness|With Carrier|Delivery Pending|Pending Tasks|Vera Tasks|Book View|Google Drive|Social Security|Date Of|Corebridge Financial|Northwestern Mutual|Mutual of|National Life|Delta Dental|Allianz Life|United Healthcare|New Prospect|New Client|New Case)";
+  var NOT_FIRST = "(?:Add|Move|Show|What|When|Who|How|Why|Update|Close|Open|Call|Send|Make|Take|Check|List|Find|Tell|Give|Book|Set|Put|Get|Ask|Note|Save|Delete|Remove|Change|Rename|Import|Schedule|Remind|Follow|Text|Email|Contact|Create|Log|Enter|Thanks|Thank|Hello|Morning|Afternoon|Evening|Saved|Here|There|This|That|Your|Yours|Vera|BookView|Prospect|Client|Case|Today|Tomorrow|Tonight|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|May|June|July|August|September|October|November|December)";
+  var NOT_LAST = "(?:Today|Tomorrow|Tonight|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Term|Life|Insurance|Case|Prospect|Client|Submitted|Pending|Approved|Issued|Delivered|Declined|Carrier|Tasks|Dollar|Dollars|Million|Thousand|Hundred)";
+  var NOT_FIRST_L = "(?:add|call|move|new|prospect|client|case|term|whole|life|health|dental|vision|final|expense|million|dollar|thousand|hundred|pending|submitted|approved|issued|delivered|declined|delivery|carrier|vera|bookview|today|tomorrow|tonight|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|north|pacific|lincoln|prudential|fidelity|delaware|mass|john|hancock|york|national|mutual|delta|allianz|united|corebridge|northwestern|social|security|google|drive|the|a|an|my|your|her|his|their|this|that|it|me|us|him|them|up|out|back|in|on|to|for|with|at|by|from|about|please|thanks|thank|hello|hi|hey|follow|check|show|list|find|get|set|put|make|take|give|tell|ask|note|save|book|what|when|who|how|why|is|are|was|were|be|been|do|does|did|have|has|had|will|would|can|could|should|not|no|yes|ok|okay|sure|just|also|still|already|now|then|here|there|all|any|some|more|most|other|another|same|first|second|last|next|weekly|monthly|daily|annual|yearly|quarterly|minimum|maximum|total|full|half|double|single|joint|individual|group|family|spouse|wife|husband|mother|father|sister|brother|daughter|son|friend|neighbor|doctor|dentist|agent|advisor|manager|owner|assistant|office|home|work|cell|phone|email|address|number|policy|account|premium|face|amount|quote|application|app|form|file|document|task|reminder|meeting|appointment|license|state|states|residents)";
+  var NOT_LAST_L = "(?:today|tomorrow|tonight|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|term|life|insurance|case|cases|prospect|prospects|client|clients|submitted|pending|approved|issued|delivered|declined|carrier|tasks|task|dollar|dollars|million|thousand|hundred|quote|application|policy|premium|license|licenses|appointment|meeting|reminder|note|notes|file|form|number|address|phone|email|office|home|work|cell|residents|agents|people|person|man|woman|guy|lady|friend|wife|husband|spouse|mother|father|family|group|plan|plans|coverage|benefit|benefits|health|dental|vision|disability|annuity|retirement|income|tax|taxes|money|cash|check|payment|bill|bills|due|overdue|stuck|waiting|ready|done|complete|completed|finished|started|new|old|big|small|large|high|low|good|bad|best|better|more|less|most|least|very|really|please|thanks|thank|again|back|up|out|in|on|to|for|with|at|by|from|about|after|before|during|until|since|per|each|every|all|any|some|no|not|yes|ok|okay|sure|now|then|here|there|where|when|what|who|how|why|is|are|was|were|will|would|can|could|should|do|does|did|have|has|had|get|got|make|made|take|took|give|gave|tell|told|ask|asked|call|called|text|email|send|sent|move|moved|add|added|update|updated|check|checked|follow|following|wants|want|needs|need|likes|like|loves|hates|works|lives|live|named|known|looking|interested|able|available|busy|free|open|closed|left|right|first|second|third|last|next|other|another|same|different|own|only|even|also|just|still|already|always|never|often|sometimes|maybe|probably|much|many|few|several|both|either|neither|one|two|three|four|five|six|seven|eight|nine|ten)";
+  var W = "(?:Mc[A-Z][a-z]+|[A-Z][a-z]+|[A-Z](?=['\\u2019][A-Za-z]))(?:[-'\\u2019](?:Mc[A-Z][a-z]+|[A-Za-z][a-z]+))*";
+  var WL = "(?:[a-z]{2,}(?:[-'][a-z]+)*|[a-z]'[a-z]{2,})";
+  var TRIG = "(?:[Aa]dd|[Cc]all|[Mm]ove|[Tt]ext|[Ee]mail|[Cc]ontact|[Pp]rospect|[Cc]lient(?:\\s+(?:is|named))?|[Nn]ame\\s+is|[Mm]et|[Mm]eet|[Ww]ith|[Ff]or|[Tt]o|[Ff]rom|[Aa]bout|[Aa]nd|[Aa]lso|[Nn]ew|[Nn]amed|[Cc]alled|[Uu]pdate|[Ss]chedule|[Rr]emind|[Rr]ename|[Dd]elete|[Rr]emove|[Cc]lose|[Oo]pen|[Ss]end|[Cc]reate|[Ll]og|[Ee]nter|[Mm]r\\.?|[Mm]rs\\.?|[Mm]s\\.?|[Mm]iss|[Dd]r\\.?)";
+  var TRIG_L = "(?:add|call|move|text|email|contact|prospect|client(?:\\s+(?:is|named))?|name\\s+is|met|meet|with|for|to|from|about|and|also|new|named|called|update|schedule|remind|rename|delete|remove|close|open|send|create|log|enter|mr\\.?|mrs\\.?|ms\\.?|miss|dr\\.?)";
+  var PRE = "(^|[.!?:;]\\s+|\\n\\s*|[\"\\u201c(]\\s*|\\b" + TRIG + "\\s+)";
+  var PRE_L = "(^|[.!?:;]\\s+|\\n\\s*|[\"\\u201c(]\\s*|\\b" + TRIG_L + "\\s+)";
+  function capName(s){
+    return s.split("-").map(function(p){
+      return p.charAt(0).toUpperCase() + p.slice(1);
+    }).join("-");
+  }
+  var out = String(text == null ? "" : text);
+  /* "Doe, Jane" / "Doe,Jane" (+ optional middle) -> "Jane D" */
+  out = out.replace(new RegExp(PRE + "(?!" + NOT_FIRST + "\\b)(" + W + "),\\s*(?!" + NOT_FIRST + "\\b)(" + W + ")(?:\\s+(?:(?!" + NOT_LAST + "\\b)(" + W + ")|([A-Z])\\.?))?\\b", "g"),
+    function(m, pre, last, first, mid, midInit){
+      var mi = mid ? mid.charAt(0) : (midInit || "");
+      return pre + first + " " + (mi ? mi + " " : "") + last.charAt(0);
+    });
+  out = out.replace(new RegExp(PRE_L + "(?!" + NOT_FIRST_L + "\\b)(" + WL + "),\\s*(?!" + NOT_FIRST_L + "\\b)(" + WL + ")(?:\\s+(?:(?!" + NOT_LAST_L + "\\b)(" + WL + ")|([a-z])\\.?))?\\b", "g"),
+    function(m, pre, last, first, mid, midInit){
+      var mi = mid ? mid.charAt(0).toUpperCase() : (midInit ? midInit.toUpperCase() : "");
+      return pre + capName(first) + " " + (mi ? mi + " " : "") + last.charAt(0).toUpperCase();
+    });
+  /* Capitalized full name, optional middle name/initial */
+  out = out.replace(new RegExp(PRE + "(?!" + NOT_PAIR + "\\b)(?!" + NOT_FIRST + "\\b)(" + W + ")\\s+(?:(?:(?!" + NOT_LAST + "\\b)(" + W + ")|([A-Z])\\.?)\\s+)?(?!" + NOT_LAST + "\\b)(" + W + ")\\b", "g"),
+    function(m, pre, first, mid, midInit, last){
+      var mi = mid ? mid.charAt(0) : (midInit || "");
+      return pre + first + " " + (mi ? mi + " " : "") + last.charAt(0);
+    });
+  /* Lowercase full name, only right after a trigger word */
+  out = out.replace(new RegExp("\\b(" + TRIG_L + "\\s+)(?!" + NOT_FIRST_L + "\\b)(" + WL + ")\\s+(?:(?:(?!" + NOT_LAST_L + "\\b)(" + WL + ")|([a-z])\\.?)\\s+)?(?!" + NOT_LAST_L + "\\b)(" + WL + ")\\b", "g"),
+    function(m, pre, first, mid, midInit, last){
+      var mi = mid ? mid.charAt(0).toUpperCase() : (midInit ? midInit.toUpperCase() : "");
+      return pre + capName(first) + " " + (mi ? mi + " " : "") + last.charAt(0).toUpperCase();
+    });
+  return out;
+}
+function bvPIIHit(text){
+  var x = String(text || "");
+  /* SSN: dashed / spaced / dotted groups, or bare 9 digits */
+  if (/\b\d{3}[-.\s]\d{2}[-.\s]\d{4}\b/.test(x)) return true;
+  if (/\b\d{9}\b/.test(x)) return true;
+  if (/\b\d{10}\b/.test(x)) return true;
+  if (/\b1\d{10}\b/.test(x)) return true;
+  /* Phone: separators optional, so bare 10-digit and
+     "(555)5550123" match too; optional leading 1 / +1 */
+  if (/(?:\+?1[\s.\-]?)?(?:\(\d{3}\)|\b\d{3})[\s.\-]?\d{3}[\s.\-]?\d{4}\b/.test(x)) return true;
+  if (/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/.test(x)) return true;
+  if (/\b(ssn|social security|date of birth|dob|policy number|account number|phone number|email address|home address)\b/i.test(x)) return true;
+  /* Full name: exactly what the redactor would shorten, so the
+     gate and the redactor can never disagree. After redaction
+     the label ("Jane D") no longer hits. */
+  return bvRedactFullNames(x) !== x;
+}
+window.bvLabel = bvLabel;
+window.bvLabelText = bvLabelText;
+window.deriveLabel = deriveLabel;
+window.bvImpLabel = bvImpLabel;
+window.BV_PII_COL = BV_PII_COL;
+window.bvRedactFullNames = bvRedactFullNames;
+window.bvPIIHit = bvPIIHit;
+/* Back-compat aliases: cloud historically carried its own copies
+   under these names; they now point at the one implementation. */
+window.bvRedactFullNamesCloud = bvRedactFullNames;
+window.bvPIIHitCloud = bvPIIHit;
+window.BV_PII_READY = true;
