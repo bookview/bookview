@@ -864,6 +864,67 @@ body.bv-ro .tcbox,body.bv-ro .task input[type="checkbox"]{
   .seg-inner button{min-width:0}
 }
 
+
+/* ---------- design batch 1 (AJ go, Dec 21 2026): motion + faint +
+   filter fade/sticky + 44px hit areas. CSS only, zero behavior. */
+:root{--faint:#86868b}
+:root[data-theme="dark"]{--faint:#8e8e93}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--faint:#8e8e93}}
+::placeholder{color:var(--sub)}
+button,.btn,.bv-case,.trow,.drow,.day,.mday,.lic,.sup-thread-row,
+.filters button,.seg-inner button,.mini-seg button,.tcbox,
+.task input[type="checkbox"],.lic-check input[type="checkbox"],
+.ef-check input[type="checkbox"]{
+  transition:transform 160ms cubic-bezier(.2,.8,.2,1),opacity 160ms ease,
+    background-color 160ms ease,color 160ms ease,border-color 160ms ease,
+    box-shadow 180ms ease}
+button:active,.btn:active{transform:scale(.97)}
+.bv-case:active,.trow:active,.drow.clk:active,.day:active,.mday:active,
+.sup-thread-row:active{transform:scale(.99)}
+.tcbox:active,.task input[type="checkbox"]:active{transform:scale(.9)}
+@media (hover:hover){
+  .bv-case:hover,.lic:hover{box-shadow:0 4px 16px rgba(0,0,0,.07)}
+  .seg-inner button:hover,.filters button:hover{color:var(--ink)}
+}
+@keyframes bvPanelIn{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes bvSheetIn{from{transform:translateY(16px);opacity:.5}to{transform:none;opacity:1}}
+@keyframes bvFadeIn{from{opacity:0}to{opacity:1}}
+#vaPanel.open,#bvSupportPanel.open{animation:bvPanelIn 220ms cubic-bezier(.2,.8,.2,1)}
+.sheet-back.open{animation:bvFadeIn 180ms ease}
+.sheet-back.open .sheet{animation:bvSheetIn 220ms cubic-bezier(.2,.8,.2,1)}
+[id^="view-"]{animation:bvFadeIn 180ms ease}
+.filters{height:44px}
+@media (max-width:760px){.filters{padding-right:28px;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);
+  mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}}
+.filters button{height:44px}
+.bv-phase-head,.bv-phase-empty h4{position:sticky;top:0;z-index:2;
+  background:var(--bg);padding-top:8px}
+.tgroup{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0}
+.mhead{position:sticky;top:0;z-index:2;background:var(--surface)}
+.hright button{min-height:44px;min-width:44px;justify-content:center}
+.theme-toggle{min-height:44px}
+.theme-toggle select{min-height:44px}
+.btn.plain,.btn.danger-quiet{height:44px}
+.import-row{height:44px}
+.import-row .btn{height:44px}
+.task-x,.lic-x,.va-x,.sup-x,.sheet-close,.bv-wx{width:44px;height:44px}
+.lic-x{margin:-14px -14px -14px 0}
+.lic-appt .lic-x{margin:-10px -10px -10px 0}
+.navbtn{width:44px;height:44px}
+.mini-seg button{height:36px}
+.draft .ok,.va-draft-acts .ok,.okbtn,.draft .no,.va-draft-acts .quiet{height:44px}
+.mic-btn{width:44px}
+.lic-check{min-height:44px}
+.bv-m-actions select{min-height:44px}
+.sup-inbox-link{display:inline-flex;align-items:center;min-height:44px}
+.task-label-edit{display:inline-flex;align-items:center;min-height:44px;padding:2px 6px}
+.va-drafts-toggle,.va-nb-toggle{min-height:44px}
+@media (max-width:400px){.cal-nav .navbtn{width:40px;height:40px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+
 /* JS-appended sign-out affordance; the header carries Sign out */
 #bvSignOut{display:none}
 /* Pre-auth: no bottom nav (cloud shows the gate with inline flex) */
