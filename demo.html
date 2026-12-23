@@ -135,7 +135,7 @@
   .mday.today .mnum{background:var(--blue);color:#fff;font-weight:700}
   .mchip{font-size:12px;font-weight:600;color:#fff;background:#0071e3;border-radius:999px;
     padding:2.5px 6px;margin:0 1px 3px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .mchip.task{background:#d70015}.mchip.ren{background:#248a3d}.mchip.lic{background:#0071e3}.mchip.due{background:#d70015}
+  .mchip.k-task{background:#d70015}.mchip.k-ren{background:#248a3d}.mchip.k-lic{background:#0071e3}.mchip.k-due{background:#d70015}
   .mmore{font-size:11px;color:var(--sub);font-weight:600;padding-left:5px}
   @media(max-width:640px){.mday{min-height:66px}.mchip{font-size:11px;padding:2px 4px}.calcard{padding:14px 8px}}
   /* month mode on phone: full-bleed, whole month on one screen */
@@ -156,7 +156,7 @@
   .day .dname{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.5px}
   .day .dnum{font-size:17px;font-weight:700;margin-bottom:7px}
   .ev{font-size:13px;line-height:1.4;padding:6px 8px;border-radius:12px;background:rgba(0,113,227,.10);margin-bottom:6px}
-  .ev.task{background:rgba(215,0,21,.09)}.ev.due{background:rgba(0,113,227,.10)}.ev.lic{background:rgba(215,0,21,.09)}.ev.ren{background:rgba(36,138,61,.11)}
+  .ev.k-task{background:rgba(215,0,21,.09)}.ev.k-due{background:rgba(0,113,227,.10)}.ev.k-lic{background:rgba(215,0,21,.09)}.ev.k-ren{background:rgba(36,138,61,.11)}
   .ev .tm{color:var(--sub);font-size:12px;font-weight:600}
   /* AI panel */
   .ai{position:sticky;top:20px;display:flex;flex-direction:column;height:min(720px,calc(100vh - 40px))}
@@ -308,14 +308,14 @@
   .day .dname{color:var(--sub)}
   .day .dnum{font-size:20px}
   .ev{font-size:13px;border-radius:7px;padding:5.5px 8px;background:rgba(0,122,255,.12);color:#0071e3}
-  .ev.task{background:rgba(215,0,21,.17);color:var(--red)}
-  .ev.due{background:rgba(0,113,227,.13);color:#0071e3}
-  .ev.lic{background:rgba(215,0,21,.22);color:var(--red)}
-  .ev.ren{background:rgba(52,199,89,.16);color:var(--green)}
+  .ev.k-task{background:rgba(215,0,21,.17);color:var(--red)}
+  .ev.k-due{background:rgba(0,113,227,.13);color:#0071e3}
+  .ev.k-lic{background:rgba(215,0,21,.22);color:var(--red)}
+  .ev.k-ren{background:rgba(52,199,89,.16);color:var(--green)}
   .ev .tm{color:inherit;opacity:.65}
   .mhead div{color:var(--sub)}
   .mchip{background:#0071e3}
-  .mchip.task{background:#d70015}.mchip.ren{background:#248a3d}.mchip.lic{background:#0071e3}.mchip.due{background:#d70015}
+  .mchip.k-task{background:#d70015}.mchip.k-ren{background:#248a3d}.mchip.k-lic{background:#0071e3}.mchip.k-due{background:#d70015}
   /* assistant — iMessage metrics */
   .msg{font-size:15px;padding:11px 15px;border-radius:14px}
   .msg.bot{background:var(--fill)}
@@ -365,9 +365,9 @@
   .drow{display:flex;align-items:center;gap:13px;padding:13px 2px;border-bottom:1px solid var(--hair)}
   .drow:last-child{border-bottom:0}
   .ddot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--blue)}
-  .drow.task .ddot, .drow.due .ddot{background:var(--amber)}
-  .drow.ren .ddot{background:var(--green)}
-  .drow.lic .ddot{background:#0071e3}
+  .drow.k-task .ddot, .drow.k-due .ddot{background:var(--amber)}
+  .drow.k-ren .ddot{background:var(--green)}
+  .drow.k-lic .ddot{background:#0071e3}
   .dmain{flex:1;min-width:0}
   .dtitle{font-size:15px;line-height:1.35}
   .dsub{font-size:13px;color:var(--sub);margin-top:1px}
@@ -1079,7 +1079,7 @@ function renderCalendar(){
     const when = e => e.time ? e.time : (e.kind === "task" || e.kind === "due") ? "Due" : e.kind === "ren" ? "Renews" : e.kind === "lic" ? "Expires" : "All day";
     let html = '<div class="dlist">';
     if (!evs.length) html += '<div class="tempty">Nothing on this day \u2014 no appointments, deadlines, renewals, or expiries.</div>';
-    html += evs.map(e => '<div class="drow ' + esc(e.kind) + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + Number(e.cid) + ')"' : '') + '>' +
+    html += evs.map(e => '<div class="drow ' + (e.kind ? "k-" + esc(e.kind) : "") + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + Number(e.cid) + ')"' : '') + '>' +
       '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + esc(e.title) + '</div>' +
       '<div class="dsub">' + esc(sub[e.kind] || "Appointment") + '</div></div>' +
       '<span class="dwhen">' + esc(when(e)) + '</span>' + (e.cid ? '<span class="tchev">\u203A</span>' : '') + '</div>').join("");
@@ -1097,7 +1097,7 @@ function renderCalendar(){
       html += '<div class="day ' + (iso===todayIso ? "today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
         '<div class="dname">' + d.toLocaleDateString("en-US",{weekday:"short"}) + '</div>' +
         '<div class="dnum">' + d.getDate() + '</div>' +
-        evs.map(e => '<div class="ev ' + esc(e.kind) + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</div>').join("") + '</div>';
+        evs.map(e => '<div class="ev ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</div>').join("") + '</div>';
     }
     document.getElementById("calendar").innerHTML = html + '</div>';
   } else {
@@ -1111,7 +1111,7 @@ function renderCalendar(){
     for (let i = 0; i < cells; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const iso = isoOf(d);
       const evs = items.filter(e => e.date === iso);
-      const chips = evs.slice(0,3).map(e => '<div class="mchip ' + esc(e.kind) + '">' + esc(e.title) + '</div>').join("") +
+      const chips = evs.slice(0,3).map(e => '<div class="mchip ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + esc(e.title) + '</div>').join("") +
         (evs.length > 3 ? '<div class="mmore">+' + (evs.length - 3) + ' more</div>' : '');
       html += '<div class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
         '<div class="mnum">' + d.getDate() + '</div>' + chips + '</div>';
