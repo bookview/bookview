@@ -97,7 +97,9 @@
   }
 
   // Small sync status pill, bottom-left.
-  var pill = document.createElement("div");
+  var pill = document.createElement("button");
+  pill.type = "button";
+  pill.disabled = true; /* status only until an error makes it a retry button */
   pill.id = "bvSyncPill";
   pill.textContent = "Connecting…";
   document.body.appendChild(pill);
@@ -113,6 +115,8 @@
     pill.textContent = text;
     pill.className = isErr ? "err" : "";
     pill.title = isErr ? "Tap to retry" : "";
+    pill.disabled = !isErr;
+    pill.setAttribute("aria-label", isErr ? text + " — tap to retry" : text);
     pill.style.display = "";
     pill.style.opacity = "";
     clearTimeout(pillTimer);
@@ -1469,7 +1473,7 @@
     // Hard guardrail BEFORE the bubble/history: a blocked
     // identifier never lands on screen or in later history.
     if (window.bvPIIHit(v)) {
-      botPlain("⛔ I can't take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Use a label instead, like “34. Jane D” — first name and initials only, no full names.");
+      botPlain("⛔ I can't take that — BookView is built not to store client identifiers — I can't take SSNs, birth dates, or policy/account numbers. Use a label instead, like “34. Jane D” — first name and initials only, no full names.");
       window.__bvVeraInFlight = false;
       return;
     }
@@ -1539,7 +1543,7 @@
       applyBalance(data.balance);
       if (data.redactions && data.redactions.length) {
         var kinds = data.redactions.map(function (f) { return f.kind.replace(/_/g, " "); }).join(", ");
-        botPlain("🔒 Before anything was sent, I stripped: " + kinds + ". BookView never stores or sends client identifiers.");
+        botPlain("🔒 Before anything was sent, I stripped: " + kinds + ". BookView is built not to store or send client identifiers.");
       }
       var act = data.action || {};
       // Batch 1: a clarification is Vera asking a question back —

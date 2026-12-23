@@ -88,10 +88,10 @@ function bvRedactFullNames(text){
   var NOT_LAST = "(?:Today|Tomorrow|Tonight|Yesterday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|Term|Life|Insurance|Case|Prospect|Client|Submitted|Pending|Approved|Issued|Delivered|Declined|Carrier|Tasks|Dollar|Dollars|Million|Thousand|Hundred)";
   var NOT_FIRST_L = "(?:add|call|move|new|prospect|client|case|term|whole|life|health|dental|vision|final|expense|million|dollar|thousand|hundred|pending|submitted|approved|issued|delivered|declined|delivery|carrier|vera|bookview|today|tomorrow|tonight|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|may|june|july|august|september|october|november|december|north|pacific|lincoln|prudential|fidelity|delaware|mass|john|hancock|york|national|mutual|delta|allianz|united|corebridge|northwestern|social|security|google|drive|the|a|an|my|your|her|his|their|this|that|it|me|us|him|them|up|out|back|in|on|to|for|with|at|by|from|about|please|thanks|thank|hello|hi|hey|follow|check|show|list|find|get|set|put|make|take|give|tell|ask|note|save|book|what|when|who|how|why|is|are|was|were|be|been|do|does|did|have|has|had|will|would|can|could|should|not|no|yes|ok|okay|sure|just|also|still|already|now|then|here|there|all|any|some|more|most|other|another|same|first|second|last|next|weekly|monthly|daily|annual|yearly|quarterly|minimum|maximum|total|full|half|double|single|joint|individual|group|family|spouse|wife|husband|mother|father|sister|brother|daughter|son|friend|neighbor|doctor|dentist|agent|advisor|manager|owner|assistant|office|home|work|cell|phone|email|address|number|policy|account|premium|face|amount|quote|application|app|form|file|document|task|reminder|meeting|appointment|license|state|states|residents)";
   var NOT_LAST_L = "(?:today|tomorrow|tonight|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|term|life|insurance|case|cases|prospect|prospects|client|clients|submitted|pending|approved|issued|delivered|declined|carrier|tasks|task|dollar|dollars|million|thousand|hundred|quote|application|policy|premium|license|licenses|appointment|meeting|reminder|note|notes|file|form|number|address|phone|email|office|home|work|cell|residents|agents|people|person|man|woman|guy|lady|friend|wife|husband|spouse|mother|father|family|group|plan|plans|coverage|benefit|benefits|health|dental|vision|disability|annuity|retirement|income|tax|taxes|money|cash|check|payment|bill|bills|due|overdue|stuck|waiting|ready|done|complete|completed|finished|started|new|old|big|small|large|high|low|good|bad|best|better|more|less|most|least|very|really|please|thanks|thank|again|back|up|out|in|on|to|for|with|at|by|from|about|after|before|during|until|since|per|each|every|all|any|some|no|not|yes|ok|okay|sure|now|then|here|there|where|when|what|who|how|why|is|are|was|were|will|would|can|could|should|do|does|did|have|has|had|get|got|make|made|take|took|give|gave|tell|told|ask|asked|call|called|text|email|send|sent|move|moved|add|added|update|updated|check|checked|follow|following|wants|want|needs|need|likes|like|loves|hates|works|lives|live|named|known|looking|interested|able|available|busy|free|open|closed|left|right|first|second|third|last|next|other|another|same|different|own|only|even|also|just|still|already|always|never|often|sometimes|maybe|probably|much|many|few|several|both|either|neither|one|two|three|four|five|six|seven|eight|nine|ten)";
-  var W = "(?:Mc[A-Z][a-z]+|[A-Z][a-z]+|[A-Z](?=['\\u2019][A-Za-z]))(?:[-'\\u2019](?:Mc[A-Z][a-z]+|[A-Za-z][a-z]+))*";
+  var W = "(?:Mc[A-Z][a-z]+|[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+|[A-Z](?=['\\u2019][A-Za-z]))(?:[-'\\u2019](?:Mc[A-Z][a-z]+|[A-Za-zÀ-ÖØ-Þà-öø-ÿ][a-zà-öø-ÿ]+))*";
   var WL = "(?:[a-z]{2,}(?:[-'][a-z]+)*|[a-z]'[a-z]{2,})";
-  var TRIG = "(?:[Aa]dd|[Cc]all|[Mm]ove|[Tt]ext|[Ee]mail|[Cc]ontact|[Pp]rospect|[Cc]lient(?:\\s+(?:is|named))?|[Nn]ame\\s+is|[Mm]et|[Mm]eet|[Ww]ith|[Ff]or|[Tt]o|[Ff]rom|[Aa]bout|[Aa]nd|[Aa]lso|[Nn]ew|[Nn]amed|[Cc]alled|[Uu]pdate|[Ss]chedule|[Rr]emind|[Rr]ename|[Dd]elete|[Rr]emove|[Cc]lose|[Oo]pen|[Ss]end|[Cc]reate|[Ll]og|[Ee]nter|[Mm]r\\.?|[Mm]rs\\.?|[Mm]s\\.?|[Mm]iss|[Dd]r\\.?)";
-  var TRIG_L = "(?:add|call|move|text|email|contact|prospect|client(?:\\s+(?:is|named))?|name\\s+is|met|meet|with|for|to|from|about|and|also|new|named|called|update|schedule|remind|rename|delete|remove|close|open|send|create|log|enter|mr\\.?|mrs\\.?|ms\\.?|miss|dr\\.?)";
+  var TRIG = "(?:[Aa]dd|[Cc]all|[Mm]ove|[Tt]ext|[Ee]mail|[Cc]ontact|[Pp]rospect|[Cc]lient(?:\\s+(?:is|named))?|[Nn]ame\\s+is|[Mm]et|[Mm]eet|[Ww]ith|[Ff]or|[Tt]o|[Ff]rom|[Aa]bout|[Aa]nd|[Aa]lso|[Nn]ew|[Nn]amed|[Cc]alled|[Ww]ife|[Hh]usband|[Ss]pouse|[Pp]artner|[Bb]eneficiary(?:\\s+is)?|[Mm]other|[Ff]ather|[Dd]aughter|[Ss]on|[Uu]pdate|[Ss]chedule|[Rr]emind|[Rr]ename|[Dd]elete|[Rr]emove|[Cc]lose|[Oo]pen|[Ss]end|[Cc]reate|[Ll]og|[Ee]nter|[Mm]r\\.?|[Mm]rs\\.?|[Mm]s\\.?|[Mm]iss|[Dd]r\\.?)";
+  var TRIG_L = "(?:add|call|move|text|email|contact|prospect|client(?:\\s+(?:is|named))?|name\\s+is|met|meet|with|for|to|from|about|and|also|new|named|called|wife|husband|spouse|partner|beneficiary(?:\\s+is)?|mother|father|daughter|son|update|schedule|remind|rename|delete|remove|close|open|send|create|log|enter|mr\\.?|mrs\\.?|ms\\.?|miss|dr\\.?)";
   var PRE = "(^|[.!?:;]\\s+|\\n\\s*|[\"\\u201c(]\\s*|\\b" + TRIG + "\\s+)";
   var PRE_L = "(^|[.!?:;]\\s+|\\n\\s*|[\"\\u201c(]\\s*|\\b" + TRIG_L + "\\s+)";
   function capName(s){
@@ -111,6 +111,11 @@ function bvRedactFullNames(text){
       var mi = mid ? mid.charAt(0).toUpperCase() : (midInit ? midInit.toUpperCase() : "");
       return pre + capName(first) + " " + (mi ? mi + " " : "") + last.charAt(0).toUpperCase();
     });
+  /* Particle surnames: "Jane van der Berg", "Jane De La Cruz" —
+     the plain pair rule either misses these or leaves the final
+     surname standing ("Jane D L Cruz"). */
+  out = out.replace(new RegExp(PRE + "(?!" + NOT_FIRST + "\\b)(" + W + ")\\s+(?:(?:van|von|de|der|den|la|le|di|du|Van|Von|De|Der|Den|La|Le|Di|Du)\\s+){1,2}(?!" + NOT_LAST + "\\b)(" + W + ")\\b", "g"),
+    function(m, pre, first, last){ return pre + first + " " + last.charAt(0); });
   /* Capitalized full name, optional middle name/initial */
   out = out.replace(new RegExp(PRE + "(?!" + NOT_PAIR + "\\b)(?!" + NOT_FIRST + "\\b)(" + W + ")\\s+(?:(?:(?!" + NOT_LAST + "\\b)(" + W + ")|([A-Z])\\.?)\\s+)?(?!" + NOT_LAST + "\\b)(" + W + ")\\b", "g"),
     function(m, pre, first, mid, midInit, last){
@@ -123,6 +128,16 @@ function bvRedactFullNames(text){
       var mi = mid ? mid.charAt(0).toUpperCase() : (midInit ? midInit.toUpperCase() : "");
       return pre + capName(first) + " " + (mi ? mi + " " : "") + last.charAt(0).toUpperCase();
     });
+  /* ALL-CAPS names after a trigger / at sentence start:
+     "Add JANE DOE" -> "Add Jane D". Carrier/product/stage phrases
+     stay via the same exclusion lists, uppercased. */
+  out = out.replace(new RegExp(PRE + "(?!" + NOT_PAIR.toUpperCase() + "\\b)(?!" + NOT_FIRST.toUpperCase() + "\\b)([A-Z]{2,})\\s+(?!" + NOT_LAST.toUpperCase() + "\\b)([A-Z]{2,})\\b", "g"),
+    function(m, pre, first, last){
+      return pre + first.charAt(0) + first.slice(1).toLowerCase() + " " + last.charAt(0);
+    });
+  /* Initial-first: "Add J. Doe" -> "Add J. D" (surname discarded). */
+  out = out.replace(new RegExp("\\b(" + TRIG + "\\s+)([A-Z])\\.\\s+(?!" + NOT_LAST + "\\b)(" + W + ")\\b", "g"),
+    function(m, pre, init, last){ return pre + init + ". " + last.charAt(0); });
   return out;
 }
 function bvPIIHit(text){
@@ -136,6 +151,36 @@ function bvPIIHit(text){
      "(555)5550123" match too; optional leading 1 / +1 */
   if (/(?:\+?1[\s.\-]?)?(?:\(\d{3}\)|\b\d{3})[\s.\-]?\d{3}[\s.\-]?\d{4}\b/.test(x)) return true;
   if (/\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}\b/.test(x)) return true;
+  /* SSN variants: 3-3-3 groups, single-spaced digit runs */
+  if (/\b\d{3} \d{3} \d{3}\b/.test(x)) return true;
+  if (/(?:\b\d ){6,}\d\b/.test(x)) return true;
+  /* Spelled-out digit sequences (7+): "one two three four five
+     six seven" — SSN/phone dictated as words */
+  if (/\b(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)(?:[\s,-]+(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)){6,}\b/i.test(x)) return true;
+  /* Last-four references: "ssn ends in 6789", "last four 6789" */
+  if (/\b(ssn|social security|last\s*(four|4))\b[^0-9]{0,16}\d{4}\b/i.test(x)) return true;
+  /* Keyed identifiers, bare or explicit: "policy AB12345678",
+     "account 12345678", "acct #99887766", "claim number CLM-123456".
+     Token must contain a digit, so "policy docs" stays clean. */
+  if (/\b(account|acct|policy|member|claim|routing|card)\s*(no\.?|number|#|id)?\s*[:#]?\s*(?=[A-Za-z0-9-]{4,}\b)[A-Za-z0-9-]*\d[A-Za-z0-9-]*/i.test(x)) return true;
+  /* Card numbers grouped 4-4-4-4 / 4-6-5 */
+  if (/\b\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]\d{4}\b/.test(x)) return true;
+  if (/\b\d{4}[\s-]\d{6}[\s-]\d{5}\b/.test(x)) return true;
+  if (/\b\d{13,19}\b/.test(x)) return true;
+  /* DOB with a date: "born 01/02/1980", "birthday is January 2 1980".
+     Bare operational dates (expiries, exams) stay clean. */
+  if (/\b(dob|d\.o\.b\.|date of birth|born|birth\s*date|birthday)\b[^0-9]{0,16}(\d{1,2}[/-]\d{1,2}[/-]\d{2,4}|\d{4}-\d{2}-\d{2})/i.test(x)) return true;
+  if (/\b(dob|date of birth|born|birth\s*date|birthday)\b[^0-9]{0,16}(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}(st|nd|rd|th)?,?\s+\d{4}\b/i.test(x)) return true;
+  /* Street address / PO box / city-state-zip / keyed zip */
+  if (/\b\d{1,6}\s+(?:[A-Za-z]+\s+){0,3}(street|st|avenue|ave|road|rd|boulevard|blvd|drive|dr|lane|ln|court|ct|place|pl|way|highway|hwy)\b\.?/i.test(x)) return true;
+  if (/\bp\.?\s?o\.?\s+box\s+\d+\b/i.test(x)) return true;
+  if (/,?\s*\b[A-Z][a-z]+,?\s+[A-Z]{2}\s+\d{5}(-\d{4})?\b/.test(x)) return true;
+  if (/\b(zip|zipcode|postal code)\b[^0-9]{0,8}\d{5}\b/i.test(x)) return true;
+  /* Obfuscated / dotless email: "jane at example dot com", "jane@example" */
+  if (/\b[A-Za-z0-9._%+-]+\s+at\s+[A-Za-z0-9-]+\s+dot\s+(com|net|org|io|co|edu|gov|info|biz|me)\b/i.test(x)) return true;
+  if (/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]{2,}(?![\w.-])/.test(x)) return true;
+  /* 7-digit phone only with a call/phone keyword ("call 555-0123") */
+  if (/\b(call|phone|tel|cell|text)\b[^0-9]{0,12}\d{3}[-. ]\d{4}\b/i.test(x)) return true;
   if (/\b(ssn|social security|date of birth|dob|policy number|account number|phone number|email address|home address)\b/i.test(x)) return true;
   /* Full name: exactly what the redactor would shorten, so the
      gate and the redactor can never disagree. After redaction
