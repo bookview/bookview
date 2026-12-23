@@ -441,6 +441,9 @@ textarea{width:100%;line-height:1.5;resize:vertical}
   gap:var(--gap);align-items:end;background:var(--surface);
   border:1px solid var(--hair);border-radius:var(--r-card);padding:16px}
 .lic-form .btn{width:100%}
+.lic-form-ce{grid-template-columns:repeat(4,1fr)}
+.lic-ce-entry{display:flex;align-items:baseline;gap:8px;font-size:13px;color:var(--sub);margin-top:2px;line-height:1.5}
+.lic-ce-entry b{color:var(--ink);font-weight:600}
 .lic-lines-pick{grid-column:1/-1}
 .lic-lines-pick .chip-lbl{display:block;margin-bottom:8px}
 /* Lines dropdown (AJ, Dec 23, 2026): one bubble, selected summary,
@@ -1275,16 +1278,19 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
           </div>
           </div>
           <div id="licPanel-ce" hidden>
-          <div class="lic-form">
+          <div class="lic-form lic-form-ce">
             <select id="ceState" aria-label="State license" onchange="licSyncCEForm()"></select>
             <select id="ceStatus" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
             <input id="ceHours" type="number" min="0" max="999" step="0.5" inputmode="decimal" placeholder="Hours remaining" aria-label="CE hours remaining">
             <input id="ceDue" type="date" aria-label="CE due date">
+            <input id="ceProvider" type="text" maxlength="120" placeholder="Provider (e.g. Kaplan)" aria-label="CE provider">
+            <input id="ceCourse" type="text" maxlength="120" placeholder="Course (e.g. Annuity Suitability)" aria-label="CE course">
+            <input id="ceTopic" type="text" maxlength="120" placeholder="Topic (e.g. Annuity)" aria-label="CE topic">
             <button class="btn" onclick="licSaveCEForm()">Save CE</button>
           </div>
-          <p class="dim">CE attaches to the state license — status, hours remaining and due date update that license and its CE deadline.</p>
+          <p class="dim">CE attaches to the state license. Add the provider, course and topic so the record says what was actually completed.</p>
           </div>
-          <p class="dim">Or just tell Vera: “Add my Florida license”, “I’m appointed with Allianz in Texas for Life”, or “Texas CE — 12 hours left, due March 1.”</p>
+          <p class="dim">Or just tell Vera: “Add my Florida license”, “I’m appointed with Allianz in Texas for Life”, or “California CE — Kaplan, Annuity, complete.”</p>
         </div>
       </section>
 
@@ -3096,6 +3102,19 @@ function licCeHours(v, ceText){
   if (n === null || !isFinite(n) || n < 0 || n > 999) return null;
   return Math.round(n * 10) / 10;
 }
+function licNormCEEntries(v){
+  return (Array.isArray(v) ? v : []).map(e => {
+    const x = (e && typeof e === "object") ? e : {};
+    const clean = t => String(t || "").trim().slice(0, 120);
+    return {provider: clean(x.provider), course: clean(x.course),
+      topic: clean(x.topic), status: licCeStatus(x.status),
+      due: licDate(x.due || x.due_on),
+      recorded_on: licDate(x.recorded_on || x.recordedOn)};
+  }).filter(e => e.provider || e.course || e.topic).slice(-100);
+}
+function licCEEntryLabel(e){
+  return [e.provider, e.course, e.topic].filter(Boolean).join(" · ");
+}
 function licNormAppt(v, state){
   // Legacy boolean -> structured entry, losslessly (true = appointed,
   // false = not appointed; no dates invented).
@@ -3161,6 +3180,7 @@ function licNormLicense(L){
     ce: licCeStatus(src.ce || src.ce_status),
     ceHours: licCeHours(src.ceHours ?? src.ce_hours_remaining, src.ce || src.ce_status),
     ceDue: licDate(src.ceDue || src.ce_due_on),
+    ceEntries: licNormCEEntries(src.ceEntries || src.ce_entries),
     finra: src.finra === true || src.finra_registered === true,
     training,
     checklist: {ce_done: !!cl.ce_done, ce_posted: !!cl.ce_posted,
@@ -3218,7 +3238,8 @@ function licDueItems(licenses, todayISO){
     }
     if (L.ce !== "CE complete")
       push("ce", L, L.state + " CE — " + L.ce.replace(/^CE /, "") +
-        (L.ceHours !== null && L.ceHours !== undefined ? " · " + L.ceHours + " hrs remaining" : ""),
+        (L.ceHours !== null && L.ceHours !== undefined ? " · " + L.ceHours + " hrs remaining" : "") +
+        (L.ceEntries.length ? " · " + licCEEntryLabel(L.ceEntries[L.ceEntries.length - 1]) : ""),
         L.ceDue || L.expires);
     else if (L.ceDue) push("ce", L, L.state + " CE deadline", L.ceDue);
     L.training.forEach(t => {
@@ -3534,6 +3555,8 @@ function licSyncCEForm(){
   const st = document.getElementById("ceStatus");
   const hrs = document.getElementById("ceHours");
   const due = document.getElementById("ceDue");
+  ["ceProvider","ceCourse","ceTopic"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = ""; });
   if (!L){ if (hrs) hrs.value = ""; if (due) due.value = ""; return; }
   if (st) st.value = L.ce;
   if (hrs) hrs.value = (L.ceHours === null || L.ceHours === undefined) ? "" : L.ceHours;
@@ -3551,14 +3574,28 @@ function licSaveCEForm(){
   }
   if (status === "CE complete" && hours === null) hours = 0;
   const due = document.getElementById("ceDue").value || null;
+  const detail = {provider: document.getElementById("ceProvider").value.trim().slice(0,120),
+    course: document.getElementById("ceCourse").value.trim().slice(0,120),
+    topic: document.getElementById("ceTopic").value.trim().slice(0,120)};
   const n = licNormLicense(L);
   n.ce = status; n.ceHours = hours; n.ceDue = due;
+  if (detail.provider || detail.course || detail.topic)
+    n.ceEntries = licNormCEEntries(n.ceEntries.concat([Object.assign(detail,
+      {status, due, recorded_on: new Date().toISOString().slice(0,10)})]));
   n.checklist.ce_done = status === "CE complete";
   Object.assign(L, n);
   save(); renderLicenses(); renderCalendar(); licSyncCEForm();
   botText("Saved — " + state + " " + status.toLowerCase() +
+    (detail.provider || detail.course || detail.topic
+      ? " · " + licCEEntryLabel(detail) : "") +
     (hours !== null && status !== "CE complete" ? ", " + hours + " hrs remaining" : "") +
     (due ? ", due " + fmtDate(due) : "") + ".");
+}
+function licDeleteCEIdx(i){
+  const k = licRowKeys[i]; if (!k || k.ceIdx === undefined) return;
+  const L = (S.licenses || []).find(l => l.state === k.state); if (!L) return;
+  const n = licNormLicense(L); n.ceEntries.splice(k.ceIdx, 1);
+  Object.assign(L, n); save(); renderLicenses();
 }
 function renderLicenses(){
   licRenderLinePickers();
@@ -3663,6 +3700,15 @@ function renderLicenses(){
       (L.perpetual ? "" : licBadge(licStatusFor(d), licLadder(d))) +
       '<button class="lic-x" title="Remove license" onclick="licDeleteLicenseIdx(' + licIdx + ')">×</button></div>' +
       '<div class="lic-ce">' + esc(meta) + "</div>" +
+      L.ceEntries.map((e, ei) => {
+        licRowKeys.push({state: L.state, ceIdx: ei});
+        return '<div class="lic-ce-entry"><span><b>CE:</b> ' +
+          esc(licCEEntryLabel(e)) + " — " + esc(e.status) +
+          (e.due ? " · due " + esc(fmtDate(e.due)) : "") +
+          (e.recorded_on ? " · recorded " + esc(fmtDate(e.recorded_on)) : "") +
+          '</span><button class="lic-x" title="Remove CE entry" aria-label="Remove CE entry" onclick="licDeleteCEIdx(' +
+          (licRowKeys.length - 1) + ')">×</button></div>';
+      }).reverse().join("") +
       (L.training.length ? '<div class="lic-ce">Training: ' + L.training.map(t =>
         esc(t.name) + " — " + esc(t.status) +
         (t.due ? " · due " + esc(fmtDate(t.due)) : "")).join("; ") + "</div>" : "") +

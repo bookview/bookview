@@ -287,6 +287,7 @@
       issued: r.issued_on, resident: r.resident_status,
       licClass: r.license_class, lines: r.lines, status: r.status,
       ce: r.ce_status || "", ceHours: r.ce_hours_remaining, ceDue: r.ce_due_on,
+      ceEntries: r.ce_entries,
       finra: r.finra_registered, training: r.training,
       checklist: r.renewal_checklist, appts: r.appointments || {}
     });
@@ -629,6 +630,7 @@
       issued_on: lic.issued, resident_status: lic.resident,
       license_class: lic.licClass, lines: lic.lines, status: lic.status,
       ce_status: lic.ce || "", ce_hours_remaining: lic.ceHours, ce_due_on: lic.ceDue,
+      ce_entries: lic.ceEntries,
       finra_registered: lic.finra, training: lic.training,
       renewal_checklist: lic.checklist, appointments: lic.appts };
   }
