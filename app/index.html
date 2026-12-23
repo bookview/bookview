@@ -174,7 +174,7 @@ h3{font-size:17px;font-weight:700;letter-spacing:-.015em}
 
 /* ---------- forms + buttons (Licenses reference, everywhere) ---------- */
 input[type="text"],input[type="email"],input[type="search"],input[type="date"],
-input[type="number"],input[type="file"],select,textarea{
+input[type="number"],input[type="file"],input[type="time"],select,textarea{
   min-height:var(--input-h);border:1px solid var(--hair);border-radius:var(--r-in);
   background:var(--surface);color:var(--ink);font-size:15px;padding:11px 14px;
   min-width:0}
@@ -299,7 +299,8 @@ textarea{width:100%;line-height:1.5;resize:vertical}
   color:var(--red);margin-top:6px;display:flex;gap:8px;align-items:baseline}
 #pendingTasksHead.clear{color:var(--green)}
 .qa{display:flex;gap:var(--gap);margin-top:var(--section)}
-.qa input{flex:1}
+.qa input{flex:1;min-width:0}
+.qa #qaDate,.qa #qaTime{flex:0 1 170px;font-size:14px;padding-left:10px;padding-right:6px}
 .qa .btn{flex:none}
 .va-digest{background:var(--surface);border:1px solid var(--hair);
   border-radius:var(--r-card);margin-top:var(--section);overflow:hidden}
@@ -324,12 +325,12 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .va-digest-acts{display:flex;gap:var(--gap);margin-top:12px;flex-wrap:wrap}
 .tgroup{color:var(--sub);margin:var(--section) 0 var(--gap)}
 .tgroup.ov{color:var(--red)}
-.trow{display:flex;align-items:center;gap:12px;background:var(--surface);
+.trow{display:flex;align-items:flex-start;gap:12px;background:var(--surface);
   border:1px solid var(--hair);border-top:0;padding:14px 16px}
 .tgroup+.trow{border-top:1px solid var(--hair);border-radius:var(--r-card) var(--r-card) 0 0}
 .trow:has(+.tgroup),.trow:last-child{border-radius:0 0 var(--r-card) var(--r-card)}
 .tgroup+.trow:last-child,.tgroup+.trow:has(+.tgroup){border-radius:var(--r-card)}
-.tcbox{width:22px;height:22px;flex:none;border:1.5px solid var(--faint);
+.tcbox{width:22px;height:22px;flex:none;margin-top:2px;border:1.5px solid var(--faint);
   border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff}
 .tcbox.done{background:var(--blue);border-color:var(--blue)}
 .tmain{flex:1;min-width:0;cursor:pointer}
@@ -339,7 +340,24 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .tdue{font-variant-numeric:tabular-nums}
 .tdue.ov,.tdue.td{color:var(--red);font-weight:600}
 .tdue.nod{color:var(--faint)}
-.task-label-edit{color:var(--faint);font-size:12px;padding:2px}
+.task-label-edit{color:var(--blue);font-size:12px;font-weight:600;padding:2px 6px}
+.task-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.due-chip,.task-cal{min-height:44px;padding:8px 14px;border-radius:999px;
+  background:var(--fill);color:var(--ink);font-size:13px;font-weight:600;
+  font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;gap:6px}
+.due-chip.ov,.due-chip.td{color:var(--red)}
+.due-chip.nod{color:var(--sub)}
+.task-cal{color:var(--blue)}
+.task-cal.added{color:var(--green,#1a7f37)}
+.bv-task-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:80;
+  background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;
+  padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity 200ms}
+.bv-task-toast.show{opacity:1}
+.bv-task-presets{display:flex;gap:8px;flex-wrap:wrap}
+.bv-task-presets button{min-height:44px;padding:8px 14px;border-radius:999px;
+  background:var(--fill);color:var(--ink);font-size:13px;font-weight:600}
+.bv-task-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.bv-task-grid{grid-template-columns:1fr}}
 .tchev{flex:none;color:var(--faint);font-size:15px}
 .task-x{flex:none;color:var(--faint);font-size:15px;width:32px;height:32px;
   display:grid;place-items:center}
@@ -356,6 +374,14 @@ textarea{width:100%;line-height:1.5;resize:vertical}
   text-transform:uppercase;color:var(--sub);margin-top:4px}
 .lic-tools{display:flex;gap:var(--gap);margin-top:var(--section)}
 .lic-tools input{flex:1}
+.lic-search{position:relative;flex:1;min-width:0;display:flex}
+.lic-search input{flex:1;min-width:0;padding-right:92px}
+.lic-search input::-webkit-search-cancel-button{display:none}
+.lic-search-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);
+  width:20px;height:20px;color:var(--faint);pointer-events:none}
+.lic-search-clear{position:absolute;right:36px;top:50%;transform:translateY(-50%);
+  width:44px;height:44px;display:grid;place-items:center;border-radius:50%;
+  color:var(--sub);font-size:17px}
 .lic-tools select{flex:none}
 .lic-h{color:var(--sub);margin-top:var(--section);margin-bottom:var(--gap)}
 #view-lic .dim{margin-top:8px}
@@ -374,7 +400,7 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .lic{background:var(--surface);border:1px solid var(--hair);
   border-radius:var(--r-card);padding:16px}
 .lic+.lic{margin-top:var(--gap)}
-.lic-head{display:flex;align-items:center;gap:12px}
+.lic-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .lic-state{font-size:17px;font-weight:700;letter-spacing:-.015em;margin-right:auto}
 .lic-exp{font-size:12px;font-weight:600;white-space:nowrap;color:var(--sub)}
 .lic-exp.soon{color:var(--red)}
@@ -401,6 +427,15 @@ textarea{width:100%;line-height:1.5;resize:vertical}
   gap:var(--gap);align-items:end;background:var(--surface);
   border:1px solid var(--hair);border-radius:var(--r-card);padding:16px}
 .lic-form .btn{width:100%}
+.lic-lines-pick{grid-column:1/-1}
+.lic-lines-pick .chip-lbl{display:block;margin-bottom:8px}
+.lic-lines-chips{display:flex;flex-wrap:wrap;gap:8px}
+.lic-line-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;
+  padding:8px 14px;border-radius:999px;background:var(--fill);color:var(--ink);
+  font-size:13px;font-weight:600;cursor:pointer}
+.lic-line-chip input{width:16px;height:16px;accent-color:var(--blue);margin:0}
+.lic-line-chip:has(input:checked){background:var(--blue);color:#fff}
+.lic-line-chip:has(input:checked) input{accent-color:#fff}
 .lic-form:has(>input[type="file"]){grid-template-columns:1fr}
 .lic-imp-row{font-size:13px;padding:10px 0;border-top:1px solid var(--hair)}
 
@@ -430,7 +465,7 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
 .ev{margin-top:6px;background:var(--blue-tint);color:var(--blue);border-radius:6px;
   padding:3px 7px;font-size:12px;font-weight:600;line-height:1.35;
   overflow:hidden;text-overflow:ellipsis}
-.ev.due,.ev.lic{background:var(--red-tint);color:var(--red)}
+.ev.k-due,.ev.k-lic{background:var(--red-tint);color:var(--red)}
 .ev .tm{font-variant-numeric:tabular-nums}
 .dlist{margin-top:var(--section)}
 .dlist.wkagenda{margin-top:var(--section)}
@@ -441,24 +476,24 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
 .drow:first-child:last-child{border-radius:var(--r-card)}
 .drow.clk{cursor:pointer}
 .ddot{width:8px;height:8px;border-radius:50%;background:var(--blue);flex:none}
-.drow.due .ddot,.drow.lic .ddot{background:var(--red)}
+.drow.k-due .ddot,.drow.k-lic .ddot{background:var(--red)}
 .dmain{flex:1;min-width:0}
 .dtitle{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dsub{font-size:12px;color:var(--sub);margin-top:2px}
 .dwhen{flex:none;font-size:12px;font-weight:600;color:var(--blue);
   font-variant-numeric:tabular-nums;white-space:nowrap}
-.drow.due .dwhen,.drow.lic .dwhen{color:var(--red)}
-/* Day view: one schedule bubble like Month (AJ, Dec 21, 2026) — the
-   empty state and the rows live inside the same surface card. */
+.drow.k-due .dwhen,.drow.k-lic .dwhen{color:var(--red)}
+/* Day view: one schedule bubble, stretched full width and row-for-row
+   identical to the Week agenda below the grid (AJ, Dec 23, 2026:
+   "the bubble should be equal to both day and the week"). Same dot,
+   title/sub left, when right, same padding/gap/type in both modes.
+   Kind classes are namespaced k-* : raw kind 'task'/'lic'/'due'
+   collided with the .task/.lic/.due component styles, stretching the
+   dot into a blue line and inflating task chips to 15px. */
 .dlist.daylist{background:var(--surface);border:1px solid var(--hair);
-  border-radius:var(--r-card);overflow:hidden;
-  max-width:640px;margin-left:auto;margin-right:auto}
+  border-radius:var(--r-card);overflow:hidden}
 .dlist.daylist .drow{border:0;border-top:1px solid var(--hair);border-radius:0}
 .dlist.daylist .drow:first-child{border-top:0}
-.dlist.daylist .ddot{order:0}
-.dlist.daylist .dwhen{order:1;min-width:64px}
-.dlist.daylist .dmain{order:2}
-.dlist.daylist .tchev{order:3;margin-left:auto}
 .dlist.daylist .tempty{padding:32px 24px;font-size:14px;text-align:center}
 .calcard.monthmode #calendar{background:var(--surface);border:1px solid var(--hair);
   border-radius:var(--r-card);overflow:hidden}
@@ -476,7 +511,7 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
 .mchip{margin-top:6px;background:var(--blue-tint);color:var(--blue);border-radius:6px;
   padding:3px 7px;font-size:12px;font-weight:600;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
-.mchip.due,.mchip.lic{background:var(--red-tint);color:var(--red)}
+.mchip.k-due,.mchip.k-lic{background:var(--red-tint);color:var(--red)}
 .mmore{margin-top:6px;font-size:12px;color:var(--faint)}
 
 /* ---------- chat system (Vera + Support identical) ---------- */
@@ -676,7 +711,7 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
   border-radius:var(--r-card);padding:24px;width:min(620px,100%);
   max-height:calc(100dvh - 48px);overflow-y:auto;scrollbar-width:none}
 .sheet::-webkit-scrollbar{display:none}
-#bvShareBack .sheet,#bvHistoryBack .sheet,#bvLabelBack .sheet{width:min(480px,100%)}
+#bvShareBack .sheet,#bvHistoryBack .sheet,#bvLabelBack .sheet,#bvTaskBack .sheet{width:min(480px,100%)}
 .bv-label-form{display:grid;gap:12px;margin-top:16px}
 .bv-label-form label{font-size:13px;color:var(--sub)}
 .bv-label-form input{width:100%}
@@ -794,6 +829,8 @@ body.bv-ro .va-draft-acts,body.bv-ro .va-digest-acts,
 body.bv-ro .sheet-actions .edit-btn{display:none}
 body.bv-ro .tcbox,body.bv-ro .task input[type="checkbox"]{
   pointer-events:none;opacity:.55}
+body.bv-ro .task-cal,body.bv-ro .task-label-edit{display:none}
+body.bv-ro .due-chip{pointer-events:none}
 @media (prefers-reduced-motion:reduce){*{transition:none;animation:none}}
 
 /* ---------- phone ---------- */
@@ -821,24 +858,27 @@ body.bv-ro .tcbox,body.bv-ro .task input[type="checkbox"]{
   .bv-phases,.arch-list{grid-template-columns:1fr;gap:var(--section)}
   .qa{flex-wrap:wrap}
   .qa #qaText{flex:1 1 100%}
-  .qa #qaCase{flex:1}
+  .qa #qaCase{flex:1 1 100%}
+  .qa #qaDate,.qa #qaTime{flex:1 1 0}
   .lic-tools{flex-wrap:wrap}
-  .lic-tools input{flex:1 1 100%}
+  .lic-search{flex:1 1 100%}
   .lic-tools select{flex:1}
   .lic-form{grid-template-columns:1fr 1fr}
   .lic-form .btn{grid-column:1/-1}
   .lic-due{flex-wrap:wrap}
   .cal{grid-template-columns:1fr}
-  .day{min-height:0;display:flex;align-items:center;gap:12px;padding:12px 16px}
+  .day{min-height:0;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
   .dname{text-align:left;width:36px;flex:none}
   .dnum{margin-top:0;width:28px;flex:none;text-align:left;font-size:20px}
-  .day .ev{margin-top:0;flex:1}
+  /* chips stack aligned under the content column (36+12+28+12=88),
+     never squeezed side-by-side into vertical strips */
+  .day .ev{margin-top:0;flex:1 1 calc(100% - 88px);margin-left:88px;min-width:0}
   .mday{min-height:64px;padding:6px 4px}
   .mnum{font-size:12px;text-align:center;display:block}
   .mday.today .mnum{margin:0 auto}
   .mchip{width:6px;height:6px;border-radius:50%;padding:0;margin:7px auto 0;
     font-size:0;background:var(--blue)}
-  .mchip.due,.mchip.lic{background:var(--red)}
+  .mchip.k-due,.mchip.k-lic{background:var(--red)}
   .mmore{text-align:center;margin-top:4px}
   .cal-nav{margin-left:auto}
   .gate-visual{display:none}
@@ -1100,6 +1140,8 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
             <input id="qaText" type="text" placeholder="New task…" onkeydown="if(event.key==='Enter')quickAddTask()">
             <input id="qaCase" type="text" list="qaCases" placeholder="Case label, Other, or your own label" aria-label="Case label, Other, or custom label for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
             <datalist id="qaCases"></datalist>
+            <input id="qaDate" type="date" aria-label="Due date for the new task">
+            <input id="qaTime" type="time" aria-label="Due time for the new task (optional)">
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
       <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
@@ -1132,7 +1174,8 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
             <input id="lfExp" type="date" aria-label="Renewal date">
             <select id="lfCE" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
             <select id="lfResident" aria-label="Resident status"><option value="unknown">Resident?</option><option value="resident">Resident</option><option value="nonresident">Nonresident</option></select>
-            <input id="lfLines" type="text" placeholder="Lines (Life, Accident &amp; Health…)" aria-label="Lines of authority">
+            <div class="lic-lines-pick"><span class="chip-lbl">Lines of authority — tap all that apply</span>
+            <div class="lic-lines-chips" id="lfLinesPick" role="group" aria-label="Lines of authority"></div></div>
             <button class="btn" onclick="addLicenseForm()">Add</button>
           </div>
           <p class="dim">Florida licenses are perpetual while appointed — leave the date blank and the tracker watches appointments &amp; CE instead.</p>
@@ -1142,7 +1185,8 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
             <input id="afCarrier" type="text" placeholder="Carrier" aria-label="Carrier">
             <span id="afCountyWrap" style="display:none"><input id="afCounty" type="text" placeholder="County (required in Florida)" aria-label="Florida county"></span>
             <input id="afExp" type="date" aria-label="Appointment expiry (optional)">
-            <input id="afLines" type="text" placeholder="Lines (optional)" aria-label="Appointment lines">
+            <div class="lic-lines-pick"><span class="chip-lbl">Appointment lines — tap all that apply (optional)</span>
+            <div class="lic-lines-chips" id="afLinesPick" role="group" aria-label="Appointment lines"></div></div>
             <button class="btn" onclick="licAddAppointmentForm()">Add</button>
           </div>
           <h3 class="lic-h">Import a license register</h3>
@@ -1394,6 +1438,47 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
   <div class="sheet" id="sheet"></div>
 </div>
 
+<!-- TASK DATE/TIME EDITOR (Dec 23, 2026): due chip is the button -->
+<div class="sheet-back" id="bvTaskBack" onclick="if(event.target===this)closeTaskEditor()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bvTaskTitle">
+    <button class="sheet-close" onclick="closeTaskEditor()" aria-label="Close task editor">&times;</button>
+    <h3 id="bvTaskTitle">Task</h3>
+    <p class="meta" id="bvTaskMeta"></p>
+    <form class="bv-label-form" onsubmit="return saveTaskEditor(event)">
+      <label for="bvTaskName">Task</label>
+      <input id="bvTaskName" type="text" maxlength="200" autocomplete="off">
+      <label>Due</label>
+      <div class="bv-task-presets">
+        <button type="button" onclick="bvTaskPreset(0)">Today</button>
+        <button type="button" onclick="bvTaskPreset(1)">Tomorrow</button>
+        <button type="button" onclick="bvTaskPreset(3)">In 3 days</button>
+        <button type="button" onclick="bvTaskPreset(7)">Next week</button>
+        <button type="button" onclick="bvTaskPreset(null)">No date</button>
+      </div>
+      <div class="bv-task-grid">
+        <div><label for="bvTaskDate">Date</label>
+        <input id="bvTaskDate" type="date"></div>
+        <div><label for="bvTaskTime">Time (optional)</label>
+        <input id="bvTaskTime" type="time"></div>
+      </div>
+      <label for="bvTaskRemind">Calendar reminder</label>
+      <select id="bvTaskRemind">
+        <option value="">No reminder</option>
+        <option value="0">At due time</option>
+        <option value="60">1 hour before</option>
+        <option value="1440">1 day before</option>
+        <option value="10080">1 week before</option>
+      </select>
+      <div class="sheet-actions">
+        <button class="btn" type="submit">Save</button>
+        <button class="btn plain" type="button" onclick="addTaskToCalendarFromEditor()">Add to calendar</button>
+        <button class="btn plain" type="button" onclick="closeTaskEditor()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="bv-task-toast" id="bvTaskToast" role="status" aria-live="polite"></div>
+
 <!-- MANAGE DROPDOWN OPTIONS (FIX-008) — behavior in the vocab module below -->
 <div class="sheet-back" id="vocabBack" onclick="if(event.target===this)closeVocabManage()">
   <div class="sheet" id="vocabSheet"></div>
@@ -1522,6 +1607,7 @@ function save(){ try{ localStorage.setItem(bvCacheKey("bookviewV8"), JSON.string
 const money = n => "$" + (Number(n) || 0).toLocaleString(); /* Phase 2: numeric coercion — money() output rides innerHTML */
 const openTasks = c => c.tasks.filter(t => !t.done);
 function fmtDate(iso){ const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("en-US",{month:"short", day:"numeric", year:"numeric"}); }
+function fmtTime(hm){ const p = String(hm || "").split(":"); if (p.length < 2) return ""; const d = new Date(); d.setHours(+p[0], +p[1], 0, 0); return d.toLocaleTimeString("en-US",{hour:"numeric", minute:"2-digit"}); }
 function daysUntil(iso){ const p = iso.split("-").map(Number); const a = new Date(p[0], p[1] - 1, p[2]); const n = new Date(); const b = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((a - b) / DAY); }
 
 /* ============ TABS ============ */
@@ -2021,8 +2107,8 @@ function dueLabel(t){
   if (!t.due) return "";
   const d = daysUntil(t.due);
   if (d < 0) return '<div class="due over">Overdue by ' + Math.abs(d) + 'd</div>';
-  if (d === 0) return '<div class="due">Due today</div>';
-  return '<div class="due">Due in ' + d + 'd · ' + fmtDate(t.due) + '</div>';
+  if (d === 0) return '<div class="due">Due today' + (t.dueTime ? " · " + fmtTime(t.dueTime) : "") + '</div>';
+  return '<div class="due">Due in ' + d + 'd · ' + fmtDate(t.due) + (t.dueTime ? " · " + fmtTime(t.dueTime) : "") + '</div>';
 }
 function renderSheet(){
   const c = sheetCase; if (!c) return;
@@ -2031,6 +2117,7 @@ function renderSheet(){
   const taskRow = x =>
     '<label class="task ' + (x.t.done ? "done" : "") + '"><input type="checkbox" ' + (x.t.done ? "checked" : "") + (c.deletedAt ? " disabled" : "") +
     ' onchange="toggleTask(' + x.i + ')"><span><span class="t">' + esc(x.t.t) + '</span>' + (x.t.done ? "" : dueLabel(x.t)) + '</span>' +
+    (c.deletedAt ? '' : '<button type="button" class="due-chip" aria-label="Edit due date and time" onclick="openTaskEditor(' + (+c.id || 0) + ',' + x.i + ');event.preventDefault();event.stopPropagation();">' + "Edit date" + '</button>') +
     (c.deletedAt ? '' : '<button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="deleteTask(' + x.i + ');event.preventDefault();event.stopPropagation();">\u00D7</button>') + '</label>';
   const splits = (c.splits || []).map(s => s.code + " \u00B7 " + s.pct + "%").join(", ");
   const rows = [
@@ -2726,6 +2813,22 @@ function licNormLines(xs){
   });
   return out;
 }
+function licRenderLinePickers(){
+  [["lfLinesPick","lfLine"],["afLinesPick","afLine"]].forEach(([id,name]) => {
+    const host = document.getElementById(id); if (!host || host.children.length) return;
+    host.innerHTML = LIC_LINES.map(L =>
+      '<label class="lic-line-chip"><input type="checkbox" name="' + name +
+      '" value="' + esc(L) + '"> ' + esc(L) + '</label>').join("");
+  });
+}
+function licPickedLines(name){
+  return licNormLines(Array.from(
+    document.querySelectorAll('input[name="' + name + '"]:checked')).map(x => x.value));
+}
+function licClearLinePicker(name){
+  document.querySelectorAll('input[name="' + name + '"]:checked')
+    .forEach(x => { x.checked = false; });
+}
 function licDate(x){
   const s = String(x || "").trim();
   if (!s) return null;
@@ -3117,7 +3220,12 @@ function licBadge(status, ladder){
     : "Current";
   return '<span class="lic-badge ' + cls + '">' + label + "</span>";
 }
-function licSetFilter(k, v){ licFilter[k] = v; renderLicenses(); }
+function licSetFilter(k, v){ licFilter[k] = v; renderLicenses();
+  if (k === "q"){ const inp = document.getElementById("licSearchInput");
+    if (inp){ inp.focus(); const n = inp.value.length;
+      try{ inp.setSelectionRange(n, n); }catch(e){} } } }
+function licClearSearch(){ licFilter.q = ""; renderLicenses();
+  const inp = document.getElementById("licSearchInput"); if (inp) inp.focus(); }
 /* Phase 2: license row handlers pass indexes into this registry
    (rebuilt each renderLicenses) instead of interpolating state /
    carrier strings into onclick code. */
@@ -3152,7 +3260,7 @@ function licAddAppointmentForm(){
   const countyEl = document.getElementById("afCounty");
   const county = countyEl ? countyEl.value.trim() : "";
   const exp = document.getElementById("afExp").value || null;
-  const lines = licNormLines(document.getElementById("afLines").value);
+  const lines = licPickedLines("afLine");
   const L = S.licenses.find(l => l.state === state);
   if (!L || !carrier){ botText("Pick a tracked state and name the carrier to add an appointment."); return; }
   if (/^(fl|florida)$/i.test(state) && !county){
@@ -3163,7 +3271,8 @@ function licAddAppointmentForm(){
     counties: county ? county.split(",").map(x => x.trim()).filter(Boolean) : [],
     expires_on: exp, expiry_reason: exp ? "date" : "until_terminated"}, state);
   lines.forEach(l => { if (!n.lines.includes(l)) n.lines.push(l); });
-  Object.assign(L, n); save(); renderLicenses(); renderCalendar();
+  Object.assign(L, n); licClearLinePicker("afLine");
+  save(); renderLicenses(); renderCalendar();
   botText("Added — " + carrier + " appointment in " + state + " is on your tracker.");
 }
 function licImportFile(ev){
@@ -3211,6 +3320,7 @@ function licCancelImport(){
   document.getElementById("licImportPreview").innerHTML = "";
 }
 function renderLicenses(){
+  licRenderLinePickers();
   const host = document.getElementById("licenses");
   if (!host) return;
   S.licenses = (S.licenses || []).map(licNormLicense);
@@ -3231,8 +3341,12 @@ function renderLicenses(){
     '<div class="lic-sum"><b>' + counts.current + '</b><span>Current</span></div>' +
     '<div class="lic-sum"><b>' + S.licenses.length + '</b><span>States tracked</span></div></div>';
   html += '<div class="lic-tools">' +
-    '<input type="search" placeholder="Search state, carrier…" value="' + esc(licFilter.q) +
-      '" oninput="licSetFilter(\'q\', this.value)" aria-label="Search licenses">' +
+    '<div class="lic-search">' +
+    '<input id="licSearchInput" type="search" placeholder="Search state/carrier" value="' + esc(licFilter.q) +
+      '" oninput="licSetFilter(\'q\', this.value)" aria-label="Search licenses by state or carrier">' +
+    (licFilter.q ? '<button type="button" class="lic-search-clear" aria-label="Clear search" onclick="licClearSearch()">\u00D7</button>' : '') +
+    '<svg class="lic-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>' +
+    '</div>' +
     '<select onchange="licSetFilter(\'kind\', this.value)" aria-label="Filter by type">' +
       ["all|All", "license|Licenses", "appointment|Appointments", "ce-training|CE & training"]
         .map(o => { const p = o.split("|");
@@ -3337,11 +3451,11 @@ function allDated(){
   S.events.forEach(e => { const d = new Date(); d.setDate(d.getDate() + e.off); items.push({date: isoOf(d), time: e.time || "", kind: e.kind || "", title: e.title}); });
   S.renewals.forEach(r => items.push({date: r.date, time: "", kind: "ren", title: "Renewal — " + r.who + " (" + r.carrier + ")"}));
   licDueItems(S.licenses, isoOf(new Date())).forEach(i => { if (i.date) items.push({date: i.date, time: "", kind: "lic", title: i.title}); });
-  S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + bvLabel(c.who)}); }); });
+  S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; c.tasks.forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: t.dueTime ? fmtTime(t.dueTime) : "", kind: "task", cid: c.id, title: "Due: " + t.t + " — " + bvLabel(c.who)}); }); });
   // Other/custom-label tasks are pending tasks too (Dec 16 stress
   // fix): an open one with a due date belongs on the calendar in
   // every mode, titled with its label, with no case to open.
-  (S.otherTasks || []).forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: "", kind: "task", title: "Due: " + t.t + " — " + (t.label || "Other")}); });
+  (S.otherTasks || []).forEach(t => { if (!t.done && t.due) items.push({date: t.due, time: t.dueTime ? fmtTime(t.dueTime) : "", kind: "task", title: "Due: " + t.t + " — " + (t.label || "Other")}); });
   return items;
 }
 function setCalMode(m){ calMode = m; renderCalendar(); }
@@ -3366,11 +3480,11 @@ function renderCalendar(){
     const evs = items.filter(e => e.date === iso);
     const order = {"":0, appt:0, task:1, due:1, ren:2, lic:3};
     evs.sort((a, b) => (order[a.kind] ?? 4) - (order[b.kind] ?? 4));
-    const sub = {appt:"Appointment", task:"Task deadline", due:"Task deadline", ren:"Policy renewal", lic:"License renewal"};
+    const sub = {appt:"Appointment", task:"Task deadline", due:"Task deadline", reminder:"Calendar reminder", ren:"Policy renewal", lic:"License renewal"};
     const when = e => e.time ? e.time : (e.kind === "task" || e.kind === "due") ? "Due" : e.kind === "ren" ? "Renews" : e.kind === "lic" ? "Expires" : "All day";
     let html = '<div class="dlist daylist">';
     if (!evs.length) html += '<div class="tempty">Nothing on this day \u2014 no appointments, deadlines, renewals, or expiries.</div>';
-    html += evs.map(e => '<div class="drow ' + esc(e.kind) + (e.cid ? " clk" : "") + '"' + (e.cid ? ' tabindex="0" role="button" aria-label="Open case" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCase(' + (+e.cid || 0) + ')}" onclick="openCase(' + (+e.cid || 0) + ')"' : '') + '>' +
+    html += evs.map(e => '<div class="drow ' + (e.kind ? "k-" + esc(e.kind) : "") + (e.cid ? " clk" : "") + '"' + (e.cid ? ' tabindex="0" role="button" aria-label="Open case" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCase(' + (+e.cid || 0) + ')}" onclick="openCase(' + (+e.cid || 0) + ')"' : '') + '>' +
       '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + esc(e.title) + '</div>' +
       '<div class="dsub">' + esc(sub[e.kind] || "Appointment") + '</div></div>' +
       '<span class="dwhen">' + esc(when(e)) + '</span>' + (e.cid ? '<span class="tchev">\u203A</span>' : '') + '</div>').join("");
@@ -3388,16 +3502,16 @@ function renderCalendar(){
       html += '<div class="day ' + (iso===todayIso ? "today" : "") + '" tabindex="0" role="button" aria-label="Open ' + iso + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();goDay(\'' + iso + '\')}" onclick="goDay(\'' + iso + '\')">' +
         '<div class="dname">' + d.toLocaleDateString("en-US",{weekday:"short"}) + '</div>' +
         '<div class="dnum">' + d.getDate() + '</div>' +
-        evs.map(e => '<div class="ev ' + esc(e.kind) + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</div>').join("") + '</div>';
+        evs.map(e => '<div class="ev ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</div>').join("") + '</div>';
     }
     html += '</div>';
     const wk = items.filter(e => e.date >= isoOf(mon) && e.date <= isoOf(sun))
       .sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-    const sub2 = {appt:"Appointment", task:"Task deadline", due:"Task deadline", ren:"Policy renewal", lic:"License renewal"};
+    const sub2 = {appt:"Appointment", task:"Task deadline", due:"Task deadline", reminder:"Calendar reminder", ren:"Policy renewal", lic:"License renewal"};
     html += '<div class="dlist wkagenda">';
     if (!wk.length) html += '<div class="tempty">Nothing this week.</div>';
     html += wk.map(e => { const d = new Date(e.date + "T12:00:00");
-      return '<div class="drow ' + esc(e.kind) + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + (+e.cid || 0) + ')"' : '') + '>' +
+      return '<div class="drow ' + (e.kind ? "k-" + esc(e.kind) : "") + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + (+e.cid || 0) + ')"' : '') + '>' +
       '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + esc(e.title) + '</div>' +
       '<div class="dsub">' + esc(sub2[e.kind] || "Appointment") + '</div></div>' +
       '<span class="dwhen">' + d.toLocaleDateString("en-US",{weekday:"short"}) + " " + d.getDate() + (e.time ? " \u00b7 " + esc(e.time) : "") + '</span>' +
@@ -3414,7 +3528,7 @@ function renderCalendar(){
     for (let i = 0; i < cells; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const iso = isoOf(d);
       const evs = items.filter(e => e.date === iso);
-      const chips = evs.slice(0,2).map(e => '<div class="mchip ' + esc(e.kind) + '">' + esc(e.title) + '</div>').join("") +
+      const chips = evs.slice(0,2).map(e => '<div class="mchip ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + esc(e.title) + '</div>').join("") +
         (evs.length > 2 ? '<div class="mmore">+' + (evs.length - 2) + ' more</div>' : '');
       html += '<div class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" tabindex="0" role="button" aria-label="Open ' + iso + '" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();goDay(\'' + iso + '\')}" onclick="goDay(\'' + iso + '\')">' +
         '<div class="mnum">' + d.getDate() + '</div>' + chips + '</div>';
@@ -4643,15 +4757,27 @@ function dueMeta(iso){
   if (d === 1) return {g:2, label:"Tomorrow", cls:"up"};
   return {g:2, label:fmtDate(iso), cls:"up"};
 }
+function taskCalAdded(x){
+  const label = x.other ? (x.t.label || "Other") : bvLabel(x.c.who);
+  const title = "Reminder: " + x.t.t + " — " + label;
+  return (S.events || []).some(e => e.kind === "reminder" && e.title === title);
+}
 function taskListRow(x){
   const label = x.other ? (x.t.label || "Other") : bvLabel(x.c.who);
-  const meta = x.other ? esc(label) + ' <button type="button" class="task-label-edit" title="Edit label" aria-label="Edit task label" onclick="editOtherTaskLabel(' + x.i + ');event.stopPropagation();">✎</button>'
+  const meta = x.other ? esc(label) + ' <button type="button" class="task-label-edit" aria-label="Edit task label" onclick="editOtherTaskLabel(' + x.i + ');event.stopPropagation();">Edit label</button>'
     : esc(label) + (x.c.company ? ' \u00B7 ' + esc(x.c.company) : '') + (x.c.product ? ' \u00B7 ' + esc(x.c.product) : '');
+  const editFn = x.other ? 'openOtherTaskEditor(' + x.i + ')' : 'openTaskEditor(' + (+x.c.id || 0) + ',' + x.i + ')';
+  const calFn = x.other ? 'addOtherTaskToCalendar(' + x.i + ')' : 'addTaskToCalendar(' + (+x.c.id || 0) + ',' + x.i + ')';
+  const added = taskCalAdded(x);
   return '<div class="trow">' +
     '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="' + (x.other ? 'toggleOtherTask(' + x.i + ')' : 'toggleListTask(' + (+x.c.id || 0) + ',' + x.i + ')') + '" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
-    '<div class="tmain"' + (x.other ? '' : ' role="button" tabindex="0" aria-label="Open case ' + esc(bvLabel(x.c.who)) + '" onclick="openCase(' + (+x.c.id || 0) + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCase(' + (+x.c.id || 0) + ')}"') + '>' +
-      '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + esc(x.t.t) + '</div>' +
-      '<div class="tmeta">' + meta + ' <span class="tdue ' + x.m.cls + '">' + esc(x.m.label) + '</span></div>' +
+    '<div class="tmain">' +
+      '<div class="ttitle' + (x.t.done ? " done" : "") + '"' + (x.other ? '' : ' role="button" tabindex="0" aria-label="Open case ' + esc(bvLabel(x.c.who)) + '" onclick="openCase(' + (+x.c.id || 0) + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCase(' + (+x.c.id || 0) + ')}"') + '>' + esc(x.t.t) + '</div>' +
+      '<div class="tmeta">' + meta + '</div>' +
+      '<div class="task-acts">' +
+        '<button type="button" class="due-chip ' + x.m.cls + '" aria-label="Edit due date and time" onclick="' + editFn + ';event.stopPropagation();">' + esc(x.m.label) + (x.t.dueTime ? " \u00B7 " + esc(fmtTime(x.t.dueTime)) : "") + '</button>' +
+        '<button type="button" class="task-cal' + (added ? " added" : "") + '" aria-label="Add this task to the calendar as a reminder" onclick="' + calFn + ';event.stopPropagation();">' + (added ? "\u2713 On calendar" : "+ Add to calendar") + '</button>' +
+      '</div>' +
     '</div>' + (x.other ? '' : '<span class="tchev">\u203A</span>') + '<button type="button" class="task-x" title="Delete this task" aria-label="Delete task" onclick="' + (x.other ? 'deleteOtherTask(' + x.i + ')' : 'deleteListTask(' + (+x.c.id || 0) + ',' + x.i + ')') + ';event.stopPropagation();">\u00D7</button></div>';
 }
 function toggleOtherTask(i){ const t=(S.otherTasks||[])[i]; if(!t)return; t.done=!t.done; save(); renderTasks(); renderKPIs(); renderCalendar(); }
@@ -4674,14 +4800,121 @@ function saveOtherTaskLabel(ev){ if(ev) ev.preventDefault();
 document.addEventListener("keydown", e=>{
   if(e.key==="Escape" && document.getElementById("bvLabelBack")?.classList.contains("open")) closeOtherTaskLabel();
 });
+/* ============ TASK DATE/TIME EDITOR + CALENDAR REMINDER (Dec 23, 2026) ============ */
+let bvTaskEdit = null, bvTaskReturnFocus = null, bvTaskToastTimer = null;
+function bvTaskToast(msg){
+  const el = document.getElementById("bvTaskToast"); if (!el) return;
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(bvTaskToastTimer);
+  bvTaskToastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function bvTaskRef(){
+  if (!bvTaskEdit) return null;
+  if (bvTaskEdit.other){ const t = (S.otherTasks || [])[bvTaskEdit.i]; return t ? {t, label: t.label || "Other"} : null; }
+  const c = S.cases.find(x => x.id === bvTaskEdit.caseId);
+  const t = c && c.tasks[bvTaskEdit.i];
+  return t ? {t, c, label: bvLabel(c.who)} : null;
+}
+function openTaskEditor(caseId, i){ bvTaskEdit = {caseId, i}; bvTaskEditorOpen(); }
+function openOtherTaskEditor(i){ bvTaskEdit = {other: true, i}; bvTaskEditorOpen(); }
+function bvTaskEditorOpen(){
+  const r = bvTaskRef(); if (!r){ bvTaskEdit = null; return; }
+  bvTaskReturnFocus = document.activeElement;
+  document.getElementById("bvTaskMeta").textContent = r.label;
+  document.getElementById("bvTaskName").value = r.t.t || "";
+  document.getElementById("bvTaskDate").value = r.t.due || "";
+  document.getElementById("bvTaskTime").value = r.t.dueTime || "";
+  document.getElementById("bvTaskRemind").value =
+    r.t.remind == null ? "" : String(r.t.remind);
+  document.getElementById("bvTaskBack").classList.add("open");
+  setTimeout(() => document.getElementById("bvTaskDate").focus(), 0);
+}
+function closeTaskEditor(){
+  const back = document.getElementById("bvTaskBack");
+  if (back) back.classList.remove("open");
+  bvTaskEdit = null;
+  if (bvTaskReturnFocus && bvTaskReturnFocus.focus) bvTaskReturnFocus.focus();
+  bvTaskReturnFocus = null;
+}
+function bvTaskPreset(days){
+  const dateEl = document.getElementById("bvTaskDate");
+  if (days == null){ dateEl.value = ""; document.getElementById("bvTaskTime").value = ""; return; }
+  const d = new Date(); d.setDate(d.getDate() + days);
+  dateEl.value = isoOf(d);
+}
+function bvTaskApplyForm(){
+  const r = bvTaskRef(); if (!r) return null;
+  const name = document.getElementById("bvTaskName").value.trim();
+  if (name) r.t.t = name.slice(0, 200);
+  const date = document.getElementById("bvTaskDate").value;
+  const time = document.getElementById("bvTaskTime").value;
+  const remind = document.getElementById("bvTaskRemind").value;
+  r.t.due = date || undefined;
+  r.t.dueTime = date && time ? time : undefined;
+  r.t.remind = date && remind !== "" ? Number(remind) : undefined;
+  return r;
+}
+function bvTaskRefresh(){
+  save(); renderTasks(); renderCases(); renderKPIs(); renderCalendar();
+  if (typeof sheetCase !== "undefined" && sheetCase &&
+      document.getElementById("sheetBack").classList.contains("open")) renderSheet();
+}
+function saveTaskEditor(ev){
+  if (ev) ev.preventDefault();
+  if (!bvTaskApplyForm()){ closeTaskEditor(); return false; }
+  bvTaskRefresh(); closeTaskEditor(); bvTaskToast("Task saved");
+  return false;
+}
+/* Add to calendar as a reminder: one linked calendar event per task
+   (deduped by title), at due time minus the reminder offset
+   (9:00 AM when the task has a date but no time). Editing the task
+   and pressing again moves the same event — never a duplicate. */
+function bvAddTaskToCalendar(r){
+  if (!r.t.due) return false;
+  const base = new Date(r.t.due + "T" + (r.t.dueTime || "09:00") + ":00");
+  const when = new Date(base.getTime() - (r.t.remind || 0) * 60000);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const off = Math.round((new Date(when.getFullYear(), when.getMonth(), when.getDate()) - today) / 86400000);
+  const title = "Reminder: " + r.t.t + " — " + r.label;
+  const time = when.toLocaleTimeString("en-US",{hour:"numeric", minute:"2-digit"});
+  S.events = S.events || [];
+  const existing = S.events.find(e => e.kind === "reminder" && e.title === title);
+  if (existing){ existing.off = off; existing.time = time; }
+  else S.events.push({off, time, kind: "reminder", title});
+  return true;
+}
+function addTaskToCalendar(caseId, i){
+  const c = S.cases.find(x => x.id === caseId); const t = c && c.tasks[i];
+  if (!t) return;
+  if (!t.due){ openTaskEditor(caseId, i); bvTaskToast("Pick a due date first"); return; }
+  bvAddTaskToCalendar({t, label: bvLabel(c.who)});
+  bvTaskRefresh(); bvTaskToast("Added to calendar");
+}
+function addOtherTaskToCalendar(i){
+  const t = (S.otherTasks || [])[i]; if (!t) return;
+  if (!t.due){ openOtherTaskEditor(i); bvTaskToast("Pick a due date first"); return; }
+  bvAddTaskToCalendar({t, label: t.label || "Other"});
+  bvTaskRefresh(); bvTaskToast("Added to calendar");
+}
+function addTaskToCalendarFromEditor(){
+  const r = bvTaskApplyForm(); if (!r) return;
+  if (!r.t.due){ bvTaskToast("Pick a due date first"); return; }
+  bvAddTaskToCalendar(r);
+  bvTaskRefresh(); closeTaskEditor(); bvTaskToast("Added to calendar");
+}
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && document.getElementById("bvTaskBack")?.classList.contains("open")) closeTaskEditor();
+});
 function renderTasks(){
   const el = document.getElementById("taskList"); if (!el) return;
+  const qaDate = document.getElementById("qaDate");
+  if (qaDate && !qaDate.value) qaDate.value = isoOf(new Date());
   const dl = document.getElementById("qaCases");
   if (dl) dl.innerHTML = '<option value="Other"></option>' + S.cases.filter(c => !c.archivedAt && !c.deletedAt).map(c => '<option value="' + esc(bvLabel(c.who)) + '"></option>').join("");
   const items = [];
   S.cases.forEach(c => { if (c.archivedAt || c.deletedAt) return; (c.tasks || []).forEach((t, i) => items.push({c, t, i, m: dueMeta(t.due)})); });
   (S.otherTasks || []).forEach((t, i) => items.push({c: null, t, i, other: true, m: dueMeta(t.due)}));
-  const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String(a.t.due || "9999").localeCompare(String(b.t.due || "9999")));
+  const open = items.filter(x => !x.t.done).sort((a, b) => (a.m.g - b.m.g) || String((a.t.due || "9999") + (a.t.dueTime || "")).localeCompare(String((b.t.due || "9999") + (b.t.dueTime || ""))));
   const done = items.filter(x => x.t.done);
   const pt = document.getElementById("pendingTasksHead");
   if (pt) {
@@ -4740,11 +4973,14 @@ function quickAddTask(){
   const norm = raw.replace(/\s+/g, " ").toUpperCase();
   const c = norm && norm !== "OTHER" ? S.cases.find(x => !x.archivedAt && !x.deletedAt &&
     (x.who.toUpperCase() === norm || bvLabel(x.who).toUpperCase() === norm)) : null;
-  const d = new Date();
-  const iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  if (c) { c.tasks = c.tasks || []; c.tasks.push({t: v, done: false, due: iso}); }
+  const qaDate = document.getElementById("qaDate"), qaTime = document.getElementById("qaTime");
+  const due = (qaDate && qaDate.value) || isoOf(new Date());
+  const dueTime = qaTime && qaTime.value ? qaTime.value : undefined;
+  const task = {t: v, done: false, due, dueTime, remind: dueTime ? 60 : undefined};
+  if (c) { c.tasks = c.tasks || []; c.tasks.push(task); }
   else { S.otherTasks = S.otherTasks || [];
-    S.otherTasks.push({t: v, done: false, due: iso, label: (!raw || norm === "OTHER") ? "Other" : raw.slice(0, 60)}); }
+    task.label = (!raw || norm === "OTHER") ? "Other" : raw.slice(0, 60);
+    S.otherTasks.push(task); }
   inp.value = ""; lab.value = "";
   save(); renderTasks(); renderCases(); renderKPIs(); renderCalendar();
 }
@@ -4946,13 +5182,13 @@ function addLicenseForm(){
   const exp = document.getElementById("lfExp").value || null;
   const ce = document.getElementById("lfCE").value;
   const resident = document.getElementById("lfResident").value;
-  const lines = licNormLines(document.getElementById("lfLines").value);
+  const lines = licPickedLines("lfLine");
   const perpetual = /^(fl|florida)$/i.test(st) && !exp;
   if (!st || (!exp && !perpetual)) { botText("To add a license, I need the state and its renewal date (Florida can skip the date — it's perpetual while appointed)."); return; }
   if (S.licenses.find(l => l.state.toLowerCase() === st.toLowerCase())) { botText("You're already tracking " + st + "."); return; }
   S.licenses.push(licNormLicense({state: st, expires: exp, perpetual, ce, resident, lines, appts: {}}));
   document.getElementById("lfState").value = ""; document.getElementById("lfExp").value = "";
-  document.getElementById("lfLines").value = "";
+  licClearLinePicker("lfLine");
   save(); renderLicenses(); renderCalendar();
   botText("Added — " + st + " is on your Licenses tab" + (perpetual
     ? ", tracked through its appointments and CE."

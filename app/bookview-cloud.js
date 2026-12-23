@@ -235,7 +235,7 @@
   // (_id, and _ua = updated_at for tasks) so the per-row sync can
   // address them; the prototype ignores the extra fields.
   function taskRowToState(t) {
-    return { t: t.title, done: !!t.done, due: t.due_date || undefined, label: t.custom_label || undefined, _id: t.id, _ua: t.updated_at || null };
+    return { t: t.title, done: !!t.done, due: t.due_date || undefined, dueTime: t.due_time ? String(t.due_time).slice(0, 5) : undefined, remind: t.reminder_offset_minutes == null ? undefined : Number(t.reminder_offset_minutes), label: t.custom_label || undefined, _id: t.id, _ua: t.updated_at || null };
   }
   function caseRowToState(r, taskRows, today) {
     return {
@@ -601,10 +601,10 @@
       });
   }
   function taskPayload(t, caseUuid, owner, pos) {
-    return { case_id: caseUuid, owner_id: owner, title: t.t, done: !!t.done, due_date: t.due || null, position: pos };
+    return { case_id: caseUuid, owner_id: owner, title: t.t, done: !!t.done, due_date: t.due || null, due_time: t.due && t.dueTime ? t.dueTime : null, reminder_offset_minutes: t.due && t.remind != null ? Number(t.remind) : null, position: pos };
   }
   function taskBaseOf(row) {
-    return { id: row.id, ua: row.updated_at || null, title: row.title, done: !!row.done, due: row.due_date || null, pos: row.position || 0, label: row.custom_label || null };
+    return { id: row.id, ua: row.updated_at || null, title: row.title, done: !!row.done, due: row.due_date || null, dueTime: row.due_time ? String(row.due_time).slice(0, 5) : null, remind: row.reminder_offset_minutes == null ? null : Number(row.reminder_offset_minutes), pos: row.position || 0, label: row.custom_label || null };
   }
   // Base form of a whole task stack. pos is the row's index in the
   // DISPLAYED stack (the position-sorted order rowsToState shows),
@@ -724,7 +724,7 @@
     return m.pairs.some(function (p) {
       var want = taskPayload(p.local, c._uuid, BV.bookOwnerId, p.pos);
       return want.title !== p.base.title || want.done !== p.base.done ||
-             want.due_date !== p.base.due || want.position !== p.base.pos;
+             want.due_date !== p.base.due || want.due_time !== (p.base.dueTime || null) || want.reminder_offset_minutes !== (p.base.remind == null ? null : p.base.remind) || want.position !== p.base.pos;
     });
   }
   function caseDirty(c) { return caseFieldsDirty(c) || caseTasksDirty(c); }
@@ -919,7 +919,7 @@
     m.pairs.forEach(function (p) {
       var want = taskPayload(p.local, c._uuid, owner, p.pos);
       if (want.title === p.base.title && want.done === p.base.done &&
-          want.due_date === p.base.due && want.position === p.base.pos) return;
+          want.due_date === p.base.due && want.due_time === (p.base.dueTime || null) && want.reminder_offset_minutes === (p.base.remind == null ? null : p.base.remind) && want.position === p.base.pos) return;
       chain = chain.then(function () {
         return guardedUpdate("case_tasks", p.base.id, p.base.ua, want).then(function (g) {
           if (g.status === "conflict") {
@@ -935,7 +935,7 @@
           p.base.ua = g.ua; bumpCursor(g.ua);
         }).then(function () {
           p.base.title = want.title; p.base.done = want.done;
-          p.base.due = want.due_date; p.base.pos = want.position;
+          p.base.due = want.due_date; p.base.dueTime = want.due_time; p.base.remind = want.reminder_offset_minutes; p.base.pos = want.position;
         });
       });
     });
@@ -1049,11 +1049,11 @@
         var seen = {};
         (S.otherTasks || []).forEach(function (t, i) {
           var want = { case_id: null, owner_id: owner, title: t.t, done: !!t.done,
-            due_date: t.due || null, position: i, custom_label: t.label || "Other" };
+            due_date: t.due || null, due_time: t.due && t.dueTime ? t.dueTime : null, reminder_offset_minutes: t.due && t.remind != null ? Number(t.remind) : null, position: i, custom_label: t.label || "Other" };
           if (t._id && baseOther[t._id]) {
             seen[t._id] = true;
             var b = baseOther[t._id];
-            if (b.title === want.title && b.done === want.done && b.due === want.due_date && (b.label || "Other") === want.custom_label) return;
+            if (b.title === want.title && b.done === want.done && b.due === want.due_date && (b.dueTime || null) === want.due_time && (b.remind == null ? null : b.remind) === want.reminder_offset_minutes && (b.label || "Other") === want.custom_label) return;
             chain = chain.then(function () {
               return sb.from("case_tasks").update(want).eq("id", t._id).select("*").then(function (r) {
                 if (r.error) throw r.error;
@@ -1105,7 +1105,7 @@
                 v: 1,
                 case: casePayload(stashed, board, owner, today),
                 tasks: (stashed.tasks || []).map(function (t, i) {
-                  return { title: t.t, done: !!t.done, due_date: t.due || null, position: i };
+                  return { title: t.t, done: !!t.done, due_date: t.due || null, due_time: t.due && t.dueTime ? t.dueTime : null, reminder_offset_minutes: t.due && t.remind != null ? Number(t.remind) : null, position: i };
                 })
               };
             }
@@ -1115,7 +1115,7 @@
               v: 1,
               case: gone.payload,
               tasks: (gone.tasks || []).map(function (bt) {
-                return { title: bt.title, done: !!bt.done, due_date: bt.due || null, position: bt.pos || 0 };
+                return { title: bt.title, done: !!bt.done, due_date: bt.due || null, due_time: bt.dueTime || null, reminder_offset_minutes: bt.remind == null ? null : bt.remind, position: bt.pos || 0 };
               })
             };
           }
@@ -3668,7 +3668,7 @@
         return {
           case_id: newId, owner_id: BV.bookOwnerId,
           title: t.title, done: !!t.done,
-          due_date: t.due_date || null,
+          due_date: t.due_date || null, due_time: t.due_time || null, reminder_offset_minutes: t.reminder_offset_minutes == null ? null : t.reminder_offset_minutes,
           position: typeof t.position === "number" ? t.position : pos
         };
       });
