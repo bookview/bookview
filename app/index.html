@@ -115,18 +115,19 @@ a{color:var(--blue);text-decoration:none}
 .wrap{max-width:1144px;margin:0 auto;padding:0 var(--gutter) calc(var(--nav-h) + env(safe-area-inset-bottom) + 32px)}
 header{display:flex;justify-content:space-between;align-items:center;padding:16px 0 12px}
 .logo{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
-.hright{display:flex;align-items:center;gap:24px}
-.hright button{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;
-  color:var(--sub);min-height:36px;position:relative}
+.hright{display:flex;align-items:center;gap:10px}
+.hright button{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;
+  color:var(--sub);min-height:44px;position:relative;background:var(--fill);
+  border-radius:999px;padding:0 14px}
 .hright button:hover{color:var(--ink)}
 .hright button svg{width:17px;height:17px}
 .hright button.active{color:var(--blue)}
-.sup-tab-badge{position:absolute;top:0;right:-14px;background:var(--red);color:#fff;
+.sup-tab-badge{position:absolute;top:2px;right:2px;background:var(--red);color:#fff;
   font-size:11px;font-weight:700;line-height:16px;min-width:18px;height:18px;
   padding:0 5px;border-radius:999px;text-align:center}
 .theme-toggle{display:inline-flex;align-items:center;gap:6px;background:var(--fill);
-  border-radius:999px;padding:0 6px 0 12px;min-height:36px;color:var(--sub)}
-.theme-toggle svg{width:15px;height:15px;flex:none}
+  border-radius:999px;padding:0 8px 0 14px;min-height:44px;color:var(--sub)}
+.theme-toggle svg{width:17px;height:17px;flex:none}
 .theme-toggle select{appearance:none;-webkit-appearance:none;background:none;border:0;
   font:inherit;font-size:13px;font-weight:600;color:var(--sub);min-height:36px;
   padding:0 14px 0 0;cursor:pointer;
@@ -610,6 +611,21 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
 .voice-dot{width:8px;height:8px;border-radius:50%;background:var(--red);flex:none;
   animation:bvMicPulse 1.2s ease-in-out infinite}
 .voice-time{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--faint)}
+/* Muse-style dictation (AJ Dec 23): live transcript stays editable;
+   delete / stop / send sit together under it while listening. */
+.ai-input{flex-wrap:wrap}
+.ai-input.dictating textarea{flex:1 1 100%;min-height:52px}
+.voice-delete,.voice-stop{width:44px;height:44px;flex:none;display:none;place-items:center;
+  border-radius:50%;color:var(--sub);background:var(--surface2);border:1px solid var(--hair)}
+.voice-bar:not(.live) .voice-dot,.voice-bar:not(.live) .voice-time{display:none}
+.voice-delete svg,.voice-stop svg{width:20px;height:20px}
+.voice-stop{color:#fff;background:var(--red)}
+.ai-input.dictating .mic-btn{display:none}
+.ai-input.dictating .voice-delete,.ai-input.dictating .voice-stop{display:grid}
+.ai-input.has-dictation .voice-delete{display:grid}
+.voice-spacer{flex:1;display:none}
+.ai-input.dictating .voice-spacer,.ai-input.has-dictation .voice-spacer{display:block}
+.ai-input.has-dictation:not(.dictating) textarea{flex:1 1 100%}
 .ai-input>button:last-child,.sup-composer>button{width:44px;height:44px;flex:none;
   border-radius:50%;background:var(--bubble);color:#fff;display:grid;
   place-items:center;font-size:17px;font-weight:700}
@@ -753,6 +769,30 @@ html[data-theme="dark"] .mini-seg button.active{background:var(--surface2);box-s
   margin-top:20px;align-items:center}
 .ef-in{width:100%}
 .ef-other{margin-top:var(--gap)}
+/* Custom stage-detail dropdown (Dec 23, 2026): native select menu was
+   huge/foreign; this matches the sheet — same radius, type, checkmark.
+   Sections: details for current stage, then Move to stage (status flow
+   incl. Delivery Pending -> Delivered). */
+.bv-dd{position:relative}
+.bv-dd-btn{width:100%;min-height:var(--input-h);border:1px solid var(--hair);
+  border-radius:var(--r-in);background:var(--surface);color:var(--ink);
+  font-size:15px;padding:11px 36px 11px 14px;text-align:left;position:relative;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-dd-btn::after{content:"";position:absolute;right:14px;top:50%;width:8px;height:8px;
+  border-right:1.8px solid var(--sub);border-bottom:1.8px solid var(--sub);
+  transform:translateY(-70%) rotate(45deg)}
+.bv-dd-btn[aria-expanded="true"]{border-color:var(--blue)}
+.bv-dd-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;
+  background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-card);
+  box-shadow:0 16px 40px rgba(0,0,0,.18);padding:6px;max-height:340px;overflow-y:auto}
+.bv-dd-head{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--sub);padding:10px 12px 4px}
+.bv-dd-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
+  padding:8px 12px;border-radius:10px;font-size:15px;color:var(--ink);text-align:left}
+.bv-dd-item:hover,.bv-dd-item:focus-visible{background:var(--fill);outline:none}
+.bv-dd-item .ck{width:18px;flex:none;color:var(--blue);font-weight:700}
+.bv-dd-item.move{font-weight:600}
+.bv-dd-sep{height:1px;background:var(--hair);margin:6px 4px}
 .ef-ro{font-size:13px;color:var(--sub)}
 .ef-check{display:inline-flex;align-items:center;gap:10px;font-size:15px;min-height:44px}
 .ef-split{display:flex;gap:var(--gap);align-items:center;margin-bottom:var(--gap)}
@@ -836,10 +876,10 @@ body.bv-ro .due-chip{pointer-events:none}
 /* ---------- phone ---------- */
 @media (max-width:760px){
   :root{--gutter:20px}
-  .hright{gap:14px}
-  .hright>button{font-size:0;gap:0}
+  .hright{gap:8px}
+  .hright>button{font-size:0;gap:0;padding:0 12px}
   .hright>button svg{width:19px;height:19px}
-  .theme-toggle{padding-left:10px}
+  .theme-toggle{padding-left:12px}
   .kpi .num{font-size:20px}
   .kpi{padding:0}
   .kpi .lbl{letter-spacing:-.06em}
@@ -1288,7 +1328,10 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
       <div class="ai-input">
         <textarea id="aiText" rows="1" placeholder="Ask Vera" autocomplete="off" aria-label="Ask Vera"></textarea>
         <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
-        <button onclick="sendAI()" aria-label="Send">↑</button>
+        <button class="voice-delete" id="voiceDeleteBtn" type="button" onclick="bvVoiceDelete()" aria-label="Delete dictation" title="Delete dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
+        <span class="voice-spacer" aria-hidden="true"></span>
+        <button class="voice-stop" id="voiceStopBtn" type="button" onclick="bvVoiceStop()" aria-label="Stop dictation" title="Stop dictation"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+        <button id="aiSendBtn" onclick="sendAI()" aria-label="Send">↑</button>
       </div>
     </aside>
   </div>
@@ -2102,7 +2145,7 @@ function openCase(id){
   renderSheet();
   document.getElementById("sheetBack").classList.add("open");
 }
-function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; sheetConfirm = null; sheetEditing = false; sheetDraft = null; sheetEditErr = ""; }
+function closeSheet(){ bvDetailOpen = false; document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; sheetConfirm = null; sheetEditing = false; sheetDraft = null; sheetEditErr = ""; }
 function dueLabel(t){
   if (!t.due) return "";
   const d = daysUntil(t.due);
@@ -2597,6 +2640,67 @@ function efVocabHTML(k, values, ph, manageField, manageSub){
   if (other) h += '<input class="ef-in ef-other" id="efOther-' + esc(k) + '" type="text" placeholder="' + esc(ph) + '" value="' + esc(sheetDraft[k]) + '" oninput="editField(\'' + k + '\',this.value)">';
   return h;
 }
+
+/* Stage detail custom dropdown. Delivery Pending / Delivered are
+   STATUSES (taxonomy Dec 16), not details — AJ looked for them in
+   this menu, so the menu now carries a "Move to stage" section:
+   picking one advances the case status (full cycle incl. Delivery
+   Pending -> Delivered) and seeds that stage's first detail. */
+let bvDetailOpen = false;
+function bvDetailHTML(){
+  const d = sheetDraft, vals = vocabList("detail", d.status);
+  const cur = efOther.detail ? "Other…" : (d.detail || "—");
+  let h = '<div class="bv-dd"><button type="button" class="bv-dd-btn" id="bvDetailBtn" aria-haspopup="listbox" aria-expanded="' + bvDetailOpen + '" onclick="bvDetailToggle(event)">' + esc(cur) + '</button>';
+  if (bvDetailOpen){
+    h += '<div class="bv-dd-menu" role="listbox" aria-label="Stage detail" onkeydown="bvDetailKey(event)">';
+    const item = (label, fn, checked, cls) =>
+      '<button type="button" role="option" aria-selected="' + !!checked + '" class="bv-dd-item' + (cls ? " " + cls : "") + '" onclick="' + fn + '"><span class="ck">' + (checked ? "✓" : "") + '</span><span>' + esc(label) + '</span></button>';
+    /* Forward flow first: Delivery Pending / Delivered visible
+       without scrolling the detail list. Moving back stays on the
+       Status field above. Declined is an outcome, listed last. */
+    const fwd = STATUSES.slice(STATUSES.indexOf(d.status) + 1).filter(st => st !== "Declined");
+    if (fwd.length || d.status !== "Declined"){
+      h += '<div class="bv-dd-head">Move to stage</div>';
+      fwd.forEach(st => {
+        h += item(st, "bvDetailMove(this.dataset.v)", false, "move").replace('class="bv-dd-item move"', 'class="bv-dd-item move" data-v="' + esc(st) + '"');
+      });
+      if (d.status !== "Declined")
+        h += item("Declined", "bvDetailMove(this.dataset.v)", false, "move").replace('class="bv-dd-item move"', 'class="bv-dd-item move" data-v="Declined"');
+      h += '<div class="bv-dd-sep"></div>';
+    }
+    h += '<div class="bv-dd-head">' + esc(d.status) + ' details</div>';
+    h += item("—", "bvDetailPick('')", !efOther.detail && !d.detail);
+    vals.forEach(v => { h += item(v, "bvDetailPick(this.dataset.v)", !efOther.detail && d.detail === v).replace('class="bv-dd-item"', 'class="bv-dd-item" data-v="' + esc(v) + '"'); });
+    if (!efOther.detail && d.detail && vals.indexOf(d.detail) === -1)
+      h += item(d.detail, "bvDetailPick(this.dataset.v)", true).replace('class="bv-dd-item"', 'class="bv-dd-item" data-v="' + esc(d.detail) + '"');
+    h += item("Other…", "bvDetailPick('__other__')", !!efOther.detail);
+    h += '<div class="bv-dd-sep"></div>' + item("Manage options…", "bvDetailPick('__manage__')", false);
+    h += '</div>';
+  }
+  h += '</div>';
+  if (efOther.detail) h += '<input class="ef-in ef-other" id="efOther-detail" type="text" placeholder="New stage detail" value="' + esc(d.detail) + '" oninput="editField(\'detail\',this.value)">';
+  return h;
+}
+function bvDetailToggle(e){ if (e) e.stopPropagation(); bvDetailOpen = !bvDetailOpen; renderSheet();
+  if (bvDetailOpen){ const m = document.querySelector(".bv-dd-menu .bv-dd-item[aria-selected='true']") || document.querySelector(".bv-dd-item"); if (m) m.focus({preventScroll:true}); const mn=document.querySelector(".bv-dd-menu"); if(mn) mn.scrollTop=0; } }
+function bvDetailClose(){ if (!bvDetailOpen) return; bvDetailOpen = false; renderSheet(); }
+function bvDetailPick(v){ bvDetailOpen = false; editVocab("detail", v, "detail"); }
+function bvDetailMove(st){
+  if (!sheetDraft || STATUSES.indexOf(st) === -1) return;
+  bvDetailOpen = false; efOther.detail = false;
+  sheetDraft.status = st;
+  const first = vocabList("detail", st)[0];
+  sheetDraft.detail = first || "";
+  renderSheet();
+}
+function bvDetailKey(e){
+  const items = Array.from(document.querySelectorAll(".bv-dd-item"));
+  const i = items.indexOf(document.activeElement);
+  if (e.key === "Escape"){ e.preventDefault(); bvDetailClose(); const b = document.getElementById("bvDetailBtn"); if (b) b.focus(); }
+  else if (e.key === "ArrowDown"){ e.preventDefault(); (items[i + 1] || items[0]).focus(); }
+  else if (e.key === "ArrowUp"){ e.preventDefault(); (items[i - 1] || items[items.length - 1]).focus(); }
+}
+document.addEventListener("click", e => { if (bvDetailOpen && !e.target.closest(".bv-dd")) bvDetailClose(); });
 function editVocab(k, v, manageField){
   if (!sheetDraft) return;
   if (v === "__manage__"){
@@ -2615,7 +2719,7 @@ function editType(v){
   sheetDraft.type = v;
   renderSheet(); /* product-category options follow the type */
 }
-function editStatus(v){ if (!sheetDraft) return; sheetDraft.status = v; renderSheet(); /* detail options follow the stage */ }
+function editStatus(v){ if (!sheetDraft) return; bvDetailOpen = false; sheetDraft.status = v; renderSheet(); /* detail options follow the stage */ }
 function efSplitCodeHTML(s, i){
   const other = !!s.other;
   let h = '<select class="ef-in ef-code" onchange="editSplitCode(' + i + ',this.value)">' + efOptions(efSplitCodes(), s.code, true, other) + '</select>';
@@ -2684,7 +2788,7 @@ function editCheck(k, el){ if (sheetDraft) sheetDraft[k] = !!el.checked; }
 function editSplit(i, k, v){ if (sheetDraft && sheetDraft.splits[i]) sheetDraft.splits[i][k] = v; }
 function addSplit(){ if (!sheetDraft) return; sheetDraft.splits.push({code: "", pct: ""}); renderSheet(); }
 function removeSplit(i){ if (!sheetDraft) return; sheetDraft.splits.splice(i, 1); renderSheet(); }
-function cancelEdit(){ sheetEditing = false; sheetDraft = null; sheetEditErr = ""; efOther = {}; renderSheet(); }
+function cancelEdit(){ bvDetailOpen = false; sheetEditing = false; sheetDraft = null; sheetEditErr = ""; efOther = {}; renderSheet(); }
 function editFormHTML(c){
   const d = sheetDraft;
   const row = (k, v) => '<div class="dk">' + esc(k) + '</div><div>' + v + '</div>';
@@ -2698,7 +2802,7 @@ function editFormHTML(c){
   return '<div class="ef-grid">' +
     row("Label", txt("who", d.who)) +
     row("Status", '<select class="ef-in" onchange="editStatus(this.value)">' + opt + '</select>') +
-    row("Stage detail", efVocabHTML("detail", vocabList("detail", d.status), "New stage detail", "detail", d.status)) +
+    row("Stage detail", bvDetailHTML()) +
     row("Type", '<select class="ef-in" onchange="editType(this.value)">' + efOptions(vocabList("type"), d.type, false, false, true) + '</select>') +
     row("Company", efVocabHTML("company", vocabList("company"), "New company", "company", "")) +
     (vocabSeedList("productCategory", canonCaseType(d.type) || d.type).length || d.productCategory
@@ -4331,7 +4435,7 @@ const BV_VOICE = {
   mode: null,    /* "stream" | "browser" */
   ws: null, stream: null, ctx: null, node: null, src: null,
   recog: null, wantRecog: false,
-  base: "", finalText: "", interim: "",
+  base: "", typedBase: "", finalText: "", interim: "", dictated: false,
   gen: 0, /* invalidates late async voice callbacks on send */
   startedAt: 0, timer: null, levelTimer: null,
   MAX_MS: 120000, /* 2-minute hard cap per dictation */
@@ -4341,7 +4445,10 @@ function bvVoiceEls(){
            btn: document.getElementById("micBtn"),
            bar: document.getElementById("voiceBar"),
            label: document.getElementById("voiceLabel"),
-           time: document.getElementById("voiceTime") };
+           time: document.getElementById("voiceTime"),
+           del: document.getElementById("voiceDeleteBtn"),
+           stop: document.getElementById("voiceStopBtn"),
+           send: document.getElementById("aiSendBtn") };
 }
 function bvVoiceGrow(){
   const { inp } = bvVoiceEls(); if (!inp) return;
@@ -4352,6 +4459,7 @@ function bvVoiceRender(){
   const { inp } = bvVoiceEls(); if (!inp) return;
   const parts = [BV_VOICE.base, BV_VOICE.finalText, BV_VOICE.interim]
     .map(s => (s || "").trim()).filter(Boolean);
+  if (BV_VOICE.finalText || BV_VOICE.interim) BV_VOICE.dictated = true;
   inp.value = parts.join(" ");
   bvVoiceGrow();
   inp.scrollTop = inp.scrollHeight;
@@ -4359,15 +4467,23 @@ function bvVoiceRender(){
 function bvVoiceStatus(text){
   const { bar, label } = bvVoiceEls();
   if (!bar) return;
+  bar.classList.toggle("live", BV_VOICE.state !== "idle");
   if (text){ label.textContent = text; bar.hidden = false; }
   else bar.hidden = true;
 }
 function bvVoiceSetBtn(){
-  const { btn } = bvVoiceEls(); if (!btn) return;
-  const on = BV_VOICE.state === "listening" || BV_VOICE.state === "starting";
+  const { btn, inp } = bvVoiceEls(); if (!btn) return;
+  const on = BV_VOICE.state === "listening" || BV_VOICE.state === "starting" ||
+             BV_VOICE.state === "stopping";
   btn.classList.toggle("rec", on);
   btn.setAttribute("aria-pressed", on ? "true" : "false");
   btn.setAttribute("aria-label", on ? "Stop voice input" : "Voice input");
+  const row = inp && inp.closest(".ai-input");
+  if (row){
+    row.classList.toggle("dictating", on);
+    const dictated = !on && !!(BV_VOICE.finalText || BV_VOICE.dictated);
+    row.classList.toggle("has-dictation", dictated);
+  }
 }
 function bvVoiceTick(){
   const { time } = bvVoiceEls(); if (!time) return;
@@ -4405,7 +4521,7 @@ function bvVoiceStopForSend(){
   BV_VOICE.gen++;
   bvVoiceCleanup();
   BV_VOICE.state = "idle"; BV_VOICE.mode = null;
-  BV_VOICE.base = ""; BV_VOICE.finalText = ""; BV_VOICE.interim = "";
+  BV_VOICE.base = ""; BV_VOICE.typedBase = ""; BV_VOICE.finalText = ""; BV_VOICE.interim = ""; BV_VOICE.dictated = false;
   bvVoiceStatus(null); bvVoiceSetBtn();
   const { inp } = bvVoiceEls();
   if (inp){ inp.value = ""; bvVoiceGrow(); }
@@ -4416,15 +4532,47 @@ function bvVoiceFinish(note){
   if (BV_VOICE.state === "idle") return;
   bvVoiceCleanup();
   BV_VOICE.state = "idle"; BV_VOICE.mode = null; BV_VOICE.interim = "";
-  bvVoiceRender(); bvVoiceSetBtn();
+  bvVoiceRender();
   const { inp } = bvVoiceEls();
   const has = inp && inp.value.trim();
-  bvVoiceStatus(note || (has ? "Tap send when ready — edit anything first." : null));
+  BV_VOICE.dictated = !!(has && BV_VOICE.dictated &&
+    inp.value.trim() !== (BV_VOICE.typedBase || ""));
+  bvVoiceSetBtn();
+  bvVoiceStatus(note || (has ? "Edit anything, delete it, or tap send." : null));
   const gen = BV_VOICE.gen;
   if (has) setTimeout(() => {
     if (BV_VOICE.state === "idle" && BV_VOICE.gen === gen) bvVoiceStatus(null);
   }, 4000);
   if (inp) inp.focus();
+}
+function bvVoiceDelete(){
+  /* Muse delete: cancel dictation and discard only what was
+     dictated; text typed before the mic stays. Late finals are
+     invalidated so deleted words cannot refill the composer. */
+  const base = BV_VOICE.typedBase || "";
+  BV_VOICE.gen++;
+  bvVoiceCleanup();
+  BV_VOICE.state = "idle"; BV_VOICE.mode = null;
+  BV_VOICE.finalText = ""; BV_VOICE.interim = ""; BV_VOICE.dictated = false;
+  const { inp } = bvVoiceEls();
+  if (inp){ inp.value = base; bvVoiceGrow(); inp.focus(); }
+  BV_VOICE.base = ""; BV_VOICE.typedBase = "";
+  bvVoiceStatus(null); bvVoiceSetBtn();
+}
+window.bvVoiceDelete = bvVoiceDelete;
+function bvVoiceManualEdit(){
+  bvVoiceGrow();
+  if (BV_VOICE.state !== "listening" && BV_VOICE.state !== "starting") return;
+  const { inp } = bvVoiceEls(); if (!inp) return;
+  /* Editing mid-dictation: adopt the edited text as the new base
+     (minus the not-yet-final interim tail) so the next transcript
+     appends to the correction instead of overwriting it. */
+  let v = inp.value;
+  const interim = (BV_VOICE.interim || "").trim();
+  if (interim && v.trim().endsWith(interim))
+    v = v.trim().slice(0, v.trim().length - interim.length).trim();
+  BV_VOICE.base = v.trim();
+  BV_VOICE.finalText = ""; BV_VOICE.dictated = true;
 }
 function bvVoiceStop(){
   if (BV_VOICE.state === "idle") return;
@@ -4576,7 +4724,8 @@ async function toggleMic(){
   if (BV_VOICE.state !== "idle") return;
   const { inp } = bvVoiceEls();
   BV_VOICE.base = inp && inp.value.trim() ? inp.value.trim() : "";
-  BV_VOICE.finalText = ""; BV_VOICE.interim = "";
+  BV_VOICE.typedBase = BV_VOICE.base;
+  BV_VOICE.finalText = ""; BV_VOICE.interim = ""; BV_VOICE.dictated = false;
   BV_VOICE.state = "starting"; bvVoiceSetBtn();
   const gen = ++BV_VOICE.gen;
   bvVoiceStatus("Starting voice…");
@@ -4621,7 +4770,7 @@ async function toggleMic(){
   BV_VOICE.startedAt = Date.now();
   bvVoiceSetBtn(); bvVoiceTick();
   BV_VOICE.timer = setInterval(bvVoiceTick, 250);
-  bvVoiceStatus(streamed ? "Listening — tap send when done, or the mic to stop and edit." : "Listening with browser voice — tap send when done, or the mic to stop and edit.");
+  bvVoiceStatus(streamed ? "Listening — stop to edit, delete to discard, or send." : "Listening — stop to edit, delete to discard, or send.");
 }
 function creditsLeft(){ return S.vaCredits == null ? 1000 : S.vaCredits; }
 function renderCredits(){
@@ -4658,7 +4807,7 @@ function sendAI(){
 document.getElementById("aiText").addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendAI(); }
 });
-document.getElementById("aiText").addEventListener("input", bvVoiceGrow);
+document.getElementById("aiText").addEventListener("input", bvVoiceManualEdit);
 
 /* ============ VA POP-UP ============ */
 /* Vera greeting (AJ, Dec 16): time-aware in the agent's own
