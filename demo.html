@@ -637,7 +637,7 @@
           <div class="lic-form">
             <input id="lfState" type="text" placeholder="Add a license — state (e.g. Florida)">
             <input id="lfExp" type="date" aria-label="Renewal date">
-            <select id="lfCE" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
+            <select id="lfCE" aria-label="Continuing education (CE) status"><option value="CE complete">CE complete</option><option value="CE in progress">CE in progress</option><option value="CE outstanding">CE outstanding</option></select>
             <button class="btn" onclick="addLicenseForm()">Add</button>
           </div>
           <p class="dim" style="margin-top:8px">Or just tell Vera: “Add my Florida license, expires Jun 2028.”</p>
@@ -743,71 +743,71 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
-<script src="app/bookview-pii.js"></script>
+<script src="app/bookview-pii.7463e0b2.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.7463e0b2.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
   cases: [
-    {id:1, who:"4. John M S", type:"Life", company:"New York Life", product:"Term 20", status:"Underwriting", detail:"APS pending", age:23, fyc:2450, credits:2450, size:40000, share:0.5, splits:[{code:"000001", pct:50}], exam:inDays(2), docs:true, funding:"New money", waitingOn:"Carrier", stuck:true, tasks:[
+    {id:1, who:"4. John M S", type:"Life", company:"Harborlight Mutual", product:"Term 20", status:"Underwriting", detail:"APS pending", age:23, fyc:2450, credits:2450, size:40000, share:0.5, splits:[{code:"000001", pct:50}], exam:inDays(2), docs:true, funding:"New money", waitingOn:"Carrier", stuck:true, tasks:[
       {t:"Schedule paramed exam", done:false, due:inDays(1)}, {t:"Order APS from clinic", done:true}, {t:"Confirm beneficiary split", done:true}]},
-    {id:2, who:"6. Raj K P", type:"Annuity", company:"Allianz", product:"MYGA 5", status:"Awaiting Funds", detail:"Suitability review", age:16, fyc:3900, credits:0, size:250000, share:1, splits:[], docs:true, funding:"Rollover", waitingOn:"Carrier", stuck:true, tasks:[]},
-    {id:3, who:"15. Maria A K", type:"Life", company:"MassMutual", product:"Whole Life", status:"Delivery Pending", detail:"Issued \u2014 awaiting delivery", age:4, fyc:1150, credits:1150, size:15000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+    {id:2, who:"6. Raj K P", type:"Annuity", company:"Summit Peak Life", product:"MYGA 5", status:"Awaiting Funds", detail:"Suitability review", age:16, fyc:3900, credits:0, size:250000, share:1, splits:[], docs:true, funding:"Rollover", waitingOn:"Carrier", stuck:true, tasks:[]},
+    {id:3, who:"15. Maria A K", type:"Life", company:"Cedarbrook Mutual", product:"Whole Life", status:"Delivery Pending", detail:"Issued \u2014 awaiting delivery", age:4, fyc:1150, credits:1150, size:15000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
       {t:"Deliver policy & collect receipt", done:false, due:inDays(0)}]},
-    {id:4, who:"12. David L T", type:"Medicare", company:"UnitedHealthcare", product:"MA Plan", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:310, credits:310, size:0, share:1, splits:[], docs:true, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
+    {id:4, who:"12. David L T", type:"Medicare", company:"Willow Creek Health", product:"MA Plan", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:310, credits:310, size:0, share:1, splits:[], docs:true, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
       {t:"Verify PCP in network", done:true}, {t:"Send scope-of-appointment copy", done:false, due:inDays(2)}]},
-    {id:5, who:"9. Alicia S R", type:"Advisory", company:"BlackRock", product:"Managed portfolio", status:"Awaiting Funds", detail:"Onboarding", age:9, fyc:1800, credits:0, size:190000, share:1, splits:[], docs:false, funding:"Transfer", waitingOn:"Client", recurring:true, stuck:false, tasks:[
+    {id:5, who:"9. Alicia S R", type:"Advisory", company:"Stonebridge Capital", product:"Managed portfolio", status:"Awaiting Funds", detail:"Onboarding", age:9, fyc:1800, credits:0, size:190000, share:1, splits:[], docs:false, funding:"Transfer", waitingOn:"Client", recurring:true, stuck:false, tasks:[
       {t:"Collect signed advisory agreement", done:false, due:inDays(1)}, {t:"Link bank for contributions", done:false}]},
-    {id:6, who:"8. Sarah R N", type:"Life", company:"Allianz", product:"IUL", status:"Underwriting", detail:"Medical records requested", age:12, fyc:2980, credits:2980, size:60000, share:0.5, splits:[{code:"000001", pct:50}], exam:inDays(-2), docs:true, funding:"New money", waitingOn:"Carrier", stuck:true, tasks:[
+    {id:6, who:"8. Sarah R N", type:"Life", company:"Summit Peak Life", product:"IUL", status:"Underwriting", detail:"Medical records requested", age:12, fyc:2980, credits:2980, size:60000, share:0.5, splits:[{code:"000001", pct:50}], exam:inDays(-2), docs:true, funding:"New money", waitingOn:"Carrier", stuck:true, tasks:[
       {t:"Request medical records release", done:false, due:inDays(-1)}, {t:"Call underwriter re: rating class", done:false}]},
-    {id:7, who:"16. Karen J L", type:"Annuity", company:"North American", product:"FIA", status:"Awaiting Funds", detail:"Funded \u2014 pending issue", age:3, fyc:4250, credits:4250, size:212000, share:0.4, splits:[{code:"000003", pct:60}], docs:true, funding:"Rollover", waitingOn:"Carrier", stuck:false, tasks:[
+    {id:7, who:"16. Karen J L", type:"Annuity", company:"Pinecrest Life", product:"FIA", status:"Awaiting Funds", detail:"Funded \u2014 pending issue", age:3, fyc:4250, credits:4250, size:212000, share:0.4, splits:[{code:"000003", pct:60}], docs:true, funding:"Rollover", waitingOn:"Carrier", stuck:false, tasks:[
       {t:"Confirm beneficiary designations", done:true}]},
-    {id:8, who:"11. Brenda A H", type:"Medicare", company:"Humana", product:"Med Supp", status:"Underwriting", detail:"Health questions", age:8, fyc:275, credits:275, size:0, share:1, splits:[], docs:true, funding:"", waitingOn:"Client", stuck:false, tasks:[
+    {id:8, who:"11. Brenda A H", type:"Medicare", company:"Lakeside Health", product:"Med Supp", status:"Underwriting", detail:"Health questions", age:8, fyc:275, credits:275, size:0, share:1, splits:[], docs:true, funding:"", waitingOn:"Client", stuck:false, tasks:[
       {t:"Upload ID card copy", done:true}, {t:"Answer health-question follow-up", done:false, due:inDays(3)}]},
-    {id:9, who:"18. Peter M G", type:"Life", company:"Transamerica", product:"Term 30", status:"With Carrier", detail:"Application taken", age:1, fyc:1720, credits:1720, size:30000, share:1, splits:[], exam:inDays(5), docs:false, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+    {id:9, who:"18. Peter M G", type:"Life", company:"Copper Canyon Life", product:"Term 30", status:"With Carrier", detail:"Application taken", age:1, fyc:1720, credits:1720, size:30000, share:1, splits:[], exam:inDays(5), docs:false, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
       {t:"Complete Part 2 health questions", done:false, due:inDays(0)}]},
-    {id:10, who:"7. Laura J M", type:"Advisory", company:"Fidelity", product:"401(k) rollover", status:"Awaiting Funds", detail:"Transfer in progress", age:14, fyc:2300, credits:0, size:210000, share:0.5, splits:[{code:"000003", pct:50}], docs:true, funding:"Rollover", waitingOn:"Carrier", recurring:true, stuck:true, tasks:[]},
-    {id:11, who:"14. Thomas A W", type:"Life", company:"Protective", product:"GUL", status:"With Carrier", detail:"Illustration approved", age:5, fyc:1940, credits:1940, size:136000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
+    {id:10, who:"7. Laura J M", type:"Advisory", company:"Beacon Harbor Financial", product:"401(k) rollover", status:"Awaiting Funds", detail:"Transfer in progress", age:14, fyc:2300, credits:0, size:210000, share:0.5, splits:[{code:"000003", pct:50}], docs:true, funding:"Rollover", waitingOn:"Carrier", recurring:true, stuck:true, tasks:[]},
+    {id:11, who:"14. Thomas A W", type:"Life", company:"Redwood Shield Life", product:"GUL", status:"With Carrier", detail:"Illustration approved", age:5, fyc:1940, credits:1940, size:136000, share:1, splits:[], docs:true, funding:"New money", waitingOn:"Client", stuck:false, tasks:[
       {t:"Send illustration for signature", done:false, due:inDays(2)}]},
-    {id:12, who:"3. Naveen M D", type:"Annuity", company:"Athene", product:"MYGA 3", status:"Delivered", detail:"Issued & delivered", age:30, fyc:2650, credits:2650, size:100000, share:1, splits:[], docs:true, postDocs:true, funding:"Rollover", waitingOn:"", stuck:false, tasks:[
+    {id:12, who:"3. Naveen M D", type:"Annuity", company:"Summit Annuity", product:"MYGA 3", status:"Delivered", detail:"Issued & delivered", age:30, fyc:2650, credits:2650, size:100000, share:1, splits:[], docs:true, postDocs:true, funding:"Rollover", waitingOn:"", stuck:false, tasks:[
       {t:"Schedule welcome call", done:false, due:inDays(4)}]},
-    {id:15, who:"13. Kavita R D", type:"Health", company:"Anthem", product:"Silver PPO", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:340, credits:340, size:0, share:1, splits:[], docs:false, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
+    {id:15, who:"13. Kavita R D", type:"Health", company:"Bluepine Health", product:"Silver PPO", status:"Submitted", detail:"Enrollment submitted", age:6, fyc:340, credits:340, size:0, share:1, splits:[], docs:false, funding:"", waitingOn:"Carrier", stuck:false, tasks:[
       {t:"Upload income verification docs", done:false, due:inDays(2)}]},
-    {id:16, who:"2. Priya S N", type:"Dental", company:"Delta Dental", product:"PPO Premier", status:"Delivered", detail:"Issued & delivered", age:41, fyc:85, credits:85, size:1200, share:1, splits:[], docs:true, postDocs:false, funding:"", waitingOn:"", stuck:false, tasks:[
+    {id:16, who:"2. Priya S N", type:"Dental", company:"Willow Dental", product:"PPO Premier", status:"Delivered", detail:"Issued & delivered", age:41, fyc:85, credits:85, size:1200, share:1, splits:[], docs:true, postDocs:false, funding:"", waitingOn:"", stuck:false, tasks:[
       {t:"Send ID card and welcome packet", done:false, due:inDays(3)}]},
-    {id:17, who:"17. Paul R S", type:"Advisory", company:"Schwab", product:"Investment account", status:"Prospect", detail:"Discovery call done", age:2, fyc:0, credits:0, size:250000, share:0.5, splits:[{code:"000002", pct:50}], docs:false, funding:"", waitingOn:"Me", stuck:false, tasks:[
+    {id:17, who:"17. Paul R S", type:"Advisory", company:"Harborview Securities", product:"Investment account", status:"Prospect", detail:"Discovery call done", age:2, fyc:0, credits:0, size:250000, share:0.5, splits:[{code:"000002", pct:50}], docs:false, funding:"", waitingOn:"Me", stuck:false, tasks:[
       {t:"Send follow-up with account options", done:false, due:inDays(1)}]},
-    {id:18, who:"5. Daniel V M", type:"Advisory", company:"Vanguard", product:"Trust account", status:"Deposited", detail:"Funded", age:18, fyc:6000, credits:12000, size:600000, share:1, splits:[], docs:true, postDocs:true, funding:"Transfer", waitingOn:"", stuck:false, tasks:[]},
-    {id:19, who:"1. Henry T S", type:"Life", company:"Northwestern Mutual", product:"Whole Life", status:"Declined", detail:"Freelook \u2014 not taken", age:47, fyc:0, credits:0, size:150000, share:0.5, splits:[{code:"000001", pct:50}], docs:true, funding:"", waitingOn:"", stuck:false, tasks:[]},
-    {id:20, who:"10. Kevin M N", type:"Annuity", company:"New York Life", product:"IndexFlex VA", status:"Submitted", detail:"App submitted to carrier", age:9, fyc:3000, credits:3000, size:220000, share:0.95, splits:[{code:"000001", pct:5}], docs:false, funding:"Rollover", waitingOn:"Carrier", stuck:false, tasks:[
+    {id:18, who:"5. Daniel V M", type:"Advisory", company:"Stonepath Investments", product:"Trust account", status:"Deposited", detail:"Funded", age:18, fyc:6000, credits:12000, size:600000, share:1, splits:[], docs:true, postDocs:true, funding:"Transfer", waitingOn:"", stuck:false, tasks:[]},
+    {id:19, who:"1. Henry T S", type:"Life", company:"Great Lakes Mutual", product:"Whole Life", status:"Declined", detail:"Freelook \u2014 not taken", age:47, fyc:0, credits:0, size:150000, share:0.5, splits:[{code:"000001", pct:50}], docs:true, funding:"", waitingOn:"", stuck:false, tasks:[]},
+    {id:20, who:"10. Kevin M N", type:"Annuity", company:"Harborlight Mutual", product:"HarborFlex VA", status:"Submitted", detail:"App submitted to carrier", age:9, fyc:3000, credits:3000, size:220000, share:0.95, splits:[{code:"000001", pct:5}], docs:false, funding:"Rollover", waitingOn:"Carrier", stuck:false, tasks:[
       {t:"Confirm funds release from prior carrier", done:false, due:inDays(3)}]}
   ],
   renewals: [
-    {who:"19. George A H", line:"Life", carrier:"Foresters", date:inDays(6), premium:1840},
-    {who:"20. Carlos D B", line:"Medicare", carrier:"Humana", date:inDays(13), premium:612},
-    {who:"21. William E J", line:"Annuity", carrier:"Athene", date:inDays(21), premium:5200},
-    {who:"22. Elena M F", line:"Life", carrier:"Protective", date:inDays(27), premium:1295}
+    {who:"19. George A H", line:"Life", carrier:"Evergreen Fraternal", date:inDays(6), premium:1840},
+    {who:"20. Carlos D B", line:"Medicare", carrier:"Lakeside Health", date:inDays(13), premium:612},
+    {who:"21. William E J", line:"Annuity", carrier:"Summit Annuity", date:inDays(21), premium:5200},
+    {who:"22. Elena M F", line:"Life", carrier:"Redwood Shield Life", date:inDays(27), premium:1295}
   ],
   licenses: [
-    {state:"California", expires:"2027-02-28", ce:"CE complete", appts:{"North American":1,"Foresters":1,"Mutual of Omaha":1,"Allianz":1,"Transamerica":1,"Protective":1}},
-    {state:"Arizona", expires:"2026-12-31", ce:"CE outstanding — 12 hrs remaining", appts:{"North American":1,"Allianz":1,"Athene":1,"Foresters":0}},
-    {state:"Texas", expires:"2027-03-31", ce:"CE in progress", appts:{"Allianz":1,"Athene":1,"Foresters":1,"Humana":1}},
-    {state:"Arkansas", expires:"2027-01-31", ce:"CE complete", appts:{"UnitedHealthcare":1,"Humana":1,"Mutual of Omaha":1}},
-    {state:"Nevada", expires:"2027-06-30", ce:"CE complete", appts:{"Mutual of Omaha":1,"National Life":1,"North American":0}}
+    {state:"California", expires:"2027-02-28", ce:"CE complete", appts:{"Pinecrest Life":1,"Evergreen Fraternal":1,"Prairie Mutual":1,"Summit Peak Life":1,"Copper Canyon Life":1,"Redwood Shield Life":1}},
+    {state:"Arizona", expires:"2026-12-31", ce:"CE outstanding — 12 hrs remaining", appts:{"Pinecrest Life":1,"Summit Peak Life":1,"Summit Annuity":1,"Evergreen Fraternal":0}},
+    {state:"Texas", expires:"2027-03-31", ce:"CE in progress", appts:{"Summit Peak Life":1,"Summit Annuity":1,"Evergreen Fraternal":1,"Lakeside Health":1}},
+    {state:"Arkansas", expires:"2027-01-31", ce:"CE complete", appts:{"Willow Creek Health":1,"Lakeside Health":1,"Prairie Mutual":1}},
+    {state:"Nevada", expires:"2027-06-30", ce:"CE complete", appts:{"Prairie Mutual":1,"Granite Peak Life":1,"Pinecrest Life":0}}
   ],
   events: [
     {off:0, time:"10:00", kind:"", title:"Follow-up call — underwriting (8. Sarah R N)"},
     {off:0, time:"2:00 PM", kind:"", title:"Policy delivery — 15. Maria A K"},
     {off:1, time:"9:30 AM", kind:"task", title:"Paramed exam — 4. John M S"},
     {off:1, time:"1:00 PM", kind:"", title:"Advisory agreement review — 9. Alicia S R"},
-    {off:2, time:"11:00 AM", kind:"", title:"Carrier rep meeting — Allianz"},
-    {off:2, time:"", kind:"ren", title:"Renewal due — 19. George A H (Foresters)"},
+    {off:2, time:"11:00 AM", kind:"", title:"Carrier rep meeting — Summit Peak Life"},
+    {off:2, time:"", kind:"ren", title:"Renewal due — 19. George A H (Evergreen Fraternal)"},
     {off:3, time:"10:00 AM", kind:"", title:"Illustration review call — 14. Thomas A W"},
     {off:3, time:"", kind:"task", title:"Due: scope-of-appointment copy — 12. David L T"},
     {off:4, time:"", kind:"lic", title:"Arizona license renews in ~5 weeks"},
@@ -1202,7 +1202,7 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.7463e0b2.js): shorten full names to
      labels first, then hard-block identifiers — same as the app.
      Fail closed if the module did not load. */
   const text = (typeof bvRedactFullNames === "function") ? bvRedactFullNames(raw.trim()) : raw.trim();
@@ -1379,11 +1379,11 @@ function renderCredits(){
   const el = document.getElementById("vaCredits"); if (!el) return;
   const n = creditsLeft();
   el.className = "va-credits" + (n <= 0 ? " out" : n < 100 ? " low" : "");
-  el.innerHTML = "<span>" + esc(n) + " Vera tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 1,000 \u00B7 $40</button>' : "");
+  el.innerHTML = "<span>" + esc(n) + " Vera tasks left</span>" + (n < 100 ? '<button onclick="demoTopUp()">Top up 500 \u00B7 $10</button>' : "");
 }
 function demoTopUp(){
-  S.vaCredits = creditsLeft() + 1000; save(); renderCredits();
-  botMsg("1,000 tasks added. Your balance is " + creditsLeft() + ".");
+  S.vaCredits = creditsLeft() + 500; save(); renderCredits();
+  botMsg("500 tasks added. Your balance is " + creditsLeft() + ".");
 }
 function sendAI(){
   const inp = document.getElementById("aiText");
@@ -1509,12 +1509,12 @@ const STATES = ["Alabama","Alaska","Arizona","Arkansas","California","Colorado",
 const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
 
 const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount,Agent Share,Notes\n" +
-"Daniel R Kim,000-12-3456,Awaiting Funds,Allianz: Annuity,4100,212000,0.4,Funds coming from account 778899 - rollover\n" +
+"Daniel R Kim,000-12-3456,Awaiting Funds,Summit Peak Life: Annuity,4100,212000,0.4,Funds coming from account 778899 - rollover\n" +
 "Maria L Torres,000-23-4567,Underwriting,Northwestern Mutual: Life,2900,40000,0.5,APS pending at clinic\n" +
 "James P O'Neil,000-34-5678,Pending,Transamerica: Life,1350,20000,1,New money\n" +
 "Kavita S Nair,000-45-6789,Deposited,Fidelity,2100,225000,1,Transfer in from Schwab\n" +
 "Tom W Becker,000-56-7890,Delivered,Delta Dental: Dental,95,1200,1,\n" +
-"Angela D Ruiz,000-67-8901,Submitted,New York Life: Annuity,3300,150000,0.95,IndexFlex VA - bank acct ending 4417";
+"Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){
   const rows = []; let row = [], cur = "", q = false;
@@ -1532,7 +1532,7 @@ function parseCSV(text){
   if (cur.length || row.length){ row.push(cur); rows.push(row); }
   return rows.filter(r => r.some(c => String(c).trim() !== ""));
 }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.7463e0b2.js */
 function guessField(h){
   const x = " " + h.toLowerCase().trim() + " ";
   if (PII_COL.test(h)) return "pii";
@@ -1558,7 +1558,7 @@ function closeImport(){ document.getElementById("importBack").classList.remove("
 function backImport(){ document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
 function downloadTemplate(){
   const csv = "Client Name,Status,Type,Company,Product,FYC,Premium/Investment Amount,Agent Share,App Date,Notes\n" +
-    "Example Client,Awaiting Funds,Annuity,New York Life,Index Annuity,2500,100000,1,2026-11-01,\n";
+    "Example Client,Awaiting Funds,Annuity,Harborlight Mutual,Index Annuity,2500,100000,1,2026-11-01,\n";
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
   a.download = "bookview-template.csv";
@@ -1582,7 +1582,7 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.7463e0b2.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim() : ""; }
 function impLabelFor(r, ri){ return bvImpLabel(impCell(r, "label"), impCell(r, "name"), ri + 1); }
 function typeName(x){
