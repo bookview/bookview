@@ -119,7 +119,6 @@ header{display:flex;justify-content:space-between;align-items:center;padding:16p
 .hright button{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;
   color:var(--sub);min-height:44px;position:relative;background:var(--fill);
   border-radius:999px;padding:0 14px}
-.hright button:hover{color:var(--ink)}
 .hright button svg{width:17px;height:17px}
 .hright button.active{color:var(--blue)}
 .sup-tab-badge{position:absolute;top:2px;right:2px;background:var(--red);color:#fff;
@@ -133,9 +132,20 @@ header{display:flex;justify-content:space-between;align-items:center;padding:16p
   padding:0 14px 0 0;cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2398989f' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right center}
-.theme-toggle:hover,.theme-toggle:hover select{color:var(--ink)}
-.theme-toggle select:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:999px}
-.theme-toggle select:focus:not(:focus-visible){outline:none}
+/* Header pills (AJ, Dec 23, 2026): Light/Dark, Support and Sign out
+   share ONE hover/focus treatment — font + icon turn blue, no outline
+   ring on any of the three. */
+.theme-toggle,.theme-toggle select{transition:color 160ms ease}
+.hright button:hover,.hright button:focus-visible,.hright button:active,
+.theme-toggle:hover,.theme-toggle:focus-within,
+.theme-toggle:hover select,.theme-toggle:focus-within select{color:var(--blue)}
+.hright button:focus-visible,.theme-toggle select:focus,
+.theme-toggle select:focus-visible{outline:none}
+.theme-toggle:hover select,.theme-toggle:focus-within select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%230071e3' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+:root[data-theme="dark"] .theme-toggle:hover select,
+:root[data-theme="dark"] .theme-toggle:focus-within select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%232997ff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .theme-toggle:hover select,
+:root:not([data-theme]) .theme-toggle:focus-within select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%232997ff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}}
 [tabindex="0"]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* The tab strip is the bottom nav on every width (mockup chrome);
    the legacy phone tabbar is retired in favor of it so the Tasks
@@ -378,9 +388,12 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .lic-search{position:relative;flex:1;min-width:0;display:flex}
 .lic-search input{flex:1;min-width:0;padding-right:92px}
 .lic-search input::-webkit-search-cancel-button{display:none}
-.lic-search-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);
-  width:20px;height:20px;color:var(--faint);pointer-events:none}
-.lic-search-clear{position:absolute;right:36px;top:50%;transform:translateY(-50%);
+.lic-search-btn{position:absolute;right:2px;top:50%;transform:translateY(-50%);
+  width:44px;height:44px;display:grid;place-items:center;border-radius:50%;
+  color:var(--faint)}
+.lic-search-btn:hover,.lic-search-btn:focus-visible{color:var(--blue);outline:none}
+.lic-search-icon{width:20px;height:20px}
+.lic-search-clear{position:absolute;right:46px;top:50%;transform:translateY(-50%);
   width:44px;height:44px;display:grid;place-items:center;border-radius:50%;
   color:var(--sub);font-size:17px}
 .lic-tools select{flex:none}
@@ -430,15 +443,40 @@ textarea{width:100%;line-height:1.5;resize:vertical}
 .lic-form .btn{width:100%}
 .lic-lines-pick{grid-column:1/-1}
 .lic-lines-pick .chip-lbl{display:block;margin-bottom:8px}
-.lic-lines-chips{display:flex;flex-wrap:wrap;gap:8px}
-.lic-line-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;
-  padding:8px 14px;border-radius:999px;background:var(--fill);color:var(--ink);
-  font-size:13px;font-weight:600;cursor:pointer}
-.lic-line-chip input{width:16px;height:16px;accent-color:var(--blue);margin:0}
-.lic-line-chip:has(input:checked){background:var(--blue);color:#fff}
-.lic-line-chip:has(input:checked) input{accent-color:#fff}
-.lic-form:has(>input[type="file"]){grid-template-columns:1fr}
-.lic-imp-row{font-size:13px;padding:10px 0;border-top:1px solid var(--hair)}
+/* Lines dropdown (AJ, Dec 23, 2026): one bubble, selected summary,
+   checkmark menu — no checkbox-chip wall. */
+.lic-lines-dd{position:relative;max-width:420px}
+.lic-lines-btn{width:100%;min-height:44px;border-radius:999px;background:var(--fill);
+  color:var(--ink);font-size:14px;font-weight:600;text-align:left;position:relative;
+  padding:11px 38px 11px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:color 160ms ease}
+.lic-lines-btn::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;
+  border-right:1.8px solid var(--sub);border-bottom:1.8px solid var(--sub);
+  transform:translateY(-70%) rotate(45deg)}
+.lic-lines-btn:hover,.lic-lines-btn:focus-visible,.lic-lines-btn[aria-expanded="true"]{color:var(--blue);outline:none}
+.lic-lines-btn:hover::after,.lic-lines-btn:focus-visible::after,
+.lic-lines-btn[aria-expanded="true"]::after{border-color:var(--blue)}
+.lic-lines-btn .sum-none{color:var(--sub);font-weight:500}
+.lic-lines-btn:hover .sum-none,.lic-lines-btn:focus-visible .sum-none,
+.lic-lines-btn[aria-expanded="true"] .sum-none{color:var(--blue)}
+.lic-lines-menu{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:100%;
+  background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-card);
+  box-shadow:0 16px 40px rgba(0,0,0,.18);padding:6px;max-height:340px;overflow-y:auto}
+.lic-lines-item{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;
+  padding:8px 12px;border-radius:10px;font-size:15px;color:var(--ink);text-align:left}
+.lic-lines-item:hover,.lic-lines-item:focus-visible{background:var(--fill);outline:none}
+.lic-lines-item .ck{width:18px;flex:none;color:var(--blue);font-weight:700}
+.lic-lines-item[aria-selected="true"]{font-weight:600}
+.lic-lines-foot{display:flex;justify-content:space-between;align-items:center;
+  border-top:1px solid var(--hair);margin-top:6px;padding:6px 6px 2px}
+.lic-lines-foot button{min-height:44px;padding:0 12px;font-size:14px;font-weight:600;color:var(--sub)}
+.lic-lines-foot button:hover,.lic-lines-foot button:focus-visible{color:var(--blue);outline:none}
+.lic-lines-foot .done{color:var(--blue)}
+.lic-actions{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+.lic-action{min-height:44px;padding:0 18px;border-radius:999px;background:var(--fill);
+  color:var(--sub);font-size:14px;font-weight:600;transition:color 160ms ease,background-color 160ms ease}
+.lic-action:hover,.lic-action:focus-visible{color:var(--blue);outline:none}
+.lic-action.active{background:var(--blue);color:#fff}
 
 /* ---------- calendar ---------- */
 .cal-tools{display:flex;align-items:flex-start;gap:var(--section);flex-wrap:wrap}
@@ -1208,34 +1246,45 @@ body:has(#authGate[style*="flex"]) .seg{display:none}
           <h2>Licenses &amp; appointments</h2>
           <p class="card-sub">A tracker, not a register — what is current, what is due, and exactly when. Status and dates only — no license numbers stored.</p>
           <div id="licenses"></div>
-          <h3 class="lic-h">Add a license</h3>
+          <div class="lic-actions" role="tablist" aria-label="License actions">
+            <button type="button" role="tab" class="lic-action active" id="licAct-license" aria-selected="true" onclick="licShowAction('license')">Add license</button>
+            <button type="button" role="tab" class="lic-action" id="licAct-appt" aria-selected="false" onclick="licShowAction('appt')">Add appointment</button>
+            <button type="button" role="tab" class="lic-action" id="licAct-ce" aria-selected="false" onclick="licShowAction('ce')">Add CE</button>
+          </div>
+          <div id="licPanel-license">
           <div class="lic-form">
             <input id="lfState" type="text" placeholder="State (e.g. Florida)" aria-label="State">
             <input id="lfExp" type="date" aria-label="Renewal date">
             <select id="lfCE" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
             <select id="lfResident" aria-label="Resident status"><option value="unknown">Resident?</option><option value="resident">Resident</option><option value="nonresident">Nonresident</option></select>
-            <div class="lic-lines-pick"><span class="chip-lbl">Lines of authority — tap all that apply</span>
-            <div class="lic-lines-chips" id="lfLinesPick" role="group" aria-label="Lines of authority"></div></div>
-            <button class="btn" onclick="addLicenseForm()">Add</button>
+            <div class="lic-lines-pick"><span class="chip-lbl">Lines of authority</span>
+            <div id="lfLinesPick"></div></div>
+            <button class="btn" onclick="addLicenseForm()">Add license</button>
           </div>
           <p class="dim">Florida licenses are perpetual while appointed — leave the date blank and the tracker watches appointments &amp; CE instead.</p>
-          <h3 class="lic-h">Add an appointment</h3>
+          </div>
+          <div id="licPanel-appt" hidden>
           <div class="lic-form">
             <select id="afState" aria-label="State" onchange="licSyncCounty()"></select>
             <input id="afCarrier" type="text" placeholder="Carrier" aria-label="Carrier">
             <span id="afCountyWrap" style="display:none"><input id="afCounty" type="text" placeholder="County (required in Florida)" aria-label="Florida county"></span>
             <input id="afExp" type="date" aria-label="Appointment expiry (optional)">
-            <div class="lic-lines-pick"><span class="chip-lbl">Appointment lines — tap all that apply (optional)</span>
-            <div class="lic-lines-chips" id="afLinesPick" role="group" aria-label="Appointment lines"></div></div>
-            <button class="btn" onclick="licAddAppointmentForm()">Add</button>
+            <div class="lic-lines-pick"><span class="chip-lbl">Appointment lines (optional)</span>
+            <div id="afLinesPick"></div></div>
+            <button class="btn" onclick="licAddAppointmentForm()">Add appointment</button>
           </div>
-          <h3 class="lic-h">Import a license register</h3>
-          <p class="dim">CSV/TSV in register layout (MASTER / APPOINTMENT rows). Preview first; license IDs in the file are discarded, never stored.</p>
+          </div>
+          <div id="licPanel-ce" hidden>
           <div class="lic-form">
-            <input id="licImportFile" type="file" accept=".csv,.tsv,.txt" onchange="licImportFile(event)" aria-label="Register file">
+            <select id="ceState" aria-label="State license" onchange="licSyncCEForm()"></select>
+            <select id="ceStatus" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
+            <input id="ceHours" type="number" min="0" max="999" step="0.5" inputmode="decimal" placeholder="Hours remaining" aria-label="CE hours remaining">
+            <input id="ceDue" type="date" aria-label="CE due date">
+            <button class="btn" onclick="licSaveCEForm()">Save CE</button>
           </div>
-          <div id="licImportPreview"></div>
-          <p class="dim">Or just tell Vera: “Add my Florida license” or “I’m appointed with Allianz in Texas for Life.”</p>
+          <p class="dim">CE attaches to the state license — status, hours remaining and due date update that license and its CE deadline.</p>
+          </div>
+          <p class="dim">Or just tell Vera: “Add my Florida license”, “I’m appointed with Allianz in Texas for Life”, or “Texas CE — 12 hours left, due March 1.”</p>
         </div>
       </section>
 
@@ -2917,21 +2966,88 @@ function licNormLines(xs){
   });
   return out;
 }
+/* Lines picker (AJ, Dec 23, 2026): clean dropdown bubble with a
+   selected summary; menu stays open while toggling, checkmarks show
+   picks, Clear/Done in the footer. State lives here, canonical order
+   out — licPickedLines/licClearLinePicker keep their old contract. */
+const licLineState = {lfLine: new Set(), afLine: new Set()};
+let licLinesOpen = "";
+function licLinesSummary(name){
+  const picked = licPickedLines(name);
+  if (!picked.length) return '<span class="sum-none">Select lines</span>';
+  if (picked.length <= 2) return esc(picked.join(", "));
+  return esc(picked.slice(0, 2).join(", ")) + " +" + (picked.length - 2) + " more";
+}
 function licRenderLinePickers(){
-  [["lfLinesPick","lfLine"],["afLinesPick","afLine"]].forEach(([id,name]) => {
-    const host = document.getElementById(id); if (!host || host.children.length) return;
-    host.innerHTML = LIC_LINES.map(L =>
-      '<label class="lic-line-chip"><input type="checkbox" name="' + name +
-      '" value="' + esc(L) + '"> ' + esc(L) + '</label>').join("");
+  [["lfLinesPick","lfLine","Lines of authority"],
+   ["afLinesPick","afLine","Appointment lines"]].forEach(([id,name,label]) => {
+    const host = document.getElementById(id); if (!host) return;
+    const open = licLinesOpen === name;
+    let h = '<div class="lic-lines-dd" data-lines="' + name + '">' +
+      '<button type="button" class="lic-lines-btn" id="' + name + 'Btn" aria-haspopup="listbox" ' +
+      'aria-expanded="' + open + '" aria-label="' + label + '" title="' +
+      esc(licPickedLines(name).join(", ") || "Select lines") +
+      '" onclick="licLinesToggleMenu(\'' + name + '\',event)">' +
+      licLinesSummary(name) + '</button>';
+    if (open){
+      h += '<div class="lic-lines-menu" role="listbox" aria-multiselectable="true" aria-label="' +
+        label + '" onkeydown="licLinesKey(event,\'' + name + '\')">';
+      h += LIC_LINES.map(L => {
+        const on = licLineState[name].has(L);
+        return '<button type="button" role="option" aria-selected="' + on +
+          '" class="lic-lines-item" data-v="' + esc(L) +
+          '" onclick="licLinesPick(\'' + name + '\',this.dataset.v)">' +
+          '<span class="ck">' + (on ? "✓" : "") + '</span><span>' + esc(L) + '</span></button>';
+      }).join("");
+      h += '<div class="lic-lines-foot">' +
+        '<button type="button" onclick="licLinesClear(\'' + name + '\')">Clear</button>' +
+        '<button type="button" class="done" onclick="licLinesDone(\'' + name + '\')">Done</button></div>';
+      h += '</div>';
+    }
+    host.innerHTML = h + '</div>';
   });
 }
+function licLinesToggleMenu(name, e){
+  if (e) e.stopPropagation();
+  licLinesOpen = licLinesOpen === name ? "" : name;
+  licRenderLinePickers();
+  if (licLinesOpen){
+    const first = document.querySelector('[data-lines="' + name + '"] .lic-lines-item[aria-selected="true"]') ||
+      document.querySelector('[data-lines="' + name + '"] .lic-lines-item');
+    if (first) first.focus({preventScroll:true});
+  }
+}
+function licLinesPick(name, v){
+  if (licLineState[name].has(v)) licLineState[name].delete(v);
+  else licLineState[name].add(v);
+  licRenderLinePickers(); /* menu stays open, summary updates live */
+  const item = document.querySelector('[data-lines="' + name + '"] .lic-lines-item[data-v="' + v + '"]');
+  if (item) item.focus({preventScroll:true});
+}
+function licLinesClear(name){ licLineState[name].clear(); licRenderLinePickers(); }
+function licLinesDone(name){
+  licLinesOpen = ""; licRenderLinePickers();
+  const b = document.getElementById(name + "Btn"); if (b) b.focus();
+}
+function licLinesKey(e, name){
+  const items = Array.from(document.querySelectorAll('[data-lines="' + name + '"] .lic-lines-item'));
+  const i = items.indexOf(document.activeElement);
+  if (e.key === "Escape"){ e.preventDefault(); licLinesDone(name); }
+  else if (e.key === "ArrowDown"){ e.preventDefault(); (items[i + 1] || items[0]).focus(); }
+  else if (e.key === "ArrowUp"){ e.preventDefault(); (items[i - 1] || items[items.length - 1]).focus(); }
+}
+document.addEventListener("click", e => {
+  if (licLinesOpen && !e.target.closest(".lic-lines-dd")){
+    licLinesOpen = ""; licRenderLinePickers();
+  }
+});
 function licPickedLines(name){
-  return licNormLines(Array.from(
-    document.querySelectorAll('input[name="' + name + '"]:checked')).map(x => x.value));
+  return LIC_LINES.filter(L => licLineState[name] && licLineState[name].has(L));
 }
 function licClearLinePicker(name){
-  document.querySelectorAll('input[name="' + name + '"]:checked')
-    .forEach(x => { x.checked = false; });
+  if (licLineState[name]) licLineState[name].clear();
+  if (licLinesOpen === name) licLinesOpen = "";
+  licRenderLinePickers();
 }
 function licDate(x){
   const s = String(x || "").trim();
@@ -2970,6 +3086,15 @@ function licCeStatus(x){
   if (/complete|done|current/.test(s)) return "CE complete";
   if (/outstanding|overdue|short|remaining|not started/.test(s)) return "CE outstanding";
   return "CE in progress";
+}
+function licCeHours(v, ceText){
+  let n = (v === null || v === undefined || v === "") ? null : Number(v);
+  if (n === null || !isFinite(n)){
+    const m = String(ceText || "").match(/(\d+(?:\.\d+)?)\s*(?:hrs?|hours?)\s+remaining/i);
+    n = m ? Number(m[1]) : null;
+  }
+  if (n === null || !isFinite(n) || n < 0 || n > 999) return null;
+  return Math.round(n * 10) / 10;
 }
 function licNormAppt(v, state){
   // Legacy boolean -> structured entry, losslessly (true = appointed,
@@ -3034,6 +3159,7 @@ function licNormLicense(L){
     status: ["active","pending","expired","inactive","suspended","revoked"].includes(String(src.status || "").toLowerCase())
       ? String(src.status).toLowerCase() : "active",
     ce: licCeStatus(src.ce || src.ce_status),
+    ceHours: licCeHours(src.ceHours ?? src.ce_hours_remaining, src.ce || src.ce_status),
     ceDue: licDate(src.ceDue || src.ce_due_on),
     finra: src.finra === true || src.finra_registered === true,
     training,
@@ -3091,7 +3217,8 @@ function licDueItems(licenses, todayISO){
       push("license", L, L.state + " license renewal", L.expires);
     }
     if (L.ce !== "CE complete")
-      push("ce", L, L.state + " CE — " + L.ce.replace(/^CE /, ""),
+      push("ce", L, L.state + " CE — " + L.ce.replace(/^CE /, "") +
+        (L.ceHours !== null && L.ceHours !== undefined ? " · " + L.ceHours + " hrs remaining" : ""),
         L.ceDue || L.expires);
     else if (L.ceDue) push("ce", L, L.state + " CE deadline", L.ceDue);
     L.training.forEach(t => {
@@ -3308,7 +3435,6 @@ function licMergeImport(existing, imported){
 
 /* ============ LICENSES — tracker (FIX-009, Deploy 2) ============ */
 let licFilter = {q: "", kind: "all", status: "all"};
-let licImportPreview = null;
 function licToday(){ return isoOf(new Date()); }
 function licCountdown(days){
   if (days === null || days === undefined) return "no date tracked";
@@ -3330,6 +3456,17 @@ function licSetFilter(k, v){ licFilter[k] = v; renderLicenses();
       try{ inp.setSelectionRange(n, n); }catch(e){} } } }
 function licClearSearch(){ licFilter.q = ""; renderLicenses();
   const inp = document.getElementById("licSearchInput"); if (inp) inp.focus(); }
+function licRunSearch(){
+  const inp = document.getElementById("licSearchInput");
+  licFilter.q = inp ? inp.value : licFilter.q;
+  renderLicenses();
+  const next = document.getElementById("licSearchInput");
+  if (next){ next.focus(); const n = next.value.length;
+    try{ next.setSelectionRange(n, n); }catch(e){} }
+}
+function licSearchKey(e){
+  if (e.key === "Enter"){ e.preventDefault(); licRunSearch(); }
+}
 /* Phase 2: license row handlers pass indexes into this registry
    (rebuilt each renderLicenses) instead of interpolating state /
    carrier strings into onclick code. */
@@ -3379,49 +3516,49 @@ function licAddAppointmentForm(){
   save(); renderLicenses(); renderCalendar();
   botText("Added — " + carrier + " appointment in " + state + " is on your tracker.");
 }
-function licImportFile(ev){
-  const f = ev.target.files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => licPreviewImport(String(r.result || ""));
-  r.readAsText(f);
+let licAction = "license";
+function licShowAction(a){
+  licAction = ["license","appt","ce"].includes(a) ? a : "license";
+  ["license","appt","ce"].forEach(k => {
+    const panel = document.getElementById("licPanel-" + k);
+    const tab = document.getElementById("licAct-" + k);
+    if (panel) panel.hidden = k !== licAction;
+    if (tab){ tab.classList.toggle("active", k === licAction);
+      tab.setAttribute("aria-selected", String(k === licAction)); }
+  });
+  if (licAction === "ce") licSyncCEForm();
 }
-function licPreviewImport(text){
-  const parsed = licParseRegister(text);
-  licImportPreview = parsed;
-  const el = document.getElementById("licImportPreview");
-  if (!parsed.licenses.length){
-    el.innerHTML = '<p class="dim">Nothing importable found. ' +
-      esc(parsed.warnings.join(" ")) + "</p>"; return;
+function licSyncCEForm(){
+  const sel = document.getElementById("ceState"); if (!sel) return;
+  const L = (S.licenses || []).map(licNormLicense).find(l => l.state === sel.value);
+  const st = document.getElementById("ceStatus");
+  const hrs = document.getElementById("ceHours");
+  const due = document.getElementById("ceDue");
+  if (!L){ if (hrs) hrs.value = ""; if (due) due.value = ""; return; }
+  if (st) st.value = L.ce;
+  if (hrs) hrs.value = (L.ceHours === null || L.ceHours === undefined) ? "" : L.ceHours;
+  if (due) due.value = L.ceDue || "";
+}
+function licSaveCEForm(){
+  const state = document.getElementById("ceState").value;
+  const L = (S.licenses || []).find(l => l.state === state);
+  if (!L){ botText("Add the state license first — CE attaches to it."); return; }
+  const status = document.getElementById("ceStatus").value;
+  const rawHrs = document.getElementById("ceHours").value.trim();
+  let hours = rawHrs === "" ? null : Number(rawHrs);
+  if (hours !== null && (!isFinite(hours) || hours < 0 || hours > 999)){
+    botText("CE hours remaining needs to be a number from 0 to 999."); return;
   }
-  const rows = parsed.licenses.map(L =>
-    "<div class=\"lic-imp-row\"><b>" + esc(L.state) + "</b> · " +
-    (L.perpetual ? "perpetual license" : "expires " + esc(L.expires || "—")) +
-    (L.lines.length ? " · " + esc(L.lines.join(", ")) : "") +
-    " · " + Object.keys(L.appts).length + " appointment" +
-    (Object.keys(L.appts).length === 1 ? "" : "s") +
-    (Object.keys(L.appts).length ? " (" + esc(Object.keys(L.appts).join(", ")) + ")" : "") +
-    "</div>").join("");
-  el.innerHTML = "<p class=\"dim\" style=\"margin:10px 0 4px\">Preview — nothing saved yet. " +
-    parsed.discardedIds + " license ID" + (parsed.discardedIds === 1 ? "" : "s") +
-    " in the file will be discarded, never stored.</p>" + rows +
-    (parsed.warnings.length ? '<p class="dim">' + esc(parsed.warnings.join(" ")) + "</p>" : "") +
-    '<div style="display:flex;gap:8px;margin-top:10px">' +
-    '<button class="btn" onclick="licApplyImport()">Import into tracker</button>' +
-    '<button class="btn plain" onclick="licCancelImport()">Cancel</button></div>';
-}
-function licApplyImport(){
-  if (!licImportPreview) return;
-  S.licenses = licMergeImport(S.licenses, licImportPreview.licenses);
-  const n = licImportPreview.licenses.length;
-  licImportPreview = null;
-  document.getElementById("licImportPreview").innerHTML = "";
-  save(); renderLicenses(); renderCalendar();
-  botText("Imported " + n + " state" + (n === 1 ? "" : "s") +
-    " into your license tracker. License numbers from the file were discarded — status and dates only.");
-}
-function licCancelImport(){
-  licImportPreview = null;
-  document.getElementById("licImportPreview").innerHTML = "";
+  if (status === "CE complete" && hours === null) hours = 0;
+  const due = document.getElementById("ceDue").value || null;
+  const n = licNormLicense(L);
+  n.ce = status; n.ceHours = hours; n.ceDue = due;
+  n.checklist.ce_done = status === "CE complete";
+  Object.assign(L, n);
+  save(); renderLicenses(); renderCalendar(); licSyncCEForm();
+  botText("Saved — " + state + " " + status.toLowerCase() +
+    (hours !== null && status !== "CE complete" ? ", " + hours + " hrs remaining" : "") +
+    (due ? ", due " + fmtDate(due) : "") + ".");
 }
 function renderLicenses(){
   licRenderLinePickers();
@@ -3447,9 +3584,10 @@ function renderLicenses(){
   html += '<div class="lic-tools">' +
     '<div class="lic-search">' +
     '<input id="licSearchInput" type="search" placeholder="Search state/carrier" value="' + esc(licFilter.q) +
-      '" oninput="licSetFilter(\'q\', this.value)" aria-label="Search licenses by state or carrier">' +
+      '" oninput="licSetFilter(\'q\', this.value)" onkeydown="licSearchKey(event)" aria-label="Search licenses by state or carrier">' +
     (licFilter.q ? '<button type="button" class="lic-search-clear" aria-label="Clear search" onclick="licClearSearch()">\u00D7</button>' : '') +
-    '<svg class="lic-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>' +
+    '<button type="button" class="lic-search-btn" aria-label="Search" title="Search" onclick="licRunSearch()">' +
+    '<svg class="lic-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></button>' +
     '</div>' +
     '<select onchange="licSetFilter(\'kind\', this.value)" aria-label="Filter by type">' +
       ["all|All", "license|Licenses", "appointment|Appointments", "ce-training|CE & training"]
@@ -3470,7 +3608,7 @@ function renderLicenses(){
     licBadge(i.status, i.ladder) + "</div>").join("")
     : '<div class="dim" style="padding:6px 2px">' +
       (S.licenses.length ? "Nothing matches that filter." :
-        "No licenses tracked yet — add your first one below, import a register, or ask Vera.") + "</div>";
+        "No licenses tracked yet — add your first one below, or ask Vera.") + "</div>";
   licRowKeys = [];
   const states = S.licenses.slice().sort((a, b) =>
     licNearestDue(a, today) - licNearestDue(b, today) || a.state.localeCompare(b.state));
@@ -3483,7 +3621,9 @@ function renderLicenses(){
     const meta = [L.resident !== "unknown" ? L.resident : "", L.licClass,
       L.issued ? "issued " + esc(fmtDate(L.issued)) : "",
       L.lines.length ? L.lines.join(" · ") : "lines not recorded",
-      L.ce + (L.ceDue ? " · CE due " + esc(fmtDate(L.ceDue)) : ""),
+      L.ce + (L.ce !== "CE complete" && L.ceHours !== null && L.ceHours !== undefined
+        ? " · " + L.ceHours + " hrs remaining" : "") +
+        (L.ceDue ? " · CE due " + esc(fmtDate(L.ceDue)) : ""),
       L.finra ? "FINRA registered" : ""].filter(Boolean).join(" · ");
     const appts = Object.keys(L.appts).sort((a, b) => {
       const da = licDays(L.appts[a].expires_on, today), db = licDays(L.appts[b].expires_on, today);
@@ -3537,6 +3677,14 @@ function renderLicenses(){
     af.innerHTML = states.map(L => '<option' + (L.state === cur ? " selected" : "") +
       ">" + esc(L.state) + "</option>").join("");
     licSyncCounty();
+  }
+  const ceSel = document.getElementById("ceState");
+  if (ceSel){
+    const cur = ceSel.value;
+    ceSel.innerHTML = states.length
+      ? states.map(L => '<option' + (L.state === cur ? " selected" : "") +
+          ">" + esc(L.state) + "</option>").join("")
+      : '<option value="">Add a license first</option>';
   }
 }
 function licSyncCounty(){
