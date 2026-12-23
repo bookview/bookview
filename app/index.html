@@ -71,7 +71,7 @@
 <link rel="stylesheet" href="app.4465912f.css">
 </head>
 <body>
-<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.js. -->
+<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.229c528e.js. -->
 <div id="authGate">
   <div class="gate-main">
     <div class="gate-card">
@@ -188,7 +188,7 @@
           <div class="bv-card-head">
             <h2>Pipeline</h2>
             <!-- SHARING (Stage 2, migration 0007) — History + Share.
-                 Cloud mode only: bookview-cloud.js fills and reveals
+                 Cloud mode only: bookview-cloud.229c528e.js fills and reveals
                  this row once the board loads. It used to sit under
                  the header as the "Your book" switcher bar; AJ (Dec 8)
                  retired the switcher — the buttons live here now, on
@@ -244,10 +244,10 @@
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
       <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
-           not in the Vera panel. Behavior in bookview-cloud.js. -->
+           not in the Vera panel. Behavior in bookview-cloud.229c528e.js. -->
       <section class="va-digest" id="vaDigest" hidden aria-label="Attention items">
         <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
-             expanding on tap. Behavior in bookview-cloud.js. -->
+             expanding on tap. Behavior in bookview-cloud.229c528e.js. -->
         <button class="va-digest-toggle" id="vaDigestToggle" type="button"
           aria-expanded="false" aria-controls="vaDigestBody">
           <i aria-hidden="true"></i><span id="vaDigestTitle">Attention items</span>
@@ -270,19 +270,19 @@
           <div class="lic-actions" role="tablist" aria-label="License actions">
             <button type="button" role="tab" class="lic-action active" id="licAct-license" aria-selected="true" onclick="licShowAction('license')">Add license</button>
             <button type="button" role="tab" class="lic-action" id="licAct-appt" aria-selected="false" onclick="licShowAction('appt')">Add appointment</button>
-            <button type="button" role="tab" class="lic-action" id="licAct-ce" aria-selected="false" onclick="licShowAction('ce')">Add CE</button>
+            <button type="button" role="tab" class="lic-action" id="licAct-ce" aria-selected="false" onclick="licShowAction('ce')">Add continuing education (CE)</button>
           </div>
           <div id="licPanel-license">
           <div class="lic-form">
             <input id="lfState" type="text" placeholder="State (e.g. Florida)" aria-label="State">
             <input id="lfExp" type="date" aria-label="Renewal date">
-            <select id="lfCE" aria-label="CE status"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
+            <select id="lfCE" aria-label="Continuing education (CE) status"><option value="CE complete">CE complete</option><option value="CE in progress">CE in progress</option><option value="CE outstanding">CE outstanding</option></select>
             <select id="lfResident" aria-label="Resident status"><option value="unknown">Resident?</option><option value="resident">Resident</option><option value="nonresident">Nonresident</option></select>
             <div class="lic-lines-pick"><span class="chip-lbl">Lines of authority</span>
             <div id="lfLinesPick"></div></div>
             <button class="btn" onclick="addLicenseForm()">Add license</button>
           </div>
-          <p class="dim">Florida licenses are perpetual while appointed — leave the date blank and the tracker watches appointments &amp; CE instead.</p>
+          <p class="dim">Florida licenses are perpetual while appointed — leave the date blank and the tracker watches appointments &amp; continuing education (CE) instead.</p>
           </div>
           <div id="licPanel-appt" hidden>
           <div class="lic-form">
@@ -298,15 +298,15 @@
           <div id="licPanel-ce" hidden>
           <div class="lic-form lic-form-ce">
             <select id="ceState" aria-label="State license" onchange="licSyncCEForm()"></select>
-            <select id="ceStatus" aria-label="CE status" onchange="licSyncCEDateLabel()"><option>CE complete</option><option>CE in progress</option><option>CE outstanding</option></select>
-            <input id="ceHours" type="number" min="0" max="999" step="0.5" inputmode="decimal" placeholder="Hours" aria-label="CE hours">
-            <label class="lic-ce-date"><span id="ceDateLabel">Completion date</span><input id="ceDate" type="date" aria-label="CE completion date"></label>
-            <input id="ceProvider" type="text" maxlength="120" placeholder="Provider (e.g. Kaplan)" aria-label="CE provider">
-            <input id="ceCourse" type="text" maxlength="120" placeholder="Course (e.g. Annuity Suitability)" aria-label="CE course">
-            <input id="ceTopic" type="text" maxlength="120" placeholder="Topic (e.g. Annuity)" aria-label="CE topic">
-            <button class="btn" onclick="licSaveCEForm()">Save CE</button>
+            <select id="ceStatus" aria-label="Continuing education (CE) status" onchange="licSyncCEDateLabel()"><option value="CE complete">CE complete</option><option value="CE in progress">CE in progress</option><option value="CE outstanding">CE outstanding</option></select>
+            <input id="ceHours" type="number" min="0" max="999" step="0.5" inputmode="decimal" placeholder="Hours" aria-label="Continuing education hours">
+            <label class="lic-ce-date"><span id="ceDateLabel">Completion date</span><input id="ceDate" type="date" aria-label="Continuing education completion date"></label>
+            <input id="ceProvider" type="text" maxlength="120" placeholder="Provider (e.g. Kaplan)" aria-label="Continuing education provider">
+            <input id="ceCourse" type="text" maxlength="120" placeholder="Course (e.g. Annuity Suitability)" aria-label="Continuing education course">
+            <input id="ceTopic" type="text" maxlength="120" placeholder="Topic (e.g. Annuity)" aria-label="Continuing education topic">
+            <button class="btn" onclick="licSaveCEForm()">Save continuing education</button>
           </div>
-          <p class="dim" id="ceDateHelp">Hours and completion date are for the CE you finished. Add the provider, course and topic so the record says what was actually completed.</p>
+          <p class="dim" id="ceDateHelp">Hours and completion date are for the continuing education (CE) you finished. Add the provider, course and topic so the record says what was actually completed.</p>
           </div>
           <p class="dim">Or just tell Vera: “Add my Florida license”, “I’m appointed with Allianz in Texas for Life”, or “California CE — Kaplan, Annuity, complete.”</p>
         </div>
@@ -328,7 +328,7 @@
         </div>
       </section>
 
-      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.js) -->
+      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.229c528e.js) -->
       <section id="view-support" style="display:none">
         <div class="card">
           <h2>Inbox</h2>
@@ -361,7 +361,7 @@
       <!-- Drafts tray (Dec 16, 2026): every Vera draft still
            waiting on the agent, in one place — confirm or cancel
            without hunting through the chat. Behavior in
-           bookview-cloud.js; hidden when nothing is waiting. -->
+           bookview-cloud.229c528e.js; hidden when nothing is waiting. -->
       <section class="va-drafts" id="vaDrafts" hidden aria-label="Drafts waiting">
         <button class="va-drafts-toggle" id="vaDraftsToggle" type="button"
           aria-expanded="false" aria-controls="vaDraftsBody">
@@ -372,7 +372,7 @@
       </section>
       <div class="chat" id="chat"></div>
       <!-- Vera's notebook (Batch 1): durable notes Vera carries.
-           Behavior in bookview-cloud.js; hidden until the cloud
+           Behavior in bookview-cloud.229c528e.js; hidden until the cloud
            layer confirms the notes table answers. Phase 2 Batch 1
            (audit #1): sits ABOVE the composer, collapsed by
            default and height-capped when open, so it can never
@@ -430,7 +430,7 @@
     Calendar</button>
 </nav>
 
-<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.js) -->
+<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.229c528e.js) -->
 <button id="bvSupportBtn" style="display:none" onclick="bvSupportToggle()" aria-label="Open support chat">
   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
   Support<span class="sup-badge" id="bvSupportBadge" style="display:none"></span>
@@ -483,7 +483,7 @@
   </div>
 </div>
 
-<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.js -->
+<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.229c528e.js -->
 <div class="sheet-back" id="bvWelcomeBack" onclick="if(event.target===this)bvWelcomeClose()">
   <div class="sheet fr-sheet">
     <button class="bv-wx" onclick="bvWelcomeClose()" aria-label="Skip the welcome">&times;</button>
@@ -510,7 +510,7 @@
   </div>
 </div>
 
-<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.js).
+<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.229c528e.js).
      Owner: invite by email + role, member list, role changes, revoke.
      Members: the same list, read-only, with their own role marked. -->
 <div class="sheet-back" id="bvShareBack" onclick="if(event.target===this)bvShareClose()">
@@ -522,7 +522,7 @@
   </div>
 </div>
 
-<!-- SHARING — History (behavior in bookview-cloud.js).
+<!-- SHARING — History (behavior in bookview-cloud.229c528e.js).
      Recoverable only: deleted/archived cases that can be brought back. -->
 <div class="sheet-back" id="bvHistoryBack" onclick="if(event.target===this)bvHistoryClose()">
   <div class="sheet">
@@ -601,16 +601,17 @@
   <div class="sheet" id="vocabSheet"></div>
 </div>
 
-<script src="bookview-pii.js"></script>
-<script src="app-core.3286fe1a.js"></script>
+<script src="bookview-pii.7463e0b2.js"></script>
+<script src="app-core.0d748265.js"></script>
 
-<script src="app-licenses.bb738a7a.js"></script>
+<script src="app-licenses.e43d7756.js"></script>
 <script src="app-calendar.6cc6bb26.js"></script>
-<script src="app-vera.c4e4f9fd.js"></script>
+<script src="app-vera.dd42c894.js"></script>
 <script src="app-tasks.fb16031b.js"></script>
-<script src="app-import.0207dc9c.js"></script>
-<script src="config.js"></script>
+<script src="app-import.fcd79cd6.js"></script>
+<script src="config.f0f759a5.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="bookview-cloud.js"></script>
+<script src="bookview-cloud.229c528e.js"></script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
