@@ -349,7 +349,7 @@
   .tcbox{flex:none;width:25px;height:25px;border-radius:50%;border:2px solid var(--faint);background:var(--surface);color:#fff;
     font-size:13px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;margin-top:1px}
   .tcbox.done{background:var(--blue);border-color:var(--blue)}
-  .tmain{flex:1;cursor:pointer;min-width:0}
+  .tmain{flex:1;min-width:0}
   .ttitle{font-size:15px;line-height:1.35}
   .ttitle.done{color:var(--faint);text-decoration:line-through}
   .tmeta{font-size:13px;color:var(--sub);margin-top:2px}
@@ -545,6 +545,25 @@
       --green:#30d158;--amber:#ff453a;--red:#ff453a;--bubble:#0a84ff;
       --fill:rgba(120,120,128,.20);color-scheme:dark}
   }
+
+  /* Real buttons (AJ, Dec 23, 2026): no mouse-only clickables.
+     Resets keep visuals identical; table rows keep mouse-click,
+     first-cell button is the keyboard/AT control; backdrops are
+     mouse-only dismiss convenience (Esc + close/choice buttons). */
+  button.day,button.mday,button.drow,button.crow{font:inherit;color:inherit;text-align:left;width:100%}
+  button.day,button.mday{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
+  button.day{border:0}
+  button.mday{border-top:0;border-left:0}
+  button.drow{background:none;border:0;border-bottom:1px solid var(--hair)}
+  button.crow{background:none;border:0}
+  .crow-sub{display:block}
+  .case-open,.add-case-btn,button.ttitle,button.reset{background:none;border:0;font:inherit;color:inherit;cursor:pointer;padding:0}
+  .case-open{display:block;width:100%;min-height:44px;text-align:left}
+  .add-case-btn{display:block;width:100%;min-height:44px;text-align:left}
+  button.ttitle{display:block;width:100%;text-align:left}
+  button.reset{display:block;width:100%}
+  .dname,.dnum,.ev,.mnum,.mchip,.mmore,.dtitle,.dsub{display:block}
+  button.day:focus-visible,button.mday:focus-visible,button.drow:focus-visible{outline-offset:-2px}
 </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -657,7 +676,7 @@
     </aside>
   </div>
 
-  <div class="reset" onclick="resetDemo()">Reset demo data</div>
+  <button type="button" class="reset" onclick="resetDemo()">Reset demo data</button>
   <footer>BookView LLC — a dashboard, not a CRM. This interactive preview runs on sample data; Vera’s replies here are scripted, and imported cases are not saved.</footer>
 </div>
 
@@ -683,6 +702,7 @@
 <!-- IMPORT SHEET (v4.0) -->
 <div class="sheet-back" id="importBack" onclick="if(event.target===this)closeImport()">
   <div class="sheet import-sheet">
+    <button class="sheet-close" onclick="closeImport()" aria-label="Close importer">&times;</button>
     <h3>Import your book</h3>
     <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b>. Names become number-first labels (first name + initials, like 33. Jade A A). In this preview, imported cases stay in this tab only — they are not saved to browser storage and disappear on reload.</p>
     <div id="importStep1">
@@ -709,7 +729,7 @@
   <div class="sheet fr-sheet">
     <div class="fr-logo"><img class="logo-mark" src="data:image/png;base64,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" alt="">Book<span>View</span></div>
     <h3>Your whole book. One screen.</h3>
-    <p class="dim">BookView is a dashboard, not a CRM — one view across every carrier and line, and it never stores client identifiers. Cases are labels only: a number, a first name, and initials (like 33. Jade A A). How do you want to start?</p>
+    <p class="dim">BookView is a dashboard, not a CRM — one view across every carrier and line, and it's built not to store client identifiers. Cases are labels only, and identifier-shaped text is filtered out: a number, a first name, and initials (like 33. Jade A A). How do you want to start?</p>
     <div class="fr-choices">
       <button class="fr-choice" onclick="frChoose('explore')"><b>Explore the demo book</b><span>Look around a sample book of 18 cases first.</span></button>
       <button class="fr-choice" onclick="frChoose('import')"><b>Import my book</b><span>Bring a carrier CSV — identifiers are stripped on your device.</span></button>
@@ -866,19 +886,6 @@ const myFyc = c => Math.round((c.fyc || 0) * (c.share == null ? 1 : c.share));
 function appDateOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function quarterOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return "Q" + (Math.floor(d.getMonth() / 3) + 1) + " " + d.getFullYear(); }
 function qKey(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() * 10 + Math.floor(d.getMonth() / 3) + 1; }
-function familyOf(p){
-  p = (p || "").toLowerCase();
-  if (/dental/.test(p)) return "Dental";
-  if (/medicare|med supp/.test(p)) return "Medicare";
-  if (/annuit|myga|fia/.test(p)) return "Annuity";
-  if (/advisor|managed|401/.test(p)) return "Advisory";
-  if (/securit/.test(p)) return "Securities";
-  if (/life|svul|gul/.test(p)) return "Life";
-  if (/health|aca|medical/.test(p)) return "Medical";
-  if (/plan/.test(p)) return "Plan";
-  if (/disab/.test(p)) return "Disability";
-  return "Other";
-}
 function caseVisible(c){
   if (filter === "All") return true;
   if (filter === "Stuck only") return c.stuck;
@@ -920,7 +927,7 @@ function renderCases(){
   };
   const tableRow = c => {
     return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '" onclick="openCase(' + Number(c.id) + ')">' +
-      '<td><span class="who">' + esc(bvLabel(c.who)) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</td>' +
+      '<td><button type="button" class="case-open" aria-label="Open case ' + esc(bvLabel(c.who)) + '" onclick="event.stopPropagation();openCase(' + Number(c.id) + ')"><span class="who">' + esc(bvLabel(c.who)) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</button></td>' +
       '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
       '<td data-label="Stage" class="stagec">' + esc(c.detail || statusOf(c)) + '</td>' +
       '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(statusOf(c)) ? "hot" : "") + '">' + esc(c.age) + 'd</td>' +
@@ -933,15 +940,15 @@ function renderCases(){
     if (c.stuck && ot === 0) flag = ' \u00B7 <span class="flag court">\u25CF carrier\u2019s court</span>';
     else if (c.stuck) flag = ' \u00B7 <span class="flag">\u25CF stuck</span>';
     else if (ot) flag = ' \u00B7 <span class="dim">' + ot + " open task" + (ot > 1 ? "s" : "") + '</span>';
-    return '<div class="crow" onclick="openCase(' + Number(c.id) + ')">' +
-      '<div class="crow-top"><span class="who">' + esc(bvLabel(c.who)) + '</span>' +
-      '<span class="cmoney">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</span></div>' +
-      '<div class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? esc(c.company) + ' \u00B7 ' : '') + (c.product ? esc(c.product) + ' \u00B7 ' : '') + esc(c.detail || statusOf(c)) + ' \u00B7 </span>' +
-      '<span class="age' + (c.age > 7 && INFLIGHT.includes(statusOf(c)) ? " hot" : "") + '">' + esc(c.age) + 'd</span>' + flag + '</div></div>';
+    return '<button type="button" class="crow" aria-label="Open case ' + esc(bvLabel(c.who)) + '" onclick="openCase(' + Number(c.id) + ')">' +
+      '<span class="crow-top"><span class="who">' + esc(bvLabel(c.who)) + '</span>' +
+      '<span class="cmoney">' + money(myFyc(c)) + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</span></span>' +
+      '<span class="crow-sub">' + linePill(c.type) + ' <span class="dim">' + (c.company ? esc(c.company) + ' \u00B7 ' : '') + (c.product ? esc(c.product) + ' \u00B7 ' : '') + esc(c.detail || statusOf(c)) + ' \u00B7 </span>' +
+      '<span class="age' + (c.age > 7 && INFLIGHT.includes(statusOf(c)) ? " hot" : "") + '">' + esc(c.age) + 'd</span>' + flag + '</span></button>';
   };
   document.getElementById("caseRows").innerHTML = total ? groups.map(g =>
     '<tr class="srow-h" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><td colspan="6"><span class="sgname">' + esc(g.s) + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></td></tr>' +
-    (g.rows.length ? g.rows.map(tableRow).join("") + '<tr class="addrow"><td colspan="6" onclick="openVA()">+ Add case</td></tr>' : '<tr><td colspan="6" class="dim" style="padding:10px 8px 16px">No cases in this status.</td></tr>')
+    (g.rows.length ? g.rows.map(tableRow).join("") + '<tr class="addrow"><td colspan="6"><button type="button" class="add-case-btn" aria-label="Add case" onclick="openVA()">+ Add case</button></td></tr>' : '<tr><td colspan="6" class="dim" style="padding:10px 8px 16px">No cases in this status.</td></tr>')
   ).join("") : '<tr><td colspan="6" class="dim" style="padding:18px 8px">Nothing here under this filter.</td></tr>';
   document.getElementById("caseList").innerHTML = total ? groups.map(g =>
     '<div class="sgroup" style="--gc:' + (STATUS_COLORS[g.s] || '#579bfc') + '"><span>' + esc(g.s) + ' \u00B7 ' + g.rows.length + '</span><span class="sgmeta">' + statusSums(g.rows) + '</span></div>' +
@@ -1079,10 +1086,12 @@ function renderCalendar(){
     const when = e => e.time ? e.time : (e.kind === "task" || e.kind === "due") ? "Due" : e.kind === "ren" ? "Renews" : e.kind === "lic" ? "Expires" : "All day";
     let html = '<div class="dlist">';
     if (!evs.length) html += '<div class="tempty">Nothing on this day \u2014 no appointments, deadlines, renewals, or expiries.</div>';
-    html += evs.map(e => '<div class="drow ' + (e.kind ? "k-" + esc(e.kind) : "") + (e.cid ? " clk" : "") + '"' + (e.cid ? ' onclick="openCase(' + Number(e.cid) + ')"' : '') + '>' +
-      '<span class="ddot"></span><div class="dmain"><div class="dtitle">' + esc(e.title) + '</div>' +
-      '<div class="dsub">' + esc(sub[e.kind] || "Appointment") + '</div></div>' +
-      '<span class="dwhen">' + esc(when(e)) + '</span>' + (e.cid ? '<span class="tchev">\u203A</span>' : '') + '</div>').join("");
+    html += evs.map(e => (e.cid
+        ? '<button type="button" class="drow ' + (e.kind ? "k-" + esc(e.kind) : "") + ' clk" aria-label="Open case" onclick="openCase(' + Number(e.cid) + ')">'
+        : '<div class="drow ' + (e.kind ? "k-" + esc(e.kind) : "") + '">') +
+      '<span class="ddot"></span><span class="dmain"><span class="dtitle">' + esc(e.title) + '</span>' +
+      '<span class="dsub">' + esc(sub[e.kind] || "Appointment") + '</span></span>' +
+      '<span class="dwhen">' + esc(when(e)) + '</span>' + (e.cid ? '<span class="tchev">\u203A</span>' : '') + (e.cid ? '</button>' : '</div>')).join("");
     document.getElementById("calendar").innerHTML = html + '</div>';
   } else if (calMode === "week"){
     const d0 = new Date(calCursor.getFullYear(), calCursor.getMonth(), calCursor.getDate());
@@ -1094,10 +1103,10 @@ function renderCalendar(){
     for (let i = 0; i < 7; i++){
       const d = new Date(mon); d.setDate(mon.getDate() + i); const iso = isoOf(d);
       const evs = items.filter(e => e.date === iso);
-      html += '<div class="day ' + (iso===todayIso ? "today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
-        '<div class="dname">' + d.toLocaleDateString("en-US",{weekday:"short"}) + '</div>' +
-        '<div class="dnum">' + d.getDate() + '</div>' +
-        evs.map(e => '<div class="ev ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</div>').join("") + '</div>';
+      html += '<button type="button" class="day ' + (iso===todayIso ? "today" : "") + '" aria-label="Open ' + iso + '" onclick="goDay(\'' + iso + '\')">' +
+        '<span class="dname">' + d.toLocaleDateString("en-US",{weekday:"short"}) + '</span>' +
+        '<span class="dnum">' + d.getDate() + '</span>' +
+        evs.map(e => '<span class="ev ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + (e.time ? '<span class="tm">' + esc(e.time) + '</span> ' : '') + esc(e.title) + '</span>').join("") + '</button>';
     }
     document.getElementById("calendar").innerHTML = html + '</div>';
   } else {
@@ -1111,10 +1120,10 @@ function renderCalendar(){
     for (let i = 0; i < cells; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const iso = isoOf(d);
       const evs = items.filter(e => e.date === iso);
-      const chips = evs.slice(0,3).map(e => '<div class="mchip ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + esc(e.title) + '</div>').join("") +
-        (evs.length > 3 ? '<div class="mmore">+' + (evs.length - 3) + ' more</div>' : '');
-      html += '<div class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" onclick="goDay(\'' + iso + '\')">' +
-        '<div class="mnum">' + d.getDate() + '</div>' + chips + '</div>';
+      const chips = evs.slice(0,3).map(e => '<span class="mchip ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + esc(e.title) + '</span>').join("") +
+        (evs.length > 3 ? '<span class="mmore">+' + (evs.length - 3) + ' more</span>' : '');
+      html += '<button type="button" class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" aria-label="Open ' + iso + '" onclick="goDay(\'' + iso + '\')">' +
+        '<span class="mnum">' + d.getDate() + '</span>' + chips + '</button>';
     }
     document.getElementById("calendar").innerHTML = html + '</div>';
   }
@@ -1200,7 +1209,7 @@ function handleAI(raw){
   const t = text.toLowerCase();
   /* --- Rule 1 guardrail: no client PII --- */
   if (typeof bvPIIHit !== "function" || bvPIIHit(text)) {
-    botMsg("⛔ I can\u2019t take that — BookView never stores client identifiers (no SSNs, birth dates, or policy/account numbers). Refer to the case by its label instead, like \u201C12. John M S\u201D, and I\u2019ll log it right away.");
+    botMsg("⛔ I can\u2019t take that — BookView is built not to store client identifiers — I can't take SSNs, birth dates, or policy/account numbers. Refer to the case by its label instead, like \u201C12. John M S\u201D, and I\u2019ll log it right away.");
     return;
   }
   /* --- v4.0: import / move case / add license / schedule --- */
@@ -1406,7 +1415,17 @@ function closeVA(){
   document.getElementById("vaPanel").classList.remove("open");
   document.getElementById("tab-va").classList.remove("active");
 }
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeVA(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  const backs = [["sheetBack", () => closeSheet()],
+    ["firstrunBack", () => frChoose('explore')],
+    ["importBack", () => closeImport()]];
+  for (const [id, fn] of backs){
+    const el = document.getElementById(id);
+    if (el && el.classList.contains("open")){ e.preventDefault(); fn(); return; }
+  }
+  closeVA();
+});
 
 /* ============ MOBILE APP SHELL (v2.1) ============ */
 function showMobile(v){
@@ -1429,8 +1448,8 @@ function dueMeta(iso){
 function taskListRow(x){
   return '<div class="trow">' +
     '<button class="tcbox' + (x.t.done ? " done" : "") + '" onclick="toggleListTask(' + Number(x.c.id) + ',' + Number(x.i) + ')" aria-label="Mark task done">' + (x.t.done ? "\u2713" : "") + '</button>' +
-    '<div class="tmain" onclick="openCase(' + Number(x.c.id) + ')">' +
-      '<div class="ttitle' + (x.t.done ? " done" : "") + '">' + esc(x.t.t) + '</div>' +
+    '<div class="tmain">' +
+      '<button type="button" class="ttitle' + (x.t.done ? " done" : "") + '" aria-label="Open case ' + esc(bvLabel(x.c.who)) + '" onclick="openCase(' + Number(x.c.id) + ')">' + esc(x.t.t) + '</button>' +
       '<div class="tmeta">' + esc(bvLabel(x.c.who)) + (x.c.company ? ' \u00B7 ' + esc(x.c.company) : '') + (x.c.product ? ' \u00B7 ' + esc(x.c.product) : '') +
       ' <span class="tdue ' + esc(x.m.cls) + '">' + esc(x.m.label) + '</span></div>' +
     '</div><span class="tchev">\u203A</span></div>';
@@ -1562,16 +1581,6 @@ function inferStatus(raw){
   /* Legacy "Pending" (and anything unrecognized) lands With Carrier,
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
-}
-function inferLine(product, carrier, given){
-  if (given) { const g = ["Life","Annuity","Advisory","Medicare","Health","Dental"].find(L => given.toLowerCase().includes(L.toLowerCase())); if (g) return g; }
-  const x = ((product || "") + " " + (carrier || "")).toLowerCase();
-  if (/dental/.test(x)) return "Dental";
-  if (/medicare|advantage|med supp|supplement/.test(x)) return "Medicare";
-  if (/annuit|myga|fia|fixed index/.test(x)) return "Annuity";
-  if (/advisor|rollover|managed|401\(k\)|ira/.test(x)) return "Advisory";
-  if (/aca|medical|health/.test(x)) return "Medical";
-  return "Life";
 }
 /* deriveLabel/bvImpLabel: shared module app/bookview-pii.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim() : ""; }
