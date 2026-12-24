@@ -743,14 +743,14 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
-<script src="app/bookview-pii.c0d73141.js"></script>
+<script src="app/bookview-pii.e1625353.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.c0d73141.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.e1625353.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -1202,7 +1202,7 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.c0d73141.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.e1625353.js): shorten full names to
      labels first, then hard-block identifiers — same as the app.
      Fail closed if the module did not load. */
   const text = (typeof bvRedactFullNames === "function") ? bvRedactFullNames(raw.trim()) : raw.trim();
@@ -1390,7 +1390,7 @@ function sendAI(){
   const v = inp.value.trim(); if (!v) return;
   if (creditsLeft() <= 0){
     inp.value = "";
-    botMsg("You\u2019re out of Vera tasks. Your board works as normal \u2014 tasks only cover Vera. Top up to keep going, or wait for next month\u2019s 1,000.");
+    botMsg("You\u2019re out of Vera tasks. Your board works as normal \u2014 tasks only cover Vera. Top up to keep going, or wait for next month\u2019s refill to your plan allowance.");
     renderCredits();
     return;
   }
@@ -1532,7 +1532,7 @@ function parseCSV(text){
   if (cur.length || row.length){ row.push(cur); rows.push(row); }
   return rows.filter(r => r.some(c => String(c).trim() !== ""));
 }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.c0d73141.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.e1625353.js */
 function guessField(h){
   const x = " " + h.toLowerCase().trim() + " ";
   if (PII_COL.test(h)) return "pii";
@@ -1582,7 +1582,7 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.c0d73141.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.e1625353.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim() : ""; }
 function impLabelFor(r, ri){ return bvImpLabel(impCell(r, "label"), impCell(r, "name"), ri + 1); }
 function typeName(x){
