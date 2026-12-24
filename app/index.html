@@ -71,17 +71,17 @@
 <link rel="stylesheet" href="app.47e78e01.css">
 </head>
 <body>
-<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.9b81a1a3.js. -->
+<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.c4996c41.js. -->
 <div id="authGate">
   <div class="gate-main">
     <div class="gate-card">
     <div id="gateLoading">
-      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p>Loading your board…</p>
     </div>
     <div id="gateSignIn" style="display:none">
-      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p class="gate-h">Your whole pipeline. One screen.</p>
       <p class="gate-sub">Sign in with the account your invitation was sent to — Google, or a sign-in link emailed to any inbox.</p>
@@ -104,13 +104,13 @@
       <p class="gate-note">Need help signing in? <a href="mailto:support@bookview.llc">support@bookview.llc</a></p>
     </div>
     <div id="gateInvite" style="display:none">
-      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
-      <p><b>BookView is invite-only.</b><br>This account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and use that one — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>. Think this is a mistake? Email us at <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
+      <p><b>BookView is invite-only.</b><br>This account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and sign in with exactly that address — plus-tags and aliases count as different emails — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>. Think this is a mistake? Email us at <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
       <button class="gbtn ghost" onclick="bvSignOut()">Sign out</button>
     </div>
     <div id="gateError" style="display:none">
-      <img class="gate-mark" src="../assets/logo-mark.png" width="748" height="420" alt="">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
       <div class="gate-logo">Book<span>View</span></div>
       <p>Something went wrong loading your board. Refresh to try again — your data is saved in the cloud, not in this tab.</p>
       <button class="gbtn ghost" onclick="location.reload()">Refresh</button>
@@ -188,7 +188,7 @@
           <div class="bv-card-head">
             <h2>Pipeline</h2>
             <!-- SHARING (Stage 2, migration 0007) — History + Share.
-                 Cloud mode only: bookview-cloud.9b81a1a3.js fills and reveals
+                 Cloud mode only: bookview-cloud.c4996c41.js fills and reveals
                  this row once the board loads. It used to sit under
                  the header as the "Your book" switcher bar; AJ (Dec 8)
                  retired the switcher — the buttons live here now, on
@@ -236,7 +236,7 @@
           <div id="pendingTasksHead" class="clear" role="status" aria-live="polite"><span class="pt-num">0</span><span class="pt-label">No pending tasks</span></div>
           <p class="card-sub">Every task across every case — the same stacks, in one list. Check one off here and it closes on the case, too. Not every task belongs to a case — pick Other or type your own label (initials only, no full names or account numbers).</p>
           <div class="qa">
-            <input id="qaText" type="text" placeholder="New task…" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <input id="qaText" type="text" placeholder="New task…" aria-label="New task" onkeydown="if(event.key==='Enter')quickAddTask()">
             <input id="qaCase" type="text" list="qaCases" placeholder="Case label, Other, or your own label" aria-label="Case label, Other, or custom label for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
             <datalist id="qaCases"></datalist>
             <input id="qaDate" type="date" aria-label="Due date for the new task">
@@ -244,10 +244,10 @@
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
       <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
-           not in the Vera panel. Behavior in bookview-cloud.9b81a1a3.js. -->
+           not in the Vera panel. Behavior in bookview-cloud.c4996c41.js. -->
       <section class="va-digest" id="vaDigest" hidden aria-label="Attention items">
         <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
-             expanding on tap. Behavior in bookview-cloud.9b81a1a3.js. -->
+             expanding on tap. Behavior in bookview-cloud.c4996c41.js. -->
         <button class="va-digest-toggle" id="vaDigestToggle" type="button"
           aria-expanded="false" aria-controls="vaDigestBody">
           <i aria-hidden="true"></i><span id="vaDigestTitle">Attention items</span>
@@ -328,7 +328,7 @@
         </div>
       </section>
 
-      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.9b81a1a3.js) -->
+      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.c4996c41.js) -->
       <section id="view-support" style="display:none">
         <div class="card">
           <h2>Inbox</h2>
@@ -354,7 +354,7 @@
               <option value="resolved">Resolved / reopen anytime</option>
             </select>
             <div class="sup-composer">
-              <input id="supReplyText" type="text" placeholder="Message…" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
+              <input id="supReplyText" type="text" placeholder="Message…" aria-label="Support reply message" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
               <button onclick="bvSupportSendReply()" aria-label="Send reply">&uarr;</button>
             </div>
             <div class="sup-actions">
@@ -374,7 +374,7 @@
       <!-- Drafts tray (Dec 16, 2026): every Vera draft still
            waiting on the agent, in one place — confirm or cancel
            without hunting through the chat. Behavior in
-           bookview-cloud.9b81a1a3.js; hidden when nothing is waiting. -->
+           bookview-cloud.c4996c41.js; hidden when nothing is waiting. -->
       <section class="va-drafts" id="vaDrafts" hidden aria-label="Drafts waiting">
         <button class="va-drafts-toggle" id="vaDraftsToggle" type="button"
           aria-expanded="false" aria-controls="vaDraftsBody">
@@ -385,7 +385,7 @@
       </section>
       <div class="chat" id="chat"></div>
       <!-- Vera's notebook (Batch 1): durable notes Vera carries.
-           Behavior in bookview-cloud.9b81a1a3.js; hidden until the cloud
+           Behavior in bookview-cloud.c4996c41.js; hidden until the cloud
            layer confirms the notes table answers. Phase 2 Batch 1
            (audit #1): sits ABOVE the composer, collapsed by
            default and height-capped when open, so it can never
@@ -443,7 +443,7 @@
     Calendar</button>
 </nav>
 
-<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.9b81a1a3.js) -->
+<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.c4996c41.js) -->
 <button id="bvSupportBtn" style="display:none" onclick="bvSupportToggle()" aria-label="Open support chat">
   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
   Support<span class="sup-badge" id="bvSupportBadge" style="display:none"></span>
@@ -465,7 +465,7 @@
   </div>
   <div id="bvHelpPane" class="help-pane">
     <label class="help-search-label" for="bvHelpSearch">Search help</label>
-    <input id="bvHelpSearch" class="help-search" type="search" placeholder="Import, Vera, licenses, billing…" autocomplete="off" oninput="bvHelpFilter(this.value)">
+    <input id="bvHelpSearch" class="help-search" type="search" aria-label="Search help" placeholder="Import, Vera, licenses, billing…" autocomplete="off" oninput="bvHelpFilter(this.value)">
     <div class="help-actions">
       <button onclick="bvHelpAction('import')">Import my book</button>
       <button onclick="bvHelpAction('vera')">Ask Vera</button>
@@ -486,7 +486,7 @@
     <div class="sup-ai-status" id="bvSupportAiStatus" role="status" aria-live="polite" style="display:none"></div>
     <div class="sup-err" id="bvSupportErr" role="alert" style="display:none"></div>
     <div class="sup-composer">
-      <input id="bvSupportText" type="text" placeholder="Ask Vera or message BookView…" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
+      <input id="bvSupportText" type="text" placeholder="Ask Vera or message BookView…" aria-label="Ask Vera or message BookView" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
       <button onclick="bvSupportSend()" aria-label="Send support message">&uarr;</button>
     </div>
   </div>
@@ -499,7 +499,7 @@
     <h3>Import your book</h3>
     <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b> before anything is saved. Names become first-name-and-initials labels.</p>
     <div id="importStep1">
-      <textarea id="csvText" rows="8" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
+      <textarea id="csvText" rows="8" aria-label="Paste CSV here" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
       <div class="imp-btns">
         <button class="btn" onclick="previewImport()">Preview import</button>
         <button class="btn ghost" onclick="document.getElementById('csvFile').click()">Choose a file…</button>
@@ -517,7 +517,7 @@
   </div>
 </div>
 
-<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.9b81a1a3.js -->
+<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.c4996c41.js -->
 <div class="sheet-back" id="bvWelcomeBack" onclick="if(event.target===this)bvWelcomeClose()">
   <div class="sheet fr-sheet">
     <button class="bv-wx" onclick="bvWelcomeClose()" aria-label="Skip the welcome">&times;</button>
@@ -544,7 +544,7 @@
   </div>
 </div>
 
-<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.9b81a1a3.js).
+<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.c4996c41.js).
      Owner: invite by email + role, member list, role changes, revoke.
      Members: the same list, read-only, with their own role marked. -->
 <div class="sheet-back" id="bvShareBack" onclick="if(event.target===this)bvShareClose()">
@@ -556,7 +556,7 @@
   </div>
 </div>
 
-<!-- SHARING — History (behavior in bookview-cloud.9b81a1a3.js).
+<!-- SHARING — History (behavior in bookview-cloud.c4996c41.js).
      Recoverable only: deleted/archived cases that can be brought back. -->
 <div class="sheet-back" id="bvHistoryBack" onclick="if(event.target===this)bvHistoryClose()">
   <div class="sheet">
@@ -635,17 +635,17 @@
   <div class="sheet" id="vocabSheet"></div>
 </div>
 
-<script src="bookview-pii.c0d73141.js"></script>
-<script src="app-core.0d748265.js"></script>
+<script src="bookview-pii.e1625353.js"></script>
+<script src="app-core.a02545f8.js"></script>
 
 <script src="app-licenses.5b32bcf5.js"></script>
 <script src="app-calendar.6cc6bb26.js"></script>
-<script src="app-vera.349b4689.js"></script>
-<script src="app-tasks.fb16031b.js"></script>
+<script src="app-vera.89c63b11.js"></script>
+<script src="app-tasks.717654d0.js"></script>
 <script src="app-import.5dea67e4.js"></script>
 <script src="config.f0f759a5.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
-<script src="bookview-cloud.9b81a1a3.js"></script>
+<script src="supabase.992a4d1f.js"></script>
+<script src="bookview-cloud.c4996c41.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
