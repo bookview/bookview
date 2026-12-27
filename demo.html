@@ -743,14 +743,14 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
-<script src="app/bookview-pii.be314aa4.js"></script>
+<script src="app/bookview-pii.8deeb6a6.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.be314aa4.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.8deeb6a6.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -1202,7 +1202,7 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.be314aa4.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.8deeb6a6.js): shorten full names to
      labels first, then hard-block identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1518,27 +1518,36 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.be314aa4.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.8deeb6a6.js */
 function guessField(h){
-  const x = " " + h.toLowerCase().trim() + " ";
+  /* Header aliases, order matters (Dec 27): company/product/plan/
+     insurer NAME is not a client name; Comments is notes, never
+     FYC; Commission Amount is FYC, not case size; Client Age is
+     age; Agent Split / Share of FYC / Split % is share; Death
+     Benefit is size; Date Submitted is the app date. */
+  const raw = String(h || "").toLowerCase().trim();
+  const x = " " + raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ") + " ";
   if (PII_COL.test(h)) return "pii";
-  if (/note/.test(x)) return "notes";
-  if (/label|case\s*ref|reference/.test(x)) return "label";
-  if (/name|client/.test(x)) return "name";
-  if (h.toLowerCase().trim() === "app" || /app.*date/.test(x)) return "appdate";
-  if (/ type |product type/.test(x)) return "type";
-  if (/company|carrier/.test(x)) return "company";
-  if (/product|plan/.test(x)) return "product";
-  if (/fyc/.test(x)) return "fyc";
-  if (/premium|investment|amount|case size/.test(x)) return "size";
-  if (/share/.test(x)) return "share";
-  if (/status|stage|step/.test(x)) return "status";
-  if (/commission|comm/.test(x)) return "fyc";
-  if (/age|days/.test(x)) return "age";
-  if (/insurer/.test(x)) return "company";
+  if (/\b(notes?|comments?|remarks?|description|details?)\b/.test(x)) return "notes";
+  if (/\b(beneficiary|spouse)\b/.test(x)) return "pii";
+  if (/\b(split|share)\b/.test(x) || /\bcommission\s*(%|percent|rate)\b/.test(x) || /\bagent\s*%/.test(x)) return "share";
+  if (/\b(fyc|commission|comm)\b/.test(x)) return "fyc";
+  if (/\b(death benefit|face amount|face|coverage amount|benefit amount|insured amount|sum assured|case size|policy size|premium|investment|amount|size)\b/.test(x) && !/\b(mode|frequency)\b/.test(x)) return "size";
+  if (/\b(age|days)\b/.test(x)) return "age";
+  if (raw === "app" || /\b(date submitted|submitted date|submission date|application date|app date|date applied|submit date|date)\b/.test(x)) return "appdate";
+  if (/\b(state|submitted in|issue state|resident state)\b/.test(x)) return "state";
+  if (/\b(product type|plan type|policy type|coverage type|case type|type|line of business)\b/.test(x)) return "type";
+  if (/\b(carrier|company|insurer|provider)\b/.test(x)) return "company";
+  if (/\b(product|plan)\b/.test(x)) return "product";
+  if (/\b(first name|fname|given name)\b/.test(x) || raw === "first") return "firstname";
+  if (/\b(middle name|middle initial|mname)\b/.test(x) || raw === "middle") return "middlename";
+  if (/\b(last name|lname|surname|family name)\b/.test(x) || raw === "last") return "lastname";
+  if (/\b(label|case ref|reference)\b/.test(x)) return "label";
+  if (/\b(status|stage|step|pipeline)\b/.test(x)) return "status";
+  if (/\b(applicant|customer|insured|client|prospect|policyholder|member|owner|name)\b/.test(x)) return "name";
   return "skip";
 }
-let impHeaders = [], impData = [], impFields = [];
+let impHeaders = [], impData = [], impFields = [], impDelimiter = ",", impDupRemoved = 0;
 function openImport(){ document.getElementById("importBack").classList.add("open"); document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
 function closeImport(){ document.getElementById("importBack").classList.remove("open"); }
 function backImport(){ document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
@@ -1568,9 +1577,50 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.be314aa4.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.8deeb6a6.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
-function impLabelFor(r, ri){ return bvImpLabel(impCell(r, "label"), impCell(r, "name"), ri + 1); }
+/* First + Middle + Last name columns combine before initials. */
+function impName(r){
+  const parts = [impCell(r, "firstname"), impCell(r, "middlename"), impCell(r, "lastname")].filter(Boolean);
+  return parts.length ? parts.join(" ") : impCell(r, "name");
+}
+function impLabelFor(r, ri){ return bvCapField(bvImpLabel(impCell(r, "label"), impName(r), ri + 1), 60); }
+function impMoney(r, field){ return bvParseMoney(impCell(r, field), {delimiter: impDelimiter}); }
+function shareInfo(r){ return bvParseShare(impCell(r, "share"), {delimiter: impDelimiter}); }
+
+/* Age (explicit column, else days since app date) clamped 0..120. */
+function impAge(r){
+  const m = impCell(r, "age").match(/-?\d[\d,]*(?:\.\d+)?(?:e[+-]?\d+)?/i);
+  let age = m ? Math.round(parseFloat(m[0].replace(/,/g, ""))) : NaN;
+  if (isNaN(age)) { const ad = impCell(r, "appdate"); const d = ad ? new Date(ad) : null; age = d && !isNaN(d) ? Math.round((Date.now() - d.getTime()) / 86400000) : 0; }
+  return Math.max(0, Math.min(3650, age || 0)) /* age = days in pipeline, cap 10y */;
+}
+/* Exact duplicate rows (every cell identical, trimmed) import once. */
+function impDedupe(rows){
+  const seen = new Set(), out = []; let removed = 0;
+  rows.forEach(r => {
+    const key = r.map(c => String(c || "").trim()).join("\u0001").replace(/(\u0001)+$/, "");
+    if (seen.has(key)) removed++; else { seen.add(key); out.push(r); }
+  });
+  return {rows: out, removed};
+}
+/* One plan for preview + import so the preview count is the
+   import count: rows with no product info, or a label already
+   on the board / earlier in this batch, are counted as skipped
+   in both places. */
+function impPlan(){
+  const seen = new Set(S.cases.map(c => c.who));
+  let importable = 0, skipped = 0;
+  const entries = impData.map((r, ri) => {
+    const who = impLabelFor(r, ri), pp = impParts(r);
+    let skip = "";
+    if (!pp.type && !pp.company && !pp.name) skip = "no product info";
+    else if (seen.has(who)) skip = "label already on the board";
+    if (skip) skipped++; else { seen.add(who); importable++; }
+    return {r, ri, who, pp, skip};
+  });
+  return {entries, importable, skipped};
+}
 function typeName(x){
   if (/annuit/i.test(x)) return "Annuity";
   if (/life|svul/i.test(x)) return "Life";
@@ -1600,44 +1650,57 @@ function splitFused(raw){
 function impParts(r){
   let type = impCell(r, "type"), company = impCell(r, "company"), name = impCell(r, "product");
   if (!type && !company) { const parts = splitFused(name); type = parts.type; company = parts.company; name = parts.name; }
-  return {type, company, name};
+  /* Every stored free-text field is PII-filtered + capped
+     (identifiers fail closed to "" via bvFilterStored). */
+  return {type: bvFilterStored(type, 60), company: bvFilterStored(company, 120), name: bvFilterStored(name, 120)};
 }
-function shareOf(r){
-  const v = bvParseMoney(String(impCell(r, "share")).replace(/%$/, ""));
-  if (isNaN(v)) return 1;
-  return v > 1 ? v / 100 : v;
-}
+function shareOf(r){ return shareInfo(r).share; }
 function previewImport(){
-  const rows = parseCSV(document.getElementById("csvText").value);
+  const raw = document.getElementById("csvText").value;
+  if (raw.length > 2000000){ botMsg("That paste is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches."); return; }
+  const parsed = bvParseDelimited(raw);
+  const rows = parsed.rows;
   if (rows.length < 2){ botMsg("That CSV needs a header row plus at least one case row."); return; }
-  impHeaders = rows[0]; impData = rows.slice(1); impFields = impHeaders.map(guessField);
-  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 number-first label (first name + initials)", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", appdate:"App date", age:"Age (days)", skip:"Not imported"};
+  if (rows.length > 5001){ botMsg("That's " + (rows.length - 1) + " rows — BookView imports up to 5,000 rows at a time. Split it and import in batches."); return; }
+  const colCount = Math.max.apply(null, rows.map(r => r.length));
+  if (colCount > 64){ botMsg("That's " + colCount + " columns — BookView imports up to 64 columns at a time. Remove the extra columns and try again."); return; }
+  if (!rows[0].some(h => guessField(h) !== "skip")){ botMsg("I couldn't recognize any columns in that header row. Include headers like Client Name, Status, Company, Product, FYC — comma, tab, or semicolon separated."); return; }
+  impDelimiter = parsed.delimiter;
+  impHeaders = rows[0];
+  const deduped = impDedupe(rows.slice(1));
+  impData = deduped.rows; impDupRemoved = deduped.removed;
+  impFields = impHeaders.map(guessField);
+  const plan = impPlan();
+  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 number-first label (first name + initials)", firstname:"First name \u2192 initials label", middlename:"Middle name \u2192 initials label", lastname:"Last name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", appdate:"App date", age:"Age (days)", state:"State", skip:"Not imported"};
   let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
     '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + esc(h) + '</td><td>' + esc(fieldName[impFields[i]]) + '</td></tr>').join("") + '</table>';
   html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes never shown; imported cases stay in this tab only and are not saved:</p>';
-  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); return '<div class="improw">' + esc(impLabelFor(r, ri)) + ' \u00B7 ' + esc([pp.type, pp.company, pp.name].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(inferStatus(impCell(r, "status"))) + ' \u00B7 FYC ' + money(Math.round(bvParseMoney(impCell(r, "fyc")) * shareOf(r))) + '</div>'; }).join("");
+  html += plan.entries.slice(0, 5).map(e => { return '<div class="improw">' + esc(e.who) + ' \u00B7 ' + esc([e.pp.type, e.pp.company, e.pp.name].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(inferStatus(impCell(e.r, "status"))) + ' \u00B7 FYC ' + money(Math.round(impMoney(e.r, "fyc") * shareOf(e.r))) + (e.skip ? ' \u00B7 <span class="dim">skipped \u2014 ' + esc(e.skip) + '</span>' : '') + '</div>'; }).join("");
+  if (impDupRemoved) html += '<p class="dim" style="margin:8px 0 0">' + impDupRemoved + ' exact duplicate row' + (impDupRemoved === 1 ? "" : "s") + ' removed \u2014 each case imports once.</p>';
+  if (plan.skipped) html += '<p class="dim" style="margin:8px 0 0">' + plan.skipped + ' row' + (plan.skipped === 1 ? "" : "s") + ' will be skipped (no product info, or the label is already on the board).</p>';
+  const shareAdjusted = impData.filter(r => shareInfo(r).adjusted).length;
+  if (shareAdjusted) html += '<p class="dim" style="margin:8px 0 0">' + shareAdjusted + ' row' + (shareAdjusted === 1 ? "" : "s") + ' had a share BookView adjusted \u2014 unrecognized counts as 100%, negative as 0%, over 100% capped at 100%.</p>';
   document.getElementById("importPreview").innerHTML = html;
-  document.getElementById("importGo").textContent = "Import " + impData.length + " case" + (impData.length === 1 ? "" : "s");
+  document.getElementById("importGo").textContent = "Import " + plan.importable + " case" + (plan.importable === 1 ? "" : "s");
   document.getElementById("importStep1").style.display = "none";
   document.getElementById("importStep2").style.display = "block";
 }
 function doImport(){
-  let added = 0, skipped = 0;
-  impData.forEach((r, ri) => {
-    const who = impLabelFor(r, ri);
-    const pp = impParts(r);
-    if ((!pp.type && !pp.company && !pp.name) || !who || S.cases.find(c => c.who === who)){ skipped++; return; }
-    let age = parseInt(impCell(r, "age"), 10);
-    if (isNaN(age)) { const ad = impCell(r, "appdate"); const d = ad ? new Date(ad) : null; age = d && !isNaN(d) ? Math.max(0, Math.round((Date.now() - d.getTime()) / 86400000)) : 0; }
-    S.cases.push({id: Date.now() + ri, who, type: pp.type, company: pp.company, product: pp.name, status: inferStatus(impCell(r, "status")), detail: "",
-      age: age || 0, fyc: bvParseMoney(impCell(r, "fyc")), credits: 0,
-      size: bvParseMoney(impCell(r, "size")), share: shareOf(r), splits: [],
+  const plan = impPlan();
+  let added = 0;
+  plan.entries.forEach(e => {
+    if (e.skip) return;
+    const r = e.r, ri = e.ri;
+    S.cases.push({id: Date.now() + ri, who: bvCapField(e.who, 60), type: e.pp.type, company: e.pp.company, product: e.pp.name, state: bvFilterStored(impCell(r, "state"), 30), status: inferStatus(impCell(r, "status")), detail: "",
+      age: impAge(r), fyc: impMoney(r, "fyc"), credits: 0,
+      size: impMoney(r, "size"), share: shareOf(r), splits: [],
       docs: false, funding: "", waitingOn: "", stuck: false, tasks: [], imported: true});
     added++;
   });
+  const skipped = plan.skipped;
   save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar();
   closeImport();
-  botMsg("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device. Imported cases are preview-only: not saved to browser storage, and gone on reload.");
+  botMsg("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (impDupRemoved ? " \u2014 " + impDupRemoved + " exact duplicate row" + (impDupRemoved === 1 ? "" : "s") + " removed" : "") + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device. Imported cases are preview-only: not saved to browser storage, and gone on reload.");
 }
 function addLicenseForm(){
   const st = document.getElementById("lfState").value.trim();
