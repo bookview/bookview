@@ -706,7 +706,7 @@
     <h3>Import your book</h3>
     <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b>. Names become number-first labels (first name + initials, like 33. Jade A A). In this preview, imported cases stay in this tab only — they are not saved to browser storage and disappear on reload.</p>
     <div id="importStep1">
-      <textarea id="csvText" rows="8" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
+      <textarea id="csvText" maxlength="2000000" rows="8" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
       <div class="imp-btns">
         <button class="btn" onclick="previewImport()">Preview import</button>
         <button class="btn ghost" onclick="document.getElementById('csvFile').click()">Choose a file…</button>
@@ -743,14 +743,14 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
-<script src="app/bookview-pii.e1625353.js"></script>
+<script src="app/bookview-pii.be314aa4.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.e1625353.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.be314aa4.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -926,7 +926,7 @@ function renderCases(){
     return "";
   };
   const tableRow = c => {
-    return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '" onclick="openCase(' + Number(c.id) + ')">' +
+    return '<tr style="--gc:' + (STATUS_COLORS[statusOf(c)] || '#579bfc') + '">' +
       '<td><button type="button" class="case-open" aria-label="Open case ' + esc(bvLabel(c.who)) + '" onclick="event.stopPropagation();openCase(' + Number(c.id) + ')"><span class="who">' + esc(bvLabel(c.who)) + '</span>' + (c.product ? '<span class="pname">' + esc(c.product) + '</span>' : '') + '</button></td>' +
       '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
       '<td data-label="Stage" class="stagec">' + esc(c.detail || statusOf(c)) + '</td>' +
@@ -1202,9 +1202,10 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.e1625353.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.be314aa4.js): shorten full names to
      labels first, then hard-block identifiers — same as the app.
      Fail closed if the module did not load. */
+  if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
   const text = (typeof bvRedactFullNames === "function") ? bvRedactFullNames(raw.trim()) : raw.trim();
   const t = text.toLowerCase();
   /* --- Rule 1 guardrail: no client PII --- */
@@ -1516,23 +1517,8 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Tom W Becker,000-56-7890,Delivered,Willow Dental: Dental,95,1200,1,\n" +
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
-function parseCSV(text){
-  const rows = []; let row = [], cur = "", q = false;
-  const s = String(text).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-  for (let i = 0; i < s.length; i++){
-    const ch = s[i];
-    if (q){
-      if (ch === '"'){ if (s[i+1] === '"'){ cur += '"'; i++; } else q = false; }
-      else cur += ch;
-    } else if (ch === '"') q = true;
-    else if (ch === ","){ row.push(cur); cur = ""; }
-    else if (ch === "\n"){ row.push(cur); rows.push(row); row = []; cur = ""; }
-    else cur += ch;
-  }
-  if (cur.length || row.length){ row.push(cur); rows.push(row); }
-  return rows.filter(r => r.some(c => String(c).trim() !== ""));
-}
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.e1625353.js */
+function parseCSV(text){ return bvParseDelimited(text).rows; }
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.be314aa4.js */
 function guessField(h){
   const x = " " + h.toLowerCase().trim() + " ";
   if (PII_COL.test(h)) return "pii";
@@ -1566,7 +1552,7 @@ function downloadTemplate(){
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function sampleCSV(){ document.getElementById("csvText").value = SAMPLE_CSV; previewImport(); }
-function fileCSV(ev){ const f = ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { document.getElementById("csvText").value = r.result; previewImport(); }; r.readAsText(f); }
+function fileCSV(ev){ const f = ev.target.files[0]; if (!f) return; if (f.size > 2000000){ botText("That file is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches."); return; } const r = new FileReader(); r.onload = () => { document.getElementById("csvText").value = r.result; previewImport(); }; r.readAsText(f); }
 function inferStatus(raw){
   const x = (raw || "").toLowerCase().trim();
   if (/prospect/.test(x)) return "Prospect";
@@ -1582,8 +1568,8 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.e1625353.js. */
-function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim() : ""; }
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.be314aa4.js. */
+function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 function impLabelFor(r, ri){ return bvImpLabel(impCell(r, "label"), impCell(r, "name"), ri + 1); }
 function typeName(x){
   if (/annuit/i.test(x)) return "Annuity";
@@ -1617,7 +1603,7 @@ function impParts(r){
   return {type, company, name};
 }
 function shareOf(r){
-  const v = parseFloat(String(impCell(r, "share")).replace(/[^0-9.]/g, ""));
+  const v = bvParseMoney(String(impCell(r, "share")).replace(/%$/, ""));
   if (isNaN(v)) return 1;
   return v > 1 ? v / 100 : v;
 }
@@ -1629,7 +1615,7 @@ function previewImport(){
   let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
     '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + esc(h) + '</td><td>' + esc(fieldName[impFields[i]]) + '</td></tr>').join("") + '</table>';
   html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes never shown; imported cases stay in this tab only and are not saved:</p>';
-  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); return '<div class="improw">' + esc(impLabelFor(r, ri)) + ' \u00B7 ' + esc([pp.type, pp.company, pp.name].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(inferStatus(impCell(r, "status"))) + ' \u00B7 FYC ' + money(Math.round((parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0) * shareOf(r))) + '</div>'; }).join("");
+  html += impData.slice(0, 5).map((r, ri) => { const pp = impParts(r); return '<div class="improw">' + esc(impLabelFor(r, ri)) + ' \u00B7 ' + esc([pp.type, pp.company, pp.name].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(inferStatus(impCell(r, "status"))) + ' \u00B7 FYC ' + money(Math.round(bvParseMoney(impCell(r, "fyc")) * shareOf(r))) + '</div>'; }).join("");
   document.getElementById("importPreview").innerHTML = html;
   document.getElementById("importGo").textContent = "Import " + impData.length + " case" + (impData.length === 1 ? "" : "s");
   document.getElementById("importStep1").style.display = "none";
@@ -1644,8 +1630,8 @@ function doImport(){
     let age = parseInt(impCell(r, "age"), 10);
     if (isNaN(age)) { const ad = impCell(r, "appdate"); const d = ad ? new Date(ad) : null; age = d && !isNaN(d) ? Math.max(0, Math.round((Date.now() - d.getTime()) / 86400000)) : 0; }
     S.cases.push({id: Date.now() + ri, who, type: pp.type, company: pp.company, product: pp.name, status: inferStatus(impCell(r, "status")), detail: "",
-      age: age || 0, fyc: parseInt(String(impCell(r, "fyc")).replace(/[^0-9]/g, ""), 10) || 0, credits: 0,
-      size: parseInt(String(impCell(r, "size")).replace(/[^0-9]/g, ""), 10) || 0, share: shareOf(r), splits: [],
+      age: age || 0, fyc: bvParseMoney(impCell(r, "fyc")), credits: 0,
+      size: bvParseMoney(impCell(r, "size")), share: shareOf(r), splits: [],
       docs: false, funding: "", waitingOn: "", stuck: false, tasks: [], imported: true});
     added++;
   });
