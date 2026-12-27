@@ -71,7 +71,7 @@
 <link rel="stylesheet" href="app.d452f616.css">
 </head>
 <body>
-<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.5ca84bf5.js. -->
+<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.e7dbf126.js. -->
 <div id="authGate">
   <div class="gate-main">
     <div class="gate-card">
@@ -88,7 +88,7 @@
       <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
       <div class="gate-or"><span>or</span></div>
       <div id="otpStepEmail">
-        <input id="otpEmail" class="gate-input" type="email" placeholder="you@youragency.com" autocomplete="email" aria-label="Email address" onkeydown="if(event.key==='Enter')bvEmailOtpSend()">
+        <input id="otpEmail" class="gate-input" type="email" maxlength="254" placeholder="you@youragency.com" autocomplete="email" aria-label="Email address" onkeydown="if(event.key==='Enter')bvEmailOtpSend()">
         <button class="gbtn no-g" onclick="bvEmailOtpSend()">Email me a sign-in link</button>
         <p class="gate-err" id="otpEmailErr" style="display:none"></p>
       </div>
@@ -188,7 +188,7 @@
           <div class="bv-card-head">
             <h2>Pipeline</h2>
             <!-- SHARING (Stage 2, migration 0007) — History + Share.
-                 Cloud mode only: bookview-cloud.5ca84bf5.js fills and reveals
+                 Cloud mode only: bookview-cloud.e7dbf126.js fills and reveals
                  this row once the board loads. It used to sit under
                  the header as the "Your book" switcher bar; AJ (Dec 8)
                  retired the switcher — the buttons live here now, on
@@ -236,18 +236,18 @@
           <div id="pendingTasksHead" class="clear" role="status" aria-live="polite"><span class="pt-num">0</span><span class="pt-label">No pending tasks</span></div>
           <p class="card-sub">Every task across every case — the same stacks, in one list. Check one off here and it closes on the case, too. Not every task belongs to a case — pick Other or type your own label (initials only, no full names or account numbers).</p>
           <div class="qa">
-            <input id="qaText" type="text" placeholder="New task…" aria-label="New task" onkeydown="if(event.key==='Enter')quickAddTask()">
-            <input id="qaCase" type="text" list="qaCases" placeholder="Case label, Other, or your own label" aria-label="Case label, Other, or custom label for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <input id="qaText" type="text" maxlength="200" placeholder="New task…" aria-label="New task" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <input id="qaCase" type="text" maxlength="120" list="qaCases" placeholder="Case label, Other, or your own label" aria-label="Case label, Other, or custom label for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
             <datalist id="qaCases"></datalist>
             <input id="qaDate" type="date" aria-label="Due date for the new task">
             <input id="qaTime" type="time" aria-label="Due time for the new task (optional)">
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
       <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
-           not in the Vera panel. Behavior in bookview-cloud.5ca84bf5.js. -->
+           not in the Vera panel. Behavior in bookview-cloud.e7dbf126.js. -->
       <section class="va-digest" id="vaDigest" hidden aria-label="Attention items">
         <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
-             expanding on tap. Behavior in bookview-cloud.5ca84bf5.js. -->
+             expanding on tap. Behavior in bookview-cloud.e7dbf126.js. -->
         <button class="va-digest-toggle" id="vaDigestToggle" type="button"
           aria-expanded="false" aria-controls="vaDigestBody">
           <i aria-hidden="true"></i><span id="vaDigestTitle">Attention items</span>
@@ -274,7 +274,7 @@
           </div>
           <div id="licPanel-license">
           <div class="lic-form">
-            <input id="lfState" type="text" placeholder="State (e.g. Florida)" aria-label="State">
+            <input id="lfState" type="text" maxlength="60" placeholder="State (e.g. Florida)" aria-label="State">
             <input id="lfExp" type="date" aria-label="Renewal date">
             <select id="lfCE" aria-label="Continuing education (CE) status"><option value="CE complete">CE complete</option><option value="CE in progress">CE in progress</option><option value="CE outstanding">CE outstanding</option></select>
             <select id="lfResident" aria-label="Resident status"><option value="unknown">Resident?</option><option value="resident">Resident</option><option value="nonresident">Nonresident</option></select>
@@ -287,8 +287,8 @@
           <div id="licPanel-appt" hidden>
           <div class="lic-form">
             <select id="afState" aria-label="State" onchange="licSyncCounty()"></select>
-            <input id="afCarrier" type="text" placeholder="Carrier" aria-label="Carrier">
-            <span id="afCountyWrap" style="display:none"><input id="afCounty" type="text" placeholder="County (required in Florida)" aria-label="Florida county"></span>
+            <input id="afCarrier" type="text" maxlength="120" placeholder="Carrier" aria-label="Carrier">
+            <span id="afCountyWrap" style="display:none"><input id="afCounty" type="text" maxlength="80" placeholder="County (required in Florida)" aria-label="Florida county"></span>
             <input id="afExp" type="date" aria-label="Appointment expiry (optional)">
             <div class="lic-lines-pick"><span class="chip-lbl">Appointment lines (optional)</span>
             <div id="afLinesPick"></div></div>
@@ -328,7 +328,7 @@
         </div>
       </section>
 
-      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.5ca84bf5.js) -->
+      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.e7dbf126.js) -->
       <section id="view-support" style="display:none">
         <div class="card">
           <h2>Inbox</h2>
@@ -354,7 +354,7 @@
               <option value="resolved">Resolved / reopen anytime</option>
             </select>
             <div class="sup-composer">
-              <input id="supReplyText" type="text" placeholder="Message…" aria-label="Support reply message" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
+              <input id="supReplyText" type="text" maxlength="8000" placeholder="Message…" aria-label="Support reply message" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
               <button onclick="bvSupportSendReply()" aria-label="Send reply">&uarr;</button>
             </div>
             <div class="sup-actions">
@@ -374,7 +374,7 @@
       <!-- Drafts tray (Dec 16, 2026): every Vera draft still
            waiting on the agent, in one place — confirm or cancel
            without hunting through the chat. Behavior in
-           bookview-cloud.5ca84bf5.js; hidden when nothing is waiting. -->
+           bookview-cloud.e7dbf126.js; hidden when nothing is waiting. -->
       <section class="va-drafts" id="vaDrafts" hidden aria-label="Drafts waiting">
         <button class="va-drafts-toggle" id="vaDraftsToggle" type="button"
           aria-expanded="false" aria-controls="vaDraftsBody">
@@ -385,7 +385,7 @@
       </section>
       <div class="chat" id="chat"></div>
       <!-- Vera's notebook (Batch 1): durable notes Vera carries.
-           Behavior in bookview-cloud.5ca84bf5.js; hidden until the cloud
+           Behavior in bookview-cloud.e7dbf126.js; hidden until the cloud
            layer confirms the notes table answers. Phase 2 Batch 1
            (audit #1): sits ABOVE the composer, collapsed by
            default and height-capped when open, so it can never
@@ -412,7 +412,7 @@
         <span class="voice-time" id="voiceTime">0:00</span>
       </div>
       <div class="ai-input">
-        <textarea id="aiText" rows="1" placeholder="Ask Vera" autocomplete="off" aria-label="Ask Vera"></textarea>
+        <textarea id="aiText" rows="1" maxlength="8000" placeholder="Ask Vera" autocomplete="off" aria-label="Ask Vera"></textarea>
         <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
         <button class="voice-delete" id="voiceDeleteBtn" type="button" onclick="bvVoiceDelete()" aria-label="Delete dictation" title="Delete dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
         <span class="voice-spacer" aria-hidden="true"></span>
@@ -443,7 +443,7 @@
     Calendar</button>
 </nav>
 
-<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.5ca84bf5.js) -->
+<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.e7dbf126.js) -->
 <button id="bvSupportBtn" style="display:none" onclick="bvSupportToggle()" aria-label="Open support chat">
   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
   Support<span class="sup-badge" id="bvSupportBadge" style="display:none"></span>
@@ -465,7 +465,7 @@
   </div>
   <div id="bvHelpPane" class="help-pane">
     <label class="help-search-label" for="bvHelpSearch">Search help</label>
-    <input id="bvHelpSearch" class="help-search" type="search" aria-label="Search help" placeholder="Import, Vera, licenses, billing…" autocomplete="off" oninput="bvHelpFilter(this.value)">
+    <input id="bvHelpSearch" class="help-search" type="search" maxlength="200" aria-label="Search help" placeholder="Import, Vera, licenses, billing…" autocomplete="off" oninput="bvHelpFilter(this.value)">
     <div class="help-actions">
       <button onclick="bvHelpAction('import')">Import my book</button>
       <button onclick="bvHelpAction('vera')">Ask Vera</button>
@@ -486,7 +486,7 @@
     <div class="sup-ai-status" id="bvSupportAiStatus" role="status" aria-live="polite" style="display:none"></div>
     <div class="sup-err" id="bvSupportErr" role="alert" style="display:none"></div>
     <div class="sup-composer">
-      <input id="bvSupportText" type="text" placeholder="Message Support…" aria-label="Message Support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
+      <input id="bvSupportText" type="text" maxlength="8000" placeholder="Message Support…" aria-label="Message Support" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSend()">
       <button onclick="bvSupportSend()" aria-label="Send support message">&uarr;</button>
     </div>
   </div>
@@ -499,7 +499,7 @@
     <h3>Import your book</h3>
     <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b> before anything is saved. Names become first-name-and-initials labels.</p>
     <div id="importStep1">
-      <textarea id="csvText" rows="8" aria-label="Paste CSV here" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
+      <textarea id="csvText" rows="8" maxlength="2000000" aria-label="Paste CSV here" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
       <div class="imp-btns">
         <button class="btn" onclick="previewImport()">Preview import</button>
         <button class="btn ghost" onclick="document.getElementById('csvFile').click()">Choose a file…</button>
@@ -517,7 +517,7 @@
   </div>
 </div>
 
-<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.5ca84bf5.js -->
+<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.e7dbf126.js -->
 <div class="sheet-back" id="bvWelcomeBack" onclick="if(event.target===this)bvWelcomeClose()">
   <div class="sheet fr-sheet">
     <button class="bv-wx" onclick="bvWelcomeClose()" aria-label="Skip the welcome">&times;</button>
@@ -544,7 +544,7 @@
   </div>
 </div>
 
-<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.5ca84bf5.js).
+<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.e7dbf126.js).
      Owner: invite by email + role, member list, role changes, revoke.
      Members: the same list, read-only, with their own role marked. -->
 <div class="sheet-back" id="bvShareBack" onclick="if(event.target===this)bvShareClose()">
@@ -556,7 +556,7 @@
   </div>
 </div>
 
-<!-- SHARING — History (behavior in bookview-cloud.5ca84bf5.js).
+<!-- SHARING — History (behavior in bookview-cloud.e7dbf126.js).
      Recoverable only: deleted/archived cases that can be brought back. -->
 <div class="sheet-back" id="bvHistoryBack" onclick="if(event.target===this)bvHistoryClose()">
   <div class="sheet">
@@ -635,17 +635,17 @@
   <div class="sheet" id="vocabSheet"></div>
 </div>
 
-<script src="bookview-pii.e1625353.js"></script>
-<script src="app-core.a02545f8.js"></script>
+<script src="bookview-pii.be314aa4.js"></script>
+<script src="app-core.5645b993.js"></script>
 
 <script src="app-licenses.5b32bcf5.js"></script>
 <script src="app-calendar.6cc6bb26.js"></script>
-<script src="app-vera.89c63b11.js"></script>
+<script src="app-vera.a1560798.js"></script>
 <script src="app-tasks.717654d0.js"></script>
-<script src="app-import.5dea67e4.js"></script>
+<script src="app-import.116d41d5.js"></script>
 <script src="config.f0f759a5.js"></script>
 <script src="supabase.992a4d1f.js"></script>
-<script src="bookview-cloud.5ca84bf5.js"></script>
+<script src="bookview-cloud.e7dbf126.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
