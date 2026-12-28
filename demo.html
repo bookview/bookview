@@ -11,8 +11,8 @@
 <title>BookView — interactive preview</title>
 <style>
   :root{
-    --bg:#f5f5f7; --surface:#ffffff; --surface2:#ffffff; --ink:#1d1d1f; --sub:#6e6e73; --faint:#aeaeb2;
-    --hair:rgba(0,0,0,.08); --blue:#0071e3; --green:#248a3d; --amber:#d70015; --red:#d70015;
+    --bg:#f5f5f7; --surface:#ffffff; --surface2:#ffffff; --ink:#1d1d1f; --sub:#59595e; --faint:#59595e;
+    --hair:rgba(0,0,0,.08); --blue:#005bb5; --green:#1d7a36; --amber:#b00020; --red:#b00020;
     --bubble:#0a84ff; --fill:rgba(120,120,128,.10); --radius:14px;
     --shadow:none;
   }
@@ -42,8 +42,8 @@
   h2{font-size:17px;font-weight:600;letter-spacing:-.2px;margin-bottom:4px}
   .card-sub{color:var(--sub);font-size:13px;margin-bottom:16px}
   /* KPI */
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
-  @media(max-width:700px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+  @media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .kpi{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0 4px;text-align:center;}
   .kpi .num{font-size:26px;font-weight:700;letter-spacing:-.5px}
   .kpi .lbl{color:var(--sub);font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;margin-top:4px}
@@ -150,7 +150,7 @@
     .calcard.monthmode .mchip{font-size:12px}
   }
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
-  @media(max-width:900px){.cal{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:900px){.cal{grid-template-columns:repeat(2,minmax(0,1fr))}}
   .day{background:var(--bg);border:1px solid var(--hair);border-radius:14px;padding:12px;min-height:118px}
   .day.today{border-color:var(--blue);background:rgba(0,113,227,.10)}
   .day .dname{font-size:12px;font-weight:600;color:var(--faint);text-transform:uppercase;letter-spacing:.5px}
@@ -216,7 +216,7 @@
     .seg{flex-wrap:wrap}
     .cal{grid-template-columns:1fr}
     .day{min-height:0}
-    .kpis{grid-template-columns:repeat(2,1fr)}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (orientation: landscape) and (max-height: 540px){
     /* landscape phone: back to two columns, top tabs return */
@@ -237,8 +237,8 @@
      for the navigation layer (segmented bar, tab bar), 8pt spacing grid,
      44pt targets, group with space first, then separators. */
   :root{
-    --bg:#f5f5f7; --surface:#ffffff; --surface2:#ffffff; --ink:#1d1d1f; --sub:#6e6e73; --faint:#aeaeb2;
-    --hair:rgba(0,0,0,.08); --blue:#0071e3; --green:#248a3d; --amber:#d70015; --red:#d70015;
+    --bg:#f5f5f7; --surface:#ffffff; --surface2:#ffffff; --ink:#1d1d1f; --sub:#59595e; --faint:#59595e;
+    --hair:rgba(0,0,0,.08); --blue:#005bb5; --green:#1d7a36; --amber:#b00020; --red:#b00020;
     --bubble:#0a84ff; --radius:14px;
     --shadow:none;
     --track:rgba(120,120,128,.14); --fill:rgba(120,120,128,.09);
@@ -540,9 +540,9 @@
 
   /* Dec 18 overhaul: dark tokens, same system as landing/app */
   @media (prefers-color-scheme:dark){
-    :root{--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#f5f5f7;--sub:#98989f;
-      --faint:#636366;--hair:rgba(255,255,255,.12);--blue:#2997ff;
-      --green:#30d158;--amber:#ff453a;--red:#ff453a;--bubble:#0a84ff;
+    :root{--bg:#000000;--surface:#1c1c1e;--surface2:#2c2c2e;--ink:#f5f5f7;--sub:#c7c7cc;
+      --faint:#c7c7cc;--hair:rgba(255,255,255,.12);--blue:#66b3ff;
+      --green:#30d158;--amber:#ff8a80;--red:#ff8a80;--bubble:#0a84ff;
       --fill:rgba(120,120,128,.20);color-scheme:dark}
   }
 
@@ -564,7 +564,12 @@
   button.reset{display:block;width:100%}
   .dname,.dnum,.ev,.mnum,.mchip,.mmore,.dtitle,.dsub{display:block}
   button.day:focus-visible,button.mday:focus-visible,button.drow:focus-visible{outline-offset:-2px}
-</style>
+
+ /* Dec28 AA polish */ :root{--stage-gray:#59595e;--stage-blue:#005bb5;--stage-red:#b00020;--stage-green:#146c2e} @media(prefers-color-scheme:dark){:root{--stage-gray:#c7c7cc;--stage-blue:#66b3ff;--stage-red:#ff8a80;--stage-green:#30d158}}
+ .tier-badge,.btn,.filters button.active,.draft .ok,.ai-input button,.mday.today .mnum{background:#0066cc!important;color:#fff!important}
+ @media(max-width:380px){.nav-cta{gap:8px}.nav-cta .btn{padding:0 10px;font-size:12px;white-space:nowrap}.nav-cta .signin{font-size:12px}}
+ .kpis,.stats{min-width:0}.kpi,.stat{min-width:0;overflow-wrap:anywhere}.ksub,.kpi-sub,.stat{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:center}
+ </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
@@ -835,7 +840,7 @@ function save(){
     const persist = structuredClone(S);
     persist.cases = (persist.cases || []).filter(c => !c.imported);
     localStorage.setItem(DEMO_KEY, JSON.stringify(persist));
-  } catch(e){}
+  } catch(e){ if(e&&(e.name==="QuotaExceededError"||e.code===22)){var q=document.getElementById("bvQuotaAlert");if(!q){q=document.createElement("div");q.id="bvQuotaAlert";q.setAttribute("role","alert");q.style.cssText="position:fixed;left:12px;right:12px;bottom:76px;z-index:9999;background:#b00020;color:#fff;padding:14px 16px;border-radius:12px;font:600 14px/1.45 system-ui";document.body.appendChild(q)}q.textContent="\u26a0\ufe0f Demo could not save on this device: storage is full. Clear old site data to recover.";} }
 }
 function resetDemo(){ try{ localStorage.removeItem(DEMO_KEY); localStorage.removeItem("bookviewV8"); }catch(e){} location.reload(); }
 
@@ -871,7 +876,7 @@ function renderKPIs(){
   renderProduction();
 }
 const STATUSES = ["Prospect", "Submitted", "With Carrier", "Underwriting", "Awaiting Funds", "Deposited", "Delivery Pending", "Delivered", "Declined"];
-const STATUS_COLORS = {"Prospect": "#98989f", "Submitted": "#2997ff", "With Carrier": "#2997ff", "Underwriting": "#98989f", "Awaiting Funds": "#ff453a", "Deposited": "#30d158", "Delivery Pending": "#98989f", "Delivered": "#30d158", "Declined": "#ff453a"};
+const STATUS_COLORS = {"Prospect":"var(--stage-gray)","Submitted":"var(--stage-blue)","With Carrier":"var(--stage-blue)","Underwriting":"var(--stage-gray)","Awaiting Funds":"var(--stage-red)","Deposited":"var(--stage-green)","Delivery Pending":"var(--stage-gray)","Delivered":"var(--stage-green)","Declined":"var(--stage-red)"};
 const INFLIGHT = ["Prospect", "Submitted", "With Carrier", "Underwriting", "Awaiting Funds", "Delivery Pending"];
 const DONE = ["Deposited", "Delivered"];
 function statusOf(c){
@@ -1790,5 +1795,5 @@ if (chat && !chat.children.length)
   botMsg("Hi — I’m Vera. Ask me what’s stuck, what’s awaiting funds, or when a license renews — or tap a suggestion below. I draft first: nothing is saved until you confirm.");
 maybeFirstRun();
 </script>
-</body>
+<style>.wrap,.layout,.card{min-width:0;max-width:100%}.layout{grid-template-columns:minmax(0,1fr)!important}table{table-layout:fixed}.kpis{width:100%;max-width:100%;box-sizing:border-box}.kpi{min-width:0!important;overflow:hidden}.ksub{white-space:normal!important;width:100%;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;text-align:center;font-size:12px;line-height:1.3}</style></body>
 </html>

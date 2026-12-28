@@ -33,11 +33,11 @@
    red = needs you, green = clear. No purple/amber/teal/decorative. */
 :root{
   --bg:#f5f5f7; --surface:#ffffff; --surface2:#ffffff;
-  --ink:#1d1d1f; --sub:#6e6e73; --faint:#aeaeb2;
+  --ink:#1d1d1f; --sub:#59595e; --faint:#59595e;
   --hair:rgba(0,0,0,.08); --fill:rgba(120,120,128,.10);
-  --blue:#0071e3; --bubble:#0a84ff; --blue-tint:rgba(0,113,227,.10);
+  --blue:#005bb5; --bubble:#0a84ff; --blue-tint:rgba(0,113,227,.10);
   --red:#d70015; --red-tint:rgba(215,0,21,.09);
-  --green:#248a3d; --green-tint:rgba(36,138,61,.11);
+  --green:#1d7a36; --green-tint:rgba(36,138,61,.11);
   --gutter:32px; --gap:10px; --section:24px;
   --r-card:14px; --r-in:12px; --input-h:44px;
   color-scheme:light;
@@ -45,9 +45,9 @@
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#000000; --surface:#1c1c1e; --surface2:#2c2c2e;
-    --ink:#f5f5f7; --sub:#98989f; --faint:#636366;
+    --ink:#f5f5f7; --sub:#c7c7cc; --faint:#c7c7cc;
     --hair:rgba(255,255,255,.12); --fill:rgba(120,120,128,.20);
-    --blue:#2997ff; --blue-tint:rgba(41,151,255,.16);
+    --blue:#66b3ff; --blue-tint:rgba(41,151,255,.16);
     --red:#ff453a; --red-tint:rgba(255,69,58,.16);
     --green:#30d158; --green-tint:rgba(48,209,88,.16);
     color-scheme:dark;
@@ -279,7 +279,12 @@ footer a:hover{color:var(--ink)}
   html{scroll-behavior:auto}
 }
 .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-</style>
+
+ /* Dec28 AA polish */
+ .tier-badge,.btn,.filters button.active,.draft .ok,.ai-input button,.mday.today .mnum{background:#0066cc!important;color:#fff!important}
+ @media(max-width:380px){.nav-cta{gap:8px}.nav-cta .btn{padding:0 10px;font-size:12px;white-space:nowrap}.nav-cta .signin{font-size:12px}}
+ .kpis,.stats{min-width:0}.kpi,.stat{min-width:0;overflow-wrap:anywhere}.ksub,.kpi-sub,.stat{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:center}
+ </style>
 </head>
 <body>
 

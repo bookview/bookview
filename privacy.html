@@ -1,97 +1,10 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Figtree',system-ui,sans-serif;color:#323338;background:#fff;line-height:1.65;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:760px;margin:0 auto;padding:0 24px 70px}
-  nav{border-bottom:1px solid #e6e9f2;margin-bottom:44px}
-  .nav-in{max-width:760px;margin:0 auto;padding:14px 24px;display:flex;align-items:center}
-  .logo{font-size:23px;font-weight:800;color:#323338;text-decoration:none;letter-spacing:-.5px}
-  .logo span{color:#0073ea}
-  .back{margin-left:auto;color:#0073ea;text-decoration:none;font-weight:600;font-size:15px}
-  h1{font-size:36px;font-weight:800;letter-spacing:-.8px;margin-bottom:6px}
-  .meta{color:#676879;font-size:14.5px;margin-bottom:34px}
-  h2{font-size:20px;font-weight:700;margin:30px 0 8px}
-  p, li{color:#45475a;font-size:16px}
-  p{margin-bottom:12px}
-  ul{margin:0 0 12px 20px}
-  li{margin-bottom:5px}
-  .callout{background:#f6f7fb;border:1px solid #e6e9f2;border-radius:12px;padding:16px 20px;margin:18px 0}
-  footer{border-top:1px solid #e6e9f2;margin-top:48px;padding-top:20px;color:#676879;font-size:13.5px}
-  a{color:#0073ea}
-</style>
-</head>
-<body>
-<nav><div class="nav-in"><a class="logo" href="index.html">Book<span>View</span></a><a class="back" href="index.html">&larr; Back to BookView</a></div></nav>
-<div class="wrap">
-<title>Privacy Policy — BookView</title>
-<h1>Privacy Policy</h1>
-<p class="meta">BookView LLC · Last updated December 21, 2026</p>
-
-<div class="callout"><p style="margin:0"><strong>The short version:</strong> BookView is built so we never need your clients' identifying information — and we don't want it. We collect your account email, the case-status board you build, and what's needed to run Vera and billing. We don't sell personal information, and we don't run advertising trackers.</p></div>
-
-<h2>What we collect</h2>
-<ul>
-<li><strong>Account information:</strong> your name and email address, and sign-in identifiers if you use a social sign-in option.</li>
-<li><strong>Your board:</strong> the case labels, statuses, dates, task notes, license and appointment dates, and commission figures you enter, import, or confirm through Vera. Board entries use labels — an assigned number plus a first name and initials, or a nickname you choose — and never a full name.</li>
-<li><strong>Vera conversations:</strong> your messages to Vera, Vera's drafts, and the workflow preferences Vera remembers for you (for example, how you like stuck cases flagged). You can view and delete Vera's memory.</li>
-<li><strong>Usage and device data:</strong> basic logs needed to run and secure the service (pages used, timestamps, error reports).</li>
-<li><strong>Founding list:</strong> if you join the founding list, the email you submit is processed by Formspree, our form provider, and stored by us to send launch invitations.</li>
-</ul>
-
-<h2>What we deliberately do not collect</h2>
-<p>BookView is designed to operate without client personal information. Our import tools strip identifier fields before storage, and Vera refuses or redacts identifiers in messages. If client personal information is submitted despite this design, we delete or redact it when detected and do not use it for any purpose.</p>
-
-<h2>Service providers who process data for us</h2>
-<p>We use a small number of service providers (processors) to run BookView. Each processes only the data needed for its job, under its own privacy and security commitments, and none is permitted to sell your information:</p>
-<ul>
-<li><strong>Supabase</strong> — hosts our database and sign-in system. Your account information, board, Vera conversations, and task balance are stored in Supabase.</li>
-<li><strong>Formspree</strong> — processes founding-list signup submissions. The email address you submit on our website is sent to Formspree so we can receive and manage the list.</li>
-<li><strong>Stripe</strong> — processes payments (see Payments below).</li>
-<li><strong>Our AI model provider</strong> — processes Vera requests as described below, with identifiers stripped before sending.</li>
-<li><strong>Deepgram</strong> — when Deepgram voice transcription is enabled for your account, processes the audio you dictate to Vera, as described under Voice dictation below.</li>
-</ul>
-
-<h2>Payments</h2>
-<p>Payments are processed by our payment processor (Stripe). We never see or store your full card number. We keep billing records such as your plan, task balance, and transaction history.</p>
-
-<h2>How Vera processes your requests</h2>
-<p>Vera requests are processed by an AI model provider acting as our service provider. Before a request is sent, identifiers are stripped; requests contain your board's labels and status data, not client identities. Vera conversation data is not used to train models for other customers.</p>
-
-<h2>Voice dictation</h2>
-<p>If you use voice dictation to talk to Vera, your speech is transcribed in one of two ways. When Deepgram transcription is enabled for your account, the audio you dictate is streamed to Deepgram, our speech-to-text provider, and returned as text. We send every Deepgram request with its zero-retention setting (mip_opt_out), under which Deepgram does not retain your audio or transcript and does not use them to train models; limited request metadata may be kept by Deepgram for up to 90 days. If Deepgram transcription is not enabled or is unavailable, your browser's built-in speech recognition is used instead: depending on your browser, that audio may be sent to the browser vendor for transcription — for example, Chrome sends audio to Google, and Safari may use Apple's speech services — under that vendor's privacy policy.</p>
-<p>Either way, BookView does not store your audio. We receive only the resulting text in your message composer, where you can edit it before sending; once sent, it is handled like any other Vera message. Please dictate case labels and initials only — never client identifying information.</p>
-
-<h2>How we use information</h2>
-<ul>
-<li>To provide and operate BookView, including your board, Vera, and task balance.</li>
-<li>To send service emails (invitations, receipts, task and account notices, changes to these policies).</li>
-<li>To secure the service and prevent misuse.</li>
-</ul>
-<p>We do not sell personal information, share it for cross-context behavioral advertising, or use it to market third-party products.</p>
-
-<h2>Cookies</h2>
-<p>We use only the cookies and local storage needed to keep you signed in and remember your board and preferences. We do not run third-party advertising or cross-site tracking cookies.</p>
-
-<h2>Retention and deletion</h2>
-<p>Your board and account data are kept while your account is active. There is no self-service account deletion button yet: to delete your account, email <a href="mailto:support@bookview.llc">support@bookview.llc</a> from your account email address and ask for account deletion. We will verify the request, remind you to export your board first if you want a copy, and delete your account data within 30 days, except billing records we must keep for tax and accounting. Founding-list emails are kept until launch invitations are complete or you ask us to remove yours.</p>
-
-<h2>Your California privacy rights</h2>
-<p>Under the CCPA/CPRA, California residents may request to know, delete, or correct the personal information we hold about them, and to opt out of any "sale" or "sharing" — we do neither. To exercise a right, email <a href="mailto:support@bookview.llc">support@bookview.llc</a>. We will not discriminate against you for exercising a right.</p>
-
-<h2>Security</h2>
-<p>We use encryption in transit, access controls, and identifier-stripping by design. No system is perfectly secure; if a breach affecting your information occurs, we will notify you as required by law.</p>
-
-<h2>Changes and contact</h2>
-<p>Material changes to this policy will be announced by email before they take effect. Questions or requests: BookView LLC, <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
-
-<footer>BookView LLC — your whole book, one screen. &nbsp;·&nbsp; <a href="terms.html">Terms of Service</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy Policy</a></footer>
-</div>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Privacy Policy — BookView</title><style>body{font-family:system-ui,sans-serif;color:#323338;line-height:1.65;max-width:760px;margin:0 auto;padding:24px}a{color:#005bb5}.meta{color:#59595e}</style></head><body>
+<h1>Privacy Policy</h1><p class="meta">BookView · Last updated December 28, 2026 · Pending final counsel review. Entity name to be confirmed before paid launch.</p>
+<h2>What BookView is designed to store</h2><p>BookView tracks pipeline status using labels (for example, “33. Jade A A”), stages, dates, tasks, licenses, and commission figures. It is not a CRM or system of record.</p>
+<h2>Client identifiers</h2><p>Agents may paste messy notes. BookView is designed to accept that input and strip or shorten client identifiers before storage, sync, history, logs, Vera context, and retrieval. No filter is perfect; do not rely on BookView as a place to store SSNs, birth dates, policy/account numbers, health information, or full client identity records. Keep those in your CRM and carrier portals.</p>
+<h2>Account and product data</h2><p>We store account email, book membership/roles, board data you confirm, support conversations, Vera task counts, billing status from our payment processor, and operational logs needed for security and reliability.</p>
+<h2>Vera, Support, and voice</h2><p>Vera drafts changes for your confirmation. Support is a separate company-to-agent channel; support messages may be read by BookView support staff and an AI support assistant to answer or escalate. Voice dictation audio is sent to our speech provider to produce a transcript; BookView does not store the audio. Edit transcripts before sending.</p>
+<h2>Service providers</h2><p>Providers may include hosting/database, AI model, speech-to-text, email/support mailbox, transactional email, and payment processing providers. A current vendor list will be maintained for counsel and customer review before paid launch.</p>
+<h2>Retention, export, deletion</h2><p>You can export your board. Account/book deletion and retention periods will be finalized with counsel before paid launch; deleted data may persist briefly in backups before overwrite.</p>
+<h2>Security</h2><p>We use access controls and transport encryption. No system is perfectly secure. Report concerns to <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
+<p><a href="index.html">Back to BookView</a> · <a href="terms.html">Terms of Service</a></p></body></html>
