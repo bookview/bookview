@@ -68,7 +68,7 @@
 </script>
 
 
-<link rel="stylesheet" href="app.125a14d3.css">
+<link rel="stylesheet" href="app.8c73884c.css">
 </head>
 <body>
 <!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.e618550b.js. -->
@@ -198,14 +198,14 @@
             <div id="bvBookBar" style="display:none">
               <span class="bv-book-ctx" id="bvBookCtx"></span>
               <span class="bv-book-btns">
-                <button class="btn plain" onclick="bvHistoryOpen()">History</button>
-                <button class="btn plain" onclick="bvShareOpen()">Share</button>
+                <button class="btn plain bv-tool" onclick="bvHistoryOpen()" title="History — recover deleted or archived cases" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>History</span></button>
+                <button class="btn plain bv-tool" onclick="bvShareOpen()" title="Share — invite an editor or viewer" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6.3M17.5 15.3c1.7.7 2.7 2.2 3 4.7"/></svg><span>Share</span></button>
               </span>
             </div>
           </div>
           <div class="filters" id="filters"></div>
           <p class="bv-legend"><span>Next-task date:</span><span><span class="bv-dot urgent"></span>Overdue or today</span><span><span class="bv-dot soon"></span>Due within 2 days</span><span><span class="bv-dot later"></span>Later</span></p>
-          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import</button><button class="btn import-blue" onclick="downloadTemplate('csv')"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Template CSV</button><button class="btn import-blue" onclick="downloadTemplate('xlsx')">Template Excel</button><button class="btn" onclick="downloadBook('csv')"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Export CSV</button><button class="btn" onclick="downloadBook('xlsx')">Export Excel</button></div>
+          <div class="import-row"><div class="bv-data"><button class="btn plain bv-tool bv-data-btn" id="bvDataBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bvDataMenu" title="Data — import, templates, and exports" onclick="bvDataToggle(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Data</span><svg class="bv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="bv-data-menu" id="bvDataMenu" role="menu" aria-labelledby="bvDataBtn" hidden><button role="menuitem" type="button" onclick="bvDataClose();openImport()"><span>Import cases</span><small>Excel or CSV</small></button><div class="bv-data-sep" role="separator"></div><p>Templates</p><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('csv')"><span>Template</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('xlsx')"><span>Template</span><small>Excel</small></button><div class="bv-data-sep" role="separator"></div><p>Export book</p><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('csv')"><span>Export</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('xlsx')"><span>Export</span><small>Excel</small></button></div></div></div>
           <table>
             <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
             <tbody id="caseRows"></tbody>
@@ -659,5 +659,15 @@
 <script src="bookview-cloud.e618550b.js"></script>
 <script src="app-modal.dd4487ab.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+<script>
+(function(){
+  function menu(){return document.getElementById('bvDataMenu')}
+  function btn(){return document.getElementById('bvDataBtn')}
+  window.bvDataClose=function(){var m=menu(),b=btn();if(m)m.hidden=true;if(b)b.setAttribute('aria-expanded','false')};
+  window.bvDataToggle=function(e){if(e)e.stopPropagation();var m=menu(),b=btn();if(!m||!b)return;var open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){var f=m.querySelector('[role="menuitem"]');if(f)f.focus()}};
+  document.addEventListener('click',function(e){var m=menu();if(m&&!m.hidden&&!e.target.closest('.bv-data'))window.bvDataClose()});
+  document.addEventListener('keydown',function(e){var m=menu(),b=btn();if(!m||m.hidden)return;if(e.key==='Escape'){window.bvDataClose();if(b)b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var items=[].slice.call(m.querySelectorAll('[role="menuitem"]'));var i=items.indexOf(document.activeElement);var n=e.key==='ArrowDown'?(i+1)%items.length:(i-1+items.length)%items.length;items[n].focus()}});
+})();
+</script>
 </body>
 </html>
