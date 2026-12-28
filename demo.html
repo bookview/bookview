@@ -739,7 +739,7 @@
 
 <!-- IMPORT SHEET (v4.0) -->
 <div class="sheet-back" id="importBack">
-  <div class="sheet import-sheet">
+  <div class="sheet import-sheet" role="dialog" aria-modal="true" aria-label="Import your book">
     <button class="sheet-close" onclick="closeImport()" aria-label="Close importer">&times;</button>
     <h3>Import your book</h3>
     <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b>. Names become number-first labels (first name + initials, like 33. Jade A A). In this preview, imported cases stay in this tab only — they are not saved to browser storage and disappear on reload.</p>
@@ -764,7 +764,7 @@
 
 <!-- FIRST RUN (v4.0) -->
 <div class="sheet-back" id="firstrunBack">
-  <div class="sheet fr-sheet">
+  <div class="sheet fr-sheet" role="dialog" aria-modal="true" aria-label="Welcome to BookView">
     <div class="fr-logo"><img class="logo-mark" src="data:image/png;base64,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" alt="">Book<span>View</span></div>
     <h3>Your whole book. One screen.</h3>
     <p class="dim">BookView is a dashboard, not a CRM — one view across every carrier and line, and it's built not to store client identifiers. Cases are labels only, and identifier-shaped text is filtered out: a number, a first name, and initials (like 33. Jade A A). How do you want to start?</p>
@@ -778,17 +778,17 @@
 
 <!-- CASE SHEET -->
 <div class="sheet-back" id="sheetBack">
-  <div class="sheet" id="sheet"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Case details"></div>
 </div>
 
-<script src="app/bookview-pii.db5b35c5.js"></script>
+<script src="app/bookview-pii.930ee887.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.db5b35c5.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.930ee887.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -919,13 +919,24 @@ const INFLIGHT = ["Prospect", "Submitted", "With Carrier", "Underwriting", "Awai
 const DONE = ["Deposited", "Delivered"];
 function statusOf(c){
   /* Taxonomy adopted Dec 16, 2026: legacy "Pending" reads as
-     "With Carrier"; "Processing" is a phase, not a stage. */
+     "With Carrier"; unknown spellings map to a real stage so
+     their money never vanishes from phase totals. */
   const s = String((c && c.status) || "").trim();
   if (!s || /^pending$/i.test(s)) return "With Carrier";
   const hit = STATUSES.find(x => x.toLowerCase() === s.toLowerCase());
-  return hit || s;
+  if (hit) return hit;
+  const x = s.toLowerCase();
+  if (/prospect|lead|quote/.test(x)) return "Prospect";
+  if (/deposit|funded|paid/.test(x)) return "Deposited";
+  if (/delivered|in force|placed/.test(x)) return "Delivered";
+  if (/declin|not taken|freelook|withdrawn|lapsed/.test(x)) return "Declined";
+  if (/underwrit|suitab|medical|aps|exam/.test(x)) return "Underwriting";
+  if (/awaiting funds|fund|transfer|rollover/.test(x)) return "Awaiting Funds";
+  if (/deliver|issued|approved/.test(x)) return "Delivery Pending";
+  if (/submit|enroll|application taken|new business/.test(x)) return "Submitted";
+  return "With Carrier";
 }
-const myFyc = c => Math.round((c.fyc || 0) * (c.share == null ? 1 : c.share));
+const myFyc = c => Math.round((isFinite(c.fyc) ? c.fyc : 0) * Math.max(0, Math.min(1, c.share == null || !isFinite(c.share) ? 1 : c.share)));
 const BV_PHASES=[{name:"Intake",stages:["Prospect"]},{name:"Processing",stages:["Submitted","With Carrier","Underwriting"]},{name:"Closing",stages:["Awaiting Funds","Deposited","Delivery Pending","Delivered","Declined"]}];
 const commissionTimingOf=c=>["advance","delivery"].includes(c.commissionTiming)?c.commissionTiming:"unknown";
 const advanceReceivedOf=c=>c.advanceReceived==null?null:!!c.advanceReceived;
@@ -1041,14 +1052,38 @@ function renderRenewals(){
   const first = sorted[0];
   el.innerHTML = '<h3>Renewals — next 30 days</h3><p><b>' + sorted.length + ' renewal' + (sorted.length === 1 ? "" : "s") + '</b> · next ' + esc(bvLabel(first.who)) + ' · ' + esc(first.line) + ' · ' + esc(first.carrier) + ' · ' + esc(fmtDate(first.date)) + ' · ' + money(first.premium) + '/yr</p>';
 }
+/* Dialog focus management: remember opener, focus first control,
+   trap Tab inside the open sheet, return focus on close. */
+let bvLastFocus = null;
+function bvDialogOpen(backId){
+  bvLastFocus = document.activeElement;
+  const back = document.getElementById(backId);
+  const first = back.querySelector('button,input,textarea,select,a[href],[tabindex]');
+  if (first) setTimeout(() => first.focus(), 30);
+}
+function bvDialogClose(){
+  if (bvLastFocus && document.contains(bvLastFocus)) bvLastFocus.focus();
+  bvLastFocus = null;
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab") return;
+  const open = document.querySelector('.sheet-back.open [role="dialog"]');
+  if (!open) return;
+  const els = [...open.querySelectorAll('button:not([disabled]),input:not([disabled]),textarea,select,a[href],[tabindex]:not([tabindex="-1"])')]
+    .filter(el => el.offsetParent !== null || el === document.activeElement);
+  if (!els.length) return;
+  const first = els[0], last = els[els.length - 1];
+  if (e.shiftKey && (document.activeElement === first || !open.contains(document.activeElement))){ e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (document.activeElement === last || !open.contains(document.activeElement))){ e.preventDefault(); first.focus(); }
+});
 /* ============ CASE SHEET + TASK STACK ============ */
 let sheetCase = null;
 function openCase(id){
   sheetCase = S.cases.find(c => c.id === id);
   renderSheet();
-  document.getElementById("sheetBack").classList.add("open");
+  document.getElementById("sheetBack").classList.add("open"); bvDialogOpen("sheetBack");
 }
-function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; }
+function closeSheet(){ document.getElementById("sheetBack").classList.remove("open"); sheetCase = null; typeof bvDialogClose==="function"&&bvDialogClose(); }
 function dueLabel(t){
   if (!t.due) return "";
   const d = daysUntil(t.due);
@@ -1081,7 +1116,7 @@ function renderSheet(){
     c.waitingOn ? ["Waiting on", c.waitingOn] : null
   ].filter(Boolean);
   document.getElementById("sheet").innerHTML =
-    '<button class="sheet-close" onclick="closeSheet()">\u2715</button>' +
+    '<button class="sheet-close" onclick="closeSheet()" aria-label="Close case details">\u2715</button>' +
     '<h3>' + esc(bvLabel(c.who)) + (c.product ? ' \u2014 ' + esc(c.product) : '') + '</h3>' +
     '<div class="dgrid">' + rows.map(r => '<div class="dk">' + esc(r[0]) + '</div><div>' + esc(r[1]) + '</div>').join("") + '</div>' +
     (c.stuck && open.length === 0
@@ -1274,7 +1309,7 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.db5b35c5.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.930ee887.js): shorten full names to
      labels first, then strip identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1597,7 +1632,7 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.db5b35c5.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.930ee887.js */
 function guessField(h){
   /* Header aliases, order matters (Dec 27): company/product/plan/
      insurer NAME is not a client name; Comments is notes, never
@@ -1607,8 +1642,12 @@ function guessField(h){
   const raw = String(h || "").toLowerCase().trim();
   const x = " " + raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ") + " ";
   if (PII_COL.test(h)) return "pii";
+  if (/\b(client|customer|member|case|policy|account|insured|applicant)\s*(id|no|number|num|ref)\b/.test(x) || raw === "id") return "pii";
+  if (/\badvance\s*(amount|amt|\$)\b/.test(x) || /\b(commission\s*)?paid\s*date\b/.test(x) || /\bdate\s*paid\b/.test(x)) return "skip";
   if (/\b(notes?|comments?|remarks?|description|details?)\b/.test(x)) return "notes";
   if (/\b(beneficiary|spouse)\b/.test(x)) return "pii";
+  if (/\b(advance received|advance paid|commission paid|paid advance)\b/.test(x)) return "advanceReceived";
+  if (/\b(commission timing|payout timing|pay timing|advance commission|commission advance|paid on delivery|delivery commission)\b/.test(x)) return "commissionTiming";
   if (/\b(split|share)\b/.test(x) || /\bcommission\s*(%|percent|rate)\b/.test(x) || /\bagent\s*%/.test(x)) return "share";
   if (/\b(fyc|commission|comm)\b/.test(x)) return "fyc";
   if (/\b(death benefit|face amount|face|coverage amount|benefit amount|insured amount|sum assured|case size|policy size|premium|investment|amount|size)\b/.test(x) && !/\b(mode|frequency)\b/.test(x)) return "size";
@@ -1626,11 +1665,11 @@ function guessField(h){
   if (/\b(applicant|customer|insured|client|prospect|policyholder|member|owner|name)\b/.test(x)) return "name";
   return "skip";
 }
-let impHeaders = [], impData = [], impFields = [], impDelimiter = ",", impDupRemoved = 0;
+let impHeaders = [], impData = [], impFields = [], impDelimiter = ",", impDupRemoved = 0, impDupCols = [];
 let impPlanCache = null, impFilterCache = new Map();
 function impFiltered(v, cap){ const key = cap + "\u0001" + v; if (!impFilterCache.has(key)) impFilterCache.set(key, bvFilterStored(v, cap)); return impFilterCache.get(key); }
-function openImport(){ document.getElementById("importBack").classList.add("open"); document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
-function closeImport(){ document.getElementById("importBack").classList.remove("open"); }
+function openImport(){ document.getElementById("importBack").classList.add("open"); typeof bvDialogOpen==="function"&&bvDialogOpen("importBack"); document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
+function closeImport(){ document.getElementById("importBack").classList.remove("open"); typeof bvDialogClose==="function"&&bvDialogClose(); }
 function backImport(){ document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
 function downloadTemplate(){
   const csv = "Client Name,Status,Type,Company,Product,FYC,Premium/Investment Amount,Agent Share,App Date,Notes\n" +
@@ -1658,7 +1697,7 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.db5b35c5.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.930ee887.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 /* First + Middle + Last name columns combine before initials. */
 function impName(r){
@@ -1668,6 +1707,39 @@ function impName(r){
 function impLabelFor(r, ri){ return bvCapField(bvImpLabel(impCell(r, "label"), impName(r), ri + 1), 60); }
 function impMoney(r, field){ return bvParseMoney(impCell(r, field), {delimiter: impDelimiter}); }
 function shareInfo(r){ return bvParseShare(impCell(r, "share"), {delimiter: impDelimiter}); }
+function impAdvanceReceived(r){
+  const v = impCell(r, "advanceReceived").toLowerCase().trim();
+  if (/^(yes|y|true|1|received|paid)$/.test(v)) return true;
+  if (/^(no|n|false|0|not received|unpaid)$/.test(v)) return false;
+  return null;
+}
+function impCommissionTiming(r){
+  const v = impCell(r, "commissionTiming").toLowerCase();
+  const negAdvance = /\b(not|no|never|non)[- ]?(an?\s+)?(advance|upfront)\b/.test(v) || /\badvance\s*[:=]\s*(no|n|false)\b/.test(v);
+  if (/as[- ]earned|earned basis/.test(v)) return "delivery";
+  if (!negAdvance && /advance|submission|submitted|upfront/.test(v)) return "advance";
+  if (/deliver|deposit|placed|in force|as earned/.test(v)) return "delivery";
+  if (negAdvance) return "delivery";
+  if (impAdvanceReceived(r) !== null) return "advance";
+  return "unknown";
+}
+function impResolveFields(headers){
+  const fields = headers.map(guessField), warnings = [], seen = {};
+  fields.forEach((f, i) => {
+    if (f === "skip" || f === "pii" || f === "notes") return;
+    if (!(f in seen)) { seen[f] = i; return; }
+    const first = seen[f];
+    let keep = first, drop = i;
+    if (f === "fyc") {
+      const gross = j => /\b(gross|total)\b/i.test(headers[j]);
+      const net = j => /\b(net|my|agent)\b/i.test(headers[j]);
+      if (gross(i) && net(first)) { keep = i; drop = first; }
+    }
+    fields[drop] = "skip"; seen[f] = keep;
+    warnings.push('"' + headers[drop] + '" duplicates "' + headers[keep] + '" — only "' + headers[keep] + '" imports');
+  });
+  return {fields, warnings};
+}
 
 /* Age (explicit column, else days since app date) clamped 0..120. */
 function impAge(r){
@@ -1692,14 +1764,26 @@ function impDedupe(rows){
 function impPlan(){
   if (impPlanCache && impPlanCache.data === impData && impPlanCache.fields === impFields && impPlanCache.board === S.cases.map(c => c.who).join("\u0001")) return impPlanCache.plan;
   const seen = new Set(S.cases.map(c => c.who));
+  const seenLanded = new Set();
   let importable = 0, skipped = 0;
   const entries = impData.map((r, ri) => {
     const who = impLabelFor(r, ri), pp = impParts(r);
-    let skip = "";
-    if (!pp.type && !pp.company && !pp.name) skip = "no product info";
-    else if (seen.has(who)) skip = "label already on the board";
-    if (skip) skipped++; else { seen.add(who); importable++; }
-    return {r, ri, who, pp, skip, fyc: impMoney(r, "fyc"), size: impMoney(r, "size"), share: shareInfo(r), age: impAge(r), status: inferStatus(impCell(r, "status")), state: impFiltered(impCell(r, "state"), 30)};
+    const fycInfo = bvParseMoneyInfo(impCell(r, "fyc"), {delimiter: impDelimiter});
+    const sizeInfo = bvParseMoneyInfo(impCell(r, "size"), {delimiter: impDelimiter});
+    const e = {r, ri, who, pp, skip: "", fyc: fycInfo.value, size: sizeInfo.value,
+      moneyFlags: [...new Set([...fycInfo.flags, ...sizeInfo.flags])],
+      share: shareInfo(r), age: impAge(r), status: inferStatus(impCell(r, "status")),
+      commissionTiming: impCommissionTiming(r), advanceReceived: impAdvanceReceived(r),
+      state: impFiltered(impCell(r, "state"), 30)};
+    const landedKey = [impName(r).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
+      impCell(r, "label").toLowerCase(), pp.type, pp.company, pp.name, e.status,
+      e.fyc, e.size, e.share.share, e.state, e.commissionTiming,
+      e.advanceReceived, impCell(r, "appdate"), impCell(r, "age")].join("\u0001");
+    if (!pp.type && !pp.company && !pp.name) e.skip = "no product info";
+    else if (seen.has(who)) e.skip = "label already on the board";
+    else if (seenLanded.has(landedKey)) e.skip = "duplicate of another row in this import";
+    if (e.skip) skipped++; else { seen.add(who); seenLanded.add(landedKey); importable++; }
+    return e;
   });
   const plan = {entries, importable, skipped};
   impPlanCache = {data: impData, fields: impFields, board: S.cases.map(c => c.who).join("\u0001"), plan};
@@ -1753,15 +1837,24 @@ function previewImport(){
   impHeaders = rows[0];
   const deduped = impDedupe(rows.slice(1));
   impData = deduped.rows; impDupRemoved = deduped.removed;
-  impFields = impHeaders.map(guessField); impPlanCache = null; impFilterCache = new Map();
+  const resolved = impResolveFields(impHeaders);
+  impFields = resolved.fields; impDupCols = resolved.warnings;
+  impPlanCache = null; impFilterCache = new Map();
   const plan = impPlan();
-  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 number-first label (first name + initials)", firstname:"First name \u2192 initials label", middlename:"Middle name \u2192 initials label", lastname:"Last name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", appdate:"App date", age:"Age (days)", state:"State", skip:"Not imported"};
+  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 number-first label (first name + initials)", firstname:"First name \u2192 initials label", middlename:"Middle name \u2192 initials label", lastname:"Last name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", commissionTiming:"Commission timing — Advance or Delivery", advanceReceived:"Advance received — Yes or No", appdate:"App date", age:"Age (days)", state:"State", skip:"Not imported"};
   let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
     '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + esc(h) + '</td><td>' + esc(fieldName[impFields[i]]) + '</td></tr>').join("") + '</table>';
   html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes never shown; imported cases stay in this tab only and are not saved:</p>';
   html += plan.entries.slice(0, 5).map(e => { return '<div class="improw">' + esc(e.who) + ' \u00B7 ' + esc([e.pp.type, e.pp.company, e.pp.name].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(e.status) + ' \u00B7 FYC ' + money(Math.round(e.fyc * e.share.share)) + (e.skip ? ' \u00B7 <span class="dim">skipped \u2014 ' + esc(e.skip) + '</span>' : '') + '</div>'; }).join("");
   if (impDupRemoved) html += '<p class="dim" style="margin:8px 0 0">' + impDupRemoved + ' exact duplicate row' + (impDupRemoved === 1 ? "" : "s") + ' removed \u2014 each case imports once.</p>';
   if (plan.skipped) html += '<p class="dim" style="margin:8px 0 0">' + plan.skipped + ' row' + (plan.skipped === 1 ? "" : "s") + ' will be skipped (no product info, or the label is already on the board).</p>';
+  impDupCols.forEach(w => { html += '<p class="dim" style="margin:8px 0 0">Duplicate column: ' + esc(w) + '.</p>'; });
+  const moneyFlagged = plan.entries.filter(e => e.moneyFlags && e.moneyFlags.length);
+  if (moneyFlagged.length) {
+    const kinds = [...new Set(moneyFlagged.flatMap(e => e.moneyFlags))];
+    const label = {formula: "a spreadsheet formula BookView can't evaluate (imports as $0 — paste values instead)", clamped: "an amount over $1B, capped at $1B", unrecognized: "an amount BookView couldn't read (imports as $0)"};
+    html += '<p class="dim" style="margin:8px 0 0">' + moneyFlagged.length + ' row' + (moneyFlagged.length === 1 ? "" : "s") + ' had ' + kinds.map(k => label[k] || k).join("; ") + '.</p>';
+  }
   const shareAdjusted = plan.entries.filter(e => e.share.adjusted).length;
   if (shareAdjusted) html += '<p class="dim" style="margin:8px 0 0">' + shareAdjusted + ' row' + (shareAdjusted === 1 ? "" : "s") + ' had a share BookView adjusted \u2014 unrecognized counts as 100%, negative as 0%, over 100% capped at 100%.</p>';
   document.getElementById("importPreview").innerHTML = html;
@@ -1777,7 +1870,8 @@ function doImport(){
     const ri = e.ri;
     S.cases.push({id: Date.now() + ri, who: bvCapField(e.who, 60), type: e.pp.type, company: e.pp.company, product: e.pp.name, state: e.state, status: e.status, detail: "",
       age: e.age, fyc: e.fyc, credits: 0,
-      size: e.size, share: e.share.share, splits: [],
+      size: e.size, share: e.share.share, commissionTiming: e.commissionTiming,
+      advanceReceived: e.commissionTiming === "advance" ? e.advanceReceived : null, splits: [],
       docs: false, funding: "", waitingOn: "", stuck: false, tasks: [], imported: true});
     added++;
   });
@@ -1807,7 +1901,7 @@ function frChoose(mode){
   document.getElementById("firstrunBack").classList.remove("open");
   if (mode === "import") openImport();
 }
-function maybeFirstRun(){ if (!S.onboarded) document.getElementById("firstrunBack").classList.add("open"); }
+function maybeFirstRun(){ if (!S.onboarded){ document.getElementById("firstrunBack").classList.add("open"); typeof bvDialogOpen==="function"&&bvDialogOpen("firstrunBack"); } }
 
 function drawOrb(ctx, S, t){
   ctx.clearRect(0, 0, S, S);
