@@ -1,0 +1,32 @@
+# Cloudflare Pages / Netlify format. GitHub Pages IGNORES this file.
+# Activate only by moving hosting (see REPORT). Do not deploy blind:
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), geolocation=(), payment=(), microphone=(self)
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://uclbztprfbktbklqjjqf.supabase.co wss://uclbztprfbktbklqjjqf.supabase.co wss://api.deepgram.com https://formspree.io; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io; upgrade-insecure-requests
+
+/app/*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
+
+/app/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+  Service-Worker-Allowed: /app/
+
+/*.html
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=2592000
+
+/icon-*.png
+  Cache-Control: public, max-age=2592000
+
+# Hashed assets: add immutable rule per deploy pattern on host that
+# supports regex (Cloudflare: use /app/*.js is too broad because
+# sw.js/config names; keep hashed-only via Transform Rules, or
+# rename config/sw handling). Target: public, max-age=31536000, immutable
