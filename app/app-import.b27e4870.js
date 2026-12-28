@@ -51,12 +51,18 @@ function impFiltered(v, cap){
 function openImport(){ document.getElementById("importBack").classList.add("open"); document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
 function closeImport(){ document.getElementById("importBack").classList.remove("open"); }
 function backImport(){ document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
-function downloadTemplate(){
+function downloadTemplate(format){
   const csv = "Client Name,Status,Type,Company,Product,State,FYC,Premium/Investment Amount,Agent Share,App Date,Notes\n" +
     "Example Client,Awaiting Funds,Annuity,Harborlight Mutual,Index Annuity,FL,2500,100000,1,2026-11-01,\n";
   const a = document.createElement("a");
+  if(format==="xlsx"){
+    const rows=[["Client Name","Status","Type","Company","Product","State","FYC","Premium/Investment Amount","Agent Share","App Date","Notes"],["Example Client","Awaiting Funds","Annuity","Harborlight Mutual","Index Annuity","FL",2500,100000,1,"2026-11-01",""]];
+    const bytes=BVExcel.writeWorkbook([{name:"Cases",rows,types:["","","","","","","currency","currency","number","date",""]},{name:"Instructions",rows:[["BookView import"],["Use labels only. Names become first-name-and-initials; identifiers are stripped on your device."],["One header row. Dates YYYY-MM-DD. FYC and Premium are currency. Agent Share 1 = 100%."]]}]);
+    a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})); a.download="bookview-template.xlsx";
+  }else{
   a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
   a.download = "bookview-template.csv";
+  }
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
@@ -64,7 +70,7 @@ function downloadTemplate(){
    in the same de-identified format as the import template above —
    labels only, because labels are all BookView ever stores. Runs
    entirely on the device, from the board already loaded. */
-function downloadBook(){
+function downloadBook(format){
   if (!S.cases.length){ botText("Your board is empty — there's nothing to download yet. Import a CSV, load the sample book, or tell Vera to add a case first."); return; }
   const csvEsc = bvCsvCell;
   const lines = ["Client Name,Status,Type,Company,Product,State,FYC,Premium/Investment Amount,Agent Share,App Date,Notes"];
@@ -72,13 +78,46 @@ function downloadBook(){
     lines.push([c.who, statusOf(c), c.type || "", c.company || "", c.product || "", normCaseState(c.state), c.fyc || 0, c.size || 0, c.share == null ? 1 : c.share, appDateOf(c), c.detail || ""].map(csvEsc).join(","));
   });
   const a = document.createElement("a");
+  if(format==="xlsx"){
+    const rows=[["Client Name","Status","Type","Company","Product","State","FYC","Premium/Investment Amount","Agent Share","App Date","Notes"]];
+    S.cases.slice().sort((a,b)=>a.id-b.id).forEach(c=>rows.push([c.who,statusOf(c),c.type||"",c.company||"",c.product||"",normCaseState(c.state),c.fyc||0,c.size||0,c.share==null?1:c.share,appDateOf(c),c.detail||""]));
+    const stuck=S.cases.filter(c=>typeof isStuck==="function"&&isStuck(c));
+    const summary=[["Metric","Value"],["Cases",S.cases.length],["Stuck cases",stuck.length],["My FYC stuck",stuck.reduce((sum,c)=>sum+Math.round((c.fyc||0)*(c.share==null?1:c.share)),0)]];
+    const bytes=BVExcel.writeWorkbook([{name:"Cases",rows,types:["","","","","","","currency","currency","number","date",""]},{name:"Summary",rows:summary,types:["","number"]}]);
+    a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})); a.download="bookview-my-book.xlsx";
+  }else{
   a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/csv"}));
   a.download = "bookview-my-book.csv";
+  }
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 function sampleCSV(){ document.getElementById("csvText").value = SAMPLE_CSV; previewImport(); }
-function fileCSV(ev){ const f = ev.target.files[0]; if (!f) return; if (f.size > 2000000){ botText("That file is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches."); return; } const r = new FileReader(); r.onload = () => { document.getElementById("csvText").value = r.result; previewImport(); }; r.readAsText(f); }
+let bvExcelWorkbook=null;
+function chooseExcelSheet(i){
+  const sheet=bvExcelWorkbook&&bvExcelWorkbook.sheets[i]; if(!sheet)return;
+  document.getElementById("csvText").value=BVExcel.rowsToTSV(sheet.rows);
+  document.querySelectorAll("[data-excel-sheet]").forEach((b,j)=>b.setAttribute("aria-pressed",j===i?"true":"false"));
+  previewImport();
+}
+async function fileCSV(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const picker=document.getElementById("excelSheetPicker"); picker.style.display="none"; picker.innerHTML=""; bvExcelWorkbook=null;
+  if(/\.(xlsx|xlsm)$/i.test(f.name)){
+    if(f.size>5000000){botText("That Excel file is over 5 MB — BookView imports up to 5 MB / 5,000 rows at a time. Split it and import in batches.");return;}
+    try{
+      bvExcelWorkbook=await BVExcel.parse(await f.arrayBuffer());
+      const visible=bvExcelWorkbook.sheets.map((s,i)=>({s,i})).filter(x=>x.s.state!=="veryHidden");
+      picker.style.display="block";
+      picker.innerHTML='<p class="dim" style="margin:0 0 8px">Choose a sheet. Header mapping and privacy stripping happen in preview, on your device.</p>'+visible.map(x=>'<button class="btn ghost" data-excel-sheet="'+x.i+'" aria-pressed="false" onclick="chooseExcelSheet('+x.i+')">'+esc(x.s.name)+' · '+x.s.rowCount+' rows</button>').join(" ")+(bvExcelWorkbook.warnings.length?'<p class="dim">'+esc(bvExcelWorkbook.warnings.join(" "))+'</p>':"");
+      const best=visible.slice().sort((a,b)=>b.s.rowCount-a.s.rowCount)[0];
+      if(best)chooseExcelSheet(best.i);
+    }catch(e){botText(e&&e.message?e.message:"That Excel file could not be read.");}
+    return;
+  }
+  if(f.size>2000000){botText("That file is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches.");return;}
+  const r=new FileReader(); r.onload=()=>{document.getElementById("csvText").value=r.result;previewImport();}; r.readAsText(f);
+}
 function inferStatus(raw){
   const x = (raw || "").toLowerCase().trim();
   if (/prospect/.test(x)) return "Prospect";

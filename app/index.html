@@ -205,7 +205,7 @@
           </div>
           <div class="filters" id="filters"></div>
           <p class="bv-legend"><span>Next-task date:</span><span><span class="bv-dot urgent"></span>Overdue or today</span><span><span class="bv-dot soon"></span>Due within 2 days</span><span><span class="bv-dot later"></span>Later</span></p>
-          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import</button><button class="btn import-blue" onclick="downloadTemplate()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Template</button><button class="btn" onclick="downloadBook()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Export</button></div>
+          <div class="import-row"><button class="btn import-red" onclick="openImport()"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5"/><path d="M6 11l6-6 6 6"/><path d="M4 20h16"/></svg>Import</button><button class="btn import-blue" onclick="downloadTemplate('csv')"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Template CSV</button><button class="btn import-blue" onclick="downloadTemplate('xlsx')">Template Excel</button><button class="btn" onclick="downloadBook('csv')"><svg class="bic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v11"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/></svg>Export CSV</button><button class="btn" onclick="downloadBook('xlsx')">Export Excel</button></div>
           <table>
             <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
             <tbody id="caseRows"></tbody>
@@ -508,12 +508,13 @@
     <h3>Import your book</h3>
     <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b> before anything is saved. Names become first-name-and-initials labels.</p>
     <div id="importStep1">
-      <textarea id="csvText" rows="8" maxlength="2000000" aria-label="Paste CSV here" placeholder="Paste CSV here — header row first (Carrier, Product, Stage, Commission…)"></textarea>
+      <textarea id="csvText" rows="8" maxlength="2000000" aria-label="Paste CSV here" placeholder="Paste CSV/TSV here, or choose Excel/CSV — header row first (Carrier, Product, Stage, Commission…)"></textarea>
+      <div id="excelSheetPicker" style="display:none;margin:10px 0"></div>
       <div class="imp-btns">
         <button class="btn" onclick="previewImport()">Preview import</button>
         <button class="btn ghost" onclick="document.getElementById('csvFile').click()">Choose a file…</button>
         <button class="btn ghost" onclick="sampleCSV()">Try a sample CSV</button>
-        <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" style="display:none" onchange="fileCSV(event)">
+        <input type="file" id="csvFile" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" style="display:none" onchange="fileCSV(event)">
       </div>
     </div>
     <div id="importStep2" style="display:none">
@@ -651,6 +652,7 @@
 <script src="app-calendar.6cc6bb26.js"></script>
 <script src="app-vera.4032e259.js"></script>
 <script src="app-tasks.78cfcb37.js"></script>
+<script src="app-excel.js"></script>
 <script src="app-import.b27e4870.js"></script>
 <script src="config.f0f759a5.js"></script>
 <script src="supabase.992a4d1f.js"></script>
