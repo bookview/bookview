@@ -72,10 +72,10 @@
 </script>
 
 
-<link rel="stylesheet" href="app.eaa976e7.css">
+<link rel="stylesheet" href="app.ca01e330.css">
 </head>
 <body>
-<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.e618550b.js. -->
+<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.0bcf9a37.js. -->
 <div id="authGate">
   <div class="gate-main">
     <div class="gate-card">
@@ -192,7 +192,7 @@
           <div class="bv-card-head">
             <h2>Pipeline</h2>
             <!-- SHARING (Stage 2, migration 0007) — History + Share.
-                 Cloud mode only: bookview-cloud.e618550b.js fills and reveals
+                 Cloud mode only: bookview-cloud.0bcf9a37.js fills and reveals
                  this row once the board loads. It used to sit under
                  the header as the "Your book" switcher bar; AJ (Dec 8)
                  retired the switcher — the buttons live here now, on
@@ -221,16 +221,21 @@
           </div>
           <div class="case-list" id="caseList"></div>
         </div>
-        <div class="card">
-          <h2>Production</h2>
-          <p class="card-sub">Deposited + delivered business, by quarter — your share of FYC.</p>
-          <div id="production"></div>
-        </div>
-        <div class="card">
-          <h2>Renewals — next 30 days</h2>
-          <p class="card-sub">Policies coming due, before they lapse.</p>
-          <div id="renewals"></div>
-        </div>
+        <section class="bv-commission" aria-label="Pending commission by phase">
+          <div class="bv-commission-head">
+            <div><h2>Pending commission</h2><p>Your share of FYC, by phase. Advance timing is not the same as money received.</p></div>
+            <div class="bv-commission-legend" aria-label="Commission timing legend">
+              <span><i class="advance"></i>Advance at submission</span>
+              <span><i class="delivery"></i>Paid on delivery</span>
+              <span><i class="unknown"></i>Timing not set</span>
+            </div>
+          </div>
+          <div id="commissionPhases" class="bv-commission-grid"></div>
+          <div class="bv-commission-foot">
+            <div id="production"></div>
+            <div id="renewals"></div>
+          </div>
+        </section>
       </section>
 
       <!-- TASKS -->
@@ -248,10 +253,10 @@
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
       <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
-           not in the Vera panel. Behavior in bookview-cloud.e618550b.js. -->
+           not in the Vera panel. Behavior in bookview-cloud.0bcf9a37.js. -->
       <section class="va-digest" id="vaDigest" hidden aria-label="Attention items">
         <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
-             expanding on tap. Behavior in bookview-cloud.e618550b.js. -->
+             expanding on tap. Behavior in bookview-cloud.0bcf9a37.js. -->
         <button class="va-digest-toggle" id="vaDigestToggle" type="button"
           aria-expanded="false" aria-controls="vaDigestBody">
           <i aria-hidden="true"></i><span id="vaDigestTitle">Attention items</span>
@@ -332,7 +337,7 @@
         </div>
       </section>
 
-      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.e618550b.js) -->
+      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.0bcf9a37.js) -->
       <section id="view-support" style="display:none">
         <div class="card">
           <h2>Inbox</h2>
@@ -378,7 +383,7 @@
       <!-- Drafts tray (Dec 16, 2026): every Vera draft still
            waiting on the agent, in one place — confirm or cancel
            without hunting through the chat. Behavior in
-           bookview-cloud.e618550b.js; hidden when nothing is waiting. -->
+           bookview-cloud.0bcf9a37.js; hidden when nothing is waiting. -->
       <section class="va-drafts" id="vaDrafts" hidden aria-label="Drafts waiting">
         <button class="va-drafts-toggle" id="vaDraftsToggle" type="button"
           aria-expanded="false" aria-controls="vaDraftsBody">
@@ -389,7 +394,7 @@
       </section>
       <div class="chat" id="chat"></div>
       <!-- Vera's notebook (Batch 1): durable notes Vera carries.
-           Behavior in bookview-cloud.e618550b.js; hidden until the cloud
+           Behavior in bookview-cloud.0bcf9a37.js; hidden until the cloud
            layer confirms the notes table answers. Phase 2 Batch 1
            (audit #1): sits ABOVE the composer, collapsed by
            default and height-capped when open, so it can never
@@ -447,7 +452,7 @@
     Calendar</button>
 </nav>
 
-<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.e618550b.js) -->
+<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.0bcf9a37.js) -->
 <button id="bvSupportBtn" style="display:none" onclick="bvSupportToggle()" aria-label="Open support chat">
   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
   Support<span class="sup-badge" id="bvSupportBadge" style="display:none"></span>
@@ -531,7 +536,7 @@
   </div>
 </div>
 
-<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.e618550b.js -->
+<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.0bcf9a37.js -->
 <div class="sheet-back" id="bvWelcomeBack">
   <div class="sheet fr-sheet">
     <button class="bv-wx" onclick="bvWelcomeClose()" aria-label="Skip the welcome">&times;</button>
@@ -558,7 +563,7 @@
   </div>
 </div>
 
-<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.e618550b.js).
+<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.0bcf9a37.js).
      Owner: invite by email + role, member list, role changes, revoke.
      Members: the same list, read-only, with their own role marked. -->
 <div class="sheet-back" id="bvShareBack">
@@ -570,7 +575,7 @@
   </div>
 </div>
 
-<!-- SHARING — History (behavior in bookview-cloud.e618550b.js).
+<!-- SHARING — History (behavior in bookview-cloud.0bcf9a37.js).
      Recoverable only: deleted/archived cases that can be brought back. -->
 <div class="sheet-back" id="bvHistoryBack">
   <div class="sheet">
@@ -649,18 +654,18 @@
   <div class="sheet" id="vocabSheet"></div>
 </div>
 
-<script src="bookview-pii.1e67eb79.js"></script>
-<script src="app-core.2db79ffc.js"></script>
+<script src="bookview-pii.db5b35c5.js"></script>
+<script src="app-core.19e7d8ab.js"></script>
 
 <script src="app-licenses.dd41d202.js"></script>
 <script src="app-calendar.6cc6bb26.js"></script>
-<script src="app-vera.4032e259.js"></script>
+<script src="app-vera.9045d559.js"></script>
 <script src="app-tasks.78cfcb37.js"></script>
 <script src="app-excel.611b48dd.js"></script>
-<script src="app-import.b27e4870.js"></script>
+<script src="app-import.2b0aec05.js"></script>
 <script src="config.f0f759a5.js"></script>
 <script src="supabase.992a4d1f.js"></script>
-<script src="bookview-cloud.e618550b.js"></script>
+<script src="bookview-cloud.0bcf9a37.js"></script>
 <script src="app-modal.dd4487ab.js"></script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 <script>
