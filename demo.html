@@ -573,7 +573,40 @@
  .tier-badge,.btn,.filters button.active,.draft .ok,.ai-input button,.mday.today .mnum{background:#0066cc!important;color:#fff!important}
  @media(max-width:380px){.nav-cta{gap:8px}.nav-cta .btn{padding:0 10px;font-size:12px;white-space:nowrap}.nav-cta .signin{font-size:12px}}
  .kpis,.stats{min-width:0}.kpi,.stat{min-width:0;overflow-wrap:anywhere}.ksub,.kpi-sub,.stat{max-width:100%;overflow-wrap:anywhere;white-space:normal;text-align:center}
- </style>
+ /* Pending commission by phase (Dec 28) */
+.bv-commission{margin-top:18px}
+.bv-commission-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:12px}
+.bv-commission-head h2{font-size:17px;letter-spacing:-.015em}
+.bv-commission-head p{font-size:13px;color:var(--sub);line-height:1.45;margin-top:4px}
+.bv-commission-legend{display:flex;gap:14px;flex-wrap:wrap;justify-content:flex-end;font-size:12px;color:var(--sub)}
+.bv-commission-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bv-commission-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.bv-commission-legend .advance,.bv-comm-row .advance{background:var(--blue)}
+.bv-commission-legend .delivery,.bv-comm-row .delivery{background:var(--green)}
+.bv-commission-legend .unknown,.bv-comm-row .unknown{background:var(--faint)}
+.bv-commission-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.bv-comm-card{background:var(--surface);border:1px solid var(--hair);border-radius:var(--radius);padding:18px;min-width:0}
+.bv-comm-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.bv-comm-top h3{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.bv-comm-count{font-size:12px;color:var(--sub);white-space:nowrap}
+.bv-comm-total{font-size:30px;font-weight:750;letter-spacing:-.035em;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums}
+.bv-comm-total small{font-size:12px;font-weight:600;letter-spacing:0;color:var(--sub)}
+.bv-comm-bar{display:flex;height:7px;border-radius:999px;overflow:hidden;background:var(--fill);margin:14px 0 6px}
+.bv-comm-bar span{min-width:0}
+.bv-comm-bar .advance{background:var(--blue)}.bv-comm-bar .delivery{background:var(--green)}.bv-comm-bar .unknown{background:var(--faint)}
+.bv-comm-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:9px 0;border-top:1px solid var(--hair);font-size:13px}
+.bv-comm-row i{width:9px;height:9px;border-radius:50%;align-self:center}
+.bv-comm-row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bv-comm-row small{display:block;color:var(--sub);font-size:12px;line-height:1.35;margin-top:2px}
+.bv-comm-note{font-size:12px;color:var(--sub);line-height:1.45;padding-top:10px;border-top:1px solid var(--hair)}
+.bv-commission-foot{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:14px;background:var(--surface);border:1px solid var(--hair);border-radius:var(--radius);padding:14px 18px}
+.bv-commission-foot h3{font-size:13px;font-weight:700}
+.bv-commission-foot p{font-size:13px;color:var(--sub);line-height:1.45;margin-top:3px}
+.bv-commission-foot b{color:var(--ink);font-variant-numeric:tabular-nums}
+@media(max-width:900px){.bv-commission-grid{grid-template-columns:1fr;gap:12px}.bv-commission-head{align-items:flex-start;flex-direction:column}.bv-commission-legend{justify-content:flex-start}}
+@media(max-width:620px){.bv-commission-foot{grid-template-columns:1fr;gap:12px}.bv-comm-card{padding:16px}.bv-comm-total{font-size:27px}}
+
+</style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
@@ -610,16 +643,12 @@
           </table>
           <div class="case-list" id="caseList"></div>
         </div>
-        <div class="card">
-          <h2>Production</h2>
-          <p class="card-sub">Deposited + delivered business, by quarter — your share of FYC.</p>
-          <div id="production"></div>
-        </div>
-        <div class="card">
-          <h2>Renewals — next 30 days</h2>
-          <p class="card-sub">Policies coming due, before they lapse.</p>
-          <div id="renewals"></div>
-        </div>
+        <section class="bv-commission" aria-label="Pending commission by phase">
+          <div class="bv-commission-head"><div><h2>Pending commission</h2><p>Your share of FYC, by phase. Advance timing is not the same as money received.</p></div>
+          <div class="bv-commission-legend"><span><i class="advance"></i>Advance at submission</span><span><i class="delivery"></i>Paid on delivery</span><span><i class="unknown"></i>Timing not set</span></div></div>
+          <div id="commissionPhases" class="bv-commission-grid"></div>
+          <div class="bv-commission-foot"><div id="production"></div><div id="renewals"></div></div>
+        </section>
       </section>
 
       <!-- TASKS -->
@@ -752,14 +781,14 @@
   <div class="sheet" id="sheet"></div>
 </div>
 
-<script src="app/bookview-pii.1e67eb79.js"></script>
+<script src="app/bookview-pii.db5b35c5.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.1e67eb79.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.db5b35c5.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -825,6 +854,11 @@ const SEED = {
   ]
 };
 
+SEED.cases.forEach((c,i) => {
+  c.commissionTiming = i % 3 === 0 ? "advance" : i % 3 === 1 ? "delivery" : "unknown";
+  c.advanceReceived = c.commissionTiming === "advance" && !["Prospect","Submitted"].includes(c.status) ? i % 2 === 0 : null;
+  if (c.status === "Prospect" && !c.fyc) c.fyc = 8400;
+});
 /* ============ STATE ============ */
 let S;
 const DEMO_KEY = "bookviewDemoV9";
@@ -892,6 +926,10 @@ function statusOf(c){
   return hit || s;
 }
 const myFyc = c => Math.round((c.fyc || 0) * (c.share == null ? 1 : c.share));
+const BV_PHASES=[{name:"Intake",stages:["Prospect"]},{name:"Processing",stages:["Submitted","With Carrier","Underwriting"]},{name:"Closing",stages:["Awaiting Funds","Deposited","Delivery Pending","Delivered","Declined"]}];
+const commissionTimingOf=c=>["advance","delivery"].includes(c.commissionTiming)?c.commissionTiming:"unknown";
+const advanceReceivedOf=c=>c.advanceReceived==null?null:!!c.advanceReceived;
+function commissionPhaseSummary(){return BV_PHASES.map(ph=>{const rows=S.cases.filter(c=>ph.stages.includes(statusOf(c)));const pending=rows.filter(c=>INFLIGHT.includes(statusOf(c)));const earned=rows.filter(c=>DONE.includes(statusOf(c)));const sum=list=>list.reduce((a,c)=>a+myFyc(c),0);const advance=pending.filter(c=>commissionTimingOf(c)==="advance");return{name:ph.name,pending,earned,total:sum(pending),earnedTotal:sum(earned),advance:sum(advance),advanceReceived:sum(advance.filter(c=>advanceReceivedOf(c)===true)),advanceExpected:sum(advance.filter(c=>advanceReceivedOf(c)!==true)),delivery:sum(pending.filter(c=>commissionTimingOf(c)==="delivery")),unknown:sum(pending.filter(c=>commissionTimingOf(c)==="unknown"))};});}
 function appDateOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function quarterOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return "Q" + (Math.floor(d.getMonth() / 3) + 1) + " " + d.getFullYear(); }
 function qKey(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() * 10 + Math.floor(d.getMonth() / 3) + 1; }
@@ -965,20 +1003,44 @@ function renderCases(){
   ).join("") : '<div class="dim" style="padding:18px 4px">Nothing here under this filter.</div>';
 }
 function renderProduction(){
+  const grid = document.getElementById("commissionPhases");
+  if (grid) {
+    const notes = {
+      Intake: "Nothing is submitted yet. Advance cases pay when the application goes in; delivery cases wait until delivery/deposit.",
+      Processing: "Submitted does not automatically mean paid. Only advances marked received count as received.",
+      Closing: "Awaiting Funds and Delivery Pending are still pending. Deposited/Delivered move to Production below."
+    };
+    grid.innerHTML = commissionPhaseSummary().map(ph => {
+      const pct = v => ph.total > 0 ? Math.max(0, Math.min(100, v / ph.total * 100)) : 0;
+      const advanceSub = ph.name === "Intake"
+        ? "Pays when submitted"
+        : money(ph.advanceReceived) + " received · " + money(ph.advanceExpected) + " not marked received";
+      return '<article class="bv-comm-card" aria-label="' + esc(ph.name) + ' pending commission">' +
+        '<div class="bv-comm-top"><h3>' + esc(ph.name) + '</h3><span class="bv-comm-count">' + ph.pending.length + ' pending case' + (ph.pending.length === 1 ? "" : "s") + '</span></div>' +
+        '<div class="bv-comm-total">' + money(ph.total) + ' <small>pending my FYC</small></div>' +
+        '<div class="bv-comm-bar" aria-hidden="true"><span class="advance" style="width:' + pct(ph.advance) + '%"></span><span class="delivery" style="width:' + pct(ph.delivery) + '%"></span><span class="unknown" style="width:' + pct(ph.unknown) + '%"></span></div>' +
+        '<div class="bv-comm-row"><i class="advance"></i><span>Advance at submission<small>' + esc(advanceSub) + '</small></span><b>' + money(ph.advance) + '</b></div>' +
+        '<div class="bv-comm-row"><i class="delivery"></i><span>Paid on delivery<small>Not paid until delivered/deposited</small></span><b>' + money(ph.delivery) + '</b></div>' +
+        '<div class="bv-comm-row"><i class="unknown"></i><span>Timing not set<small>Set it in Edit or tell Vera</small></span><b>' + money(ph.unknown) + '</b></div>' +
+        (ph.name === "Closing" && ph.earned.length ? '<div class="bv-comm-note"><b>' + money(ph.earnedTotal) + '</b> already deposited/delivered across ' + ph.earned.length + ' case' + (ph.earned.length === 1 ? "" : "s") + ' — counted in Production, not pending.</div>' : '<div class="bv-comm-note">' + esc(notes[ph.name]) + '</div>') +
+        '</article>';
+    }).join("");
+  }
   const el = document.getElementById("production"); if (!el) return;
-  const done = S.cases.filter(c => DONE.includes(statusOf(c)));
-  if (!done.length) { el.innerHTML = '<div class="dim" style="padding:6px 2px">Nothing deposited or delivered yet.</div>'; return; }
-  const byQ = {};
-  done.forEach(c => { const q = quarterOf(c); byQ[q] = byQ[q] || {n:0, mine:0, size:0, key:qKey(c), open:0}; byQ[q].n++; byQ[q].mine += myFyc(c); byQ[q].size += (c.size || 0); if (!c.postDocs) byQ[q].open++; });
-  const qs = Object.keys(byQ).sort((a,b) => byQ[b].key - byQ[a].key);
-  el.innerHTML = qs.map(q => '<div class="renew-row"><span><span class="who">' + esc(q) + '</span> <span class="dim">' + byQ[q].n + ' case' + (byQ[q].n > 1 ? "s" : "") + ' \u00B7 ' + money(byQ[q].size) + ' in case size' + (byQ[q].open ? ' \u00B7 ' + byQ[q].open + ' awaiting post-delivery filing' : '') + '</span></span><span class="dim">' + money(byQ[q].mine) + ' FYC</span></div>').join("");
+  const done = S.cases.filter(c => !c.archivedAt && !c.deletedAt && DONE.includes(statusOf(c)));
+  const q = quarterOf({age: 0});
+  const qDone = done.filter(c => quarterOf(c) === q);
+  const mine = qDone.reduce((a,c) => a + myFyc(c), 0);
+  const open = done.filter(c => !c.postDocs).length;
+  el.innerHTML = '<h3>Production · ' + esc(q) + '</h3><p><b>' + money(mine) + ' my FYC</b> deposited/delivered · ' + qDone.length + ' case' + (qDone.length === 1 ? "" : "s") + (open ? ' · ' + open + ' awaiting post-delivery filing' : '') + '</p>';
 }
 function renderRenewals(){
-  document.getElementById("renewals").innerHTML = S.renewals.length ? S.renewals.map(r =>
-    '<div class="renew-row"><span><span class="who">' + esc(bvLabel(r.who)) + '</span> <span class="dim">' + esc(r.line) + ' · ' + esc(r.carrier) + '</span></span>' +
-    '<span class="dim">' + fmtDate(r.date) + ' · ' + money(r.premium) + '/yr</span></div>').join("") : '<div class="dim" style="padding:6px 2px">No renewals in the next 30 days.</div>';
+  const el = document.getElementById("renewals"); if (!el) return;
+  if (!S.renewals.length) { el.innerHTML = '<h3>Renewals — next 30 days</h3><p>No renewals in the next 30 days.</p>'; return; }
+  const sorted = S.renewals.slice().sort((a,b) => String(a.date).localeCompare(String(b.date)));
+  const first = sorted[0];
+  el.innerHTML = '<h3>Renewals — next 30 days</h3><p><b>' + sorted.length + ' renewal' + (sorted.length === 1 ? "" : "s") + '</b> · next ' + esc(bvLabel(first.who)) + ' · ' + esc(first.line) + ' · ' + esc(first.carrier) + ' · ' + esc(fmtDate(first.date)) + ' · ' + money(first.premium) + '/yr</p>';
 }
-
 /* ============ CASE SHEET + TASK STACK ============ */
 let sheetCase = null;
 function openCase(id){
@@ -1010,6 +1072,7 @@ function renderSheet(){
     ["App date", fmtDate(appDateOf(c)) + " \u00B7 " + c.age + " days in flight"],
     c.size ? ["Case size", money(c.size)] : null,
     ["FYC", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round((c.share == null ? 1 : c.share) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
+    ["Commission timing", commissionTimingOf(c)==="advance" ? "Advance at submission — " + (advanceReceivedOf(c)===true?"received":"not marked received") : commissionTimingOf(c)==="delivery" ? "Paid on delivery/deposit" : "Timing not set"],
     splits ? ["Split with", splits] : null,
     c.exam ? ["Medical exam", fmtDate(c.exam)] : null,
     ["Case files", c.docs ? "\u2713 In cloud storage" : "Not filed yet"],
@@ -1211,7 +1274,7 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.1e67eb79.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.db5b35c5.js): shorten full names to
      labels first, then strip identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1361,7 +1424,7 @@ function handleAI(raw){
     const pend = S.cases.filter(c => INFLIGHT.includes(statusOf(c)));
     const pending = pend.reduce((a,c) => a + myFyc(c), 0);
     const stuckM = pend.filter(c => c.stuck).reduce((a,c) => a + myFyc(c), 0);
-    botMsg("Your commissions pending: " + money(pending) + " (your share) across " + pend.length + " in-flight cases — " + money(stuckM) + " of it is stuck.");
+    botMsg("Your commissions pending: " + money(pending) + " (your share) across " + pend.length + " in-flight cases — " + money(stuckM) + " of it is stuck. " + commissionPhaseSummary().map(ph=>ph.name+" "+money(ph.total)+" ("+money(ph.advance)+" advance, "+money(ph.advanceReceived)+" received; "+money(ph.delivery)+" on delivery; "+money(ph.unknown)+" timing not set)").join("; ") + ".");
     return;
   }
   if (/help|what can you/.test(t)) {
@@ -1534,7 +1597,7 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.1e67eb79.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.db5b35c5.js */
 function guessField(h){
   /* Header aliases, order matters (Dec 27): company/product/plan/
      insurer NAME is not a client name; Comments is notes, never
@@ -1595,7 +1658,7 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.1e67eb79.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.db5b35c5.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 /* First + Middle + Last name columns combine before initials. */
 function impName(r){
