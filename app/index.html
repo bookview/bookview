@@ -654,15 +654,15 @@
   <div class="sheet" id="vocabSheet"></div>
 </div>
 
-<script src="bookview-pii.db5b35c5.js"></script>
-<script src="app-core.19e7d8ab.js"></script>
+<script src="bookview-pii.930ee887.js"></script>
+<script src="app-core.8fe0c56c.js"></script>
 
 <script src="app-licenses.dd41d202.js"></script>
 <script src="app-calendar.6cc6bb26.js"></script>
 <script src="app-vera.9045d559.js"></script>
 <script src="app-tasks.78cfcb37.js"></script>
-<script src="app-excel.611b48dd.js"></script>
-<script src="app-import.2b0aec05.js"></script>
+<script src="app-excel.ce610bae.js"></script>
+<script src="app-import.3111972d.js"></script>
 <script src="config.f0f759a5.js"></script>
 <script src="supabase.992a4d1f.js"></script>
 <script src="bookview-cloud.0bcf9a37.js"></script>
@@ -672,7 +672,7 @@
 (function(){
   function menu(){return document.getElementById('bvDataMenu')}
   function btn(){return document.getElementById('bvDataBtn')}
-  window.bvDataClose=function(){var m=menu(),b=btn();if(m)m.hidden=true;if(b)b.setAttribute('aria-expanded','false')};
+  window.bvDataClose=function(){var m=menu(),b=btn();if(m&&b&&m.contains(document.activeElement))b.focus();if(m)m.hidden=true;if(b)b.setAttribute('aria-expanded','false')};
   window.bvDataToggle=function(e){if(e)e.stopPropagation();var m=menu(),b=btn();if(!m||!b)return;var open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){var f=m.querySelector('[role="menuitem"]');if(f)f.focus()}};
   document.addEventListener('click',function(e){var m=menu();if(m&&!m.hidden&&!e.target.closest('.bv-data'))window.bvDataClose()});
   document.addEventListener('keydown',function(e){var m=menu(),b=btn();if(!m||m.hidden)return;if(e.key==='Escape'){window.bvDataClose();if(b)b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var items=[].slice.call(m.querySelectorAll('[role="menuitem"]'));var i=items.indexOf(document.activeElement);var n=e.key==='ArrowDown'?(i+1)%items.length:(i-1+items.length)%items.length;items[n].focus()}});
