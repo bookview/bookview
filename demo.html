@@ -781,14 +781,14 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Case details"></div>
 </div>
 
-<script src="app/bookview-pii.5320b49f.js"></script>
+<script src="app/bookview-pii.0947178c.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.5320b49f.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.0947178c.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -1309,7 +1309,7 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.5320b49f.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.0947178c.js): shorten full names to
      labels first, then strip identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1632,7 +1632,7 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.5320b49f.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.0947178c.js */
 function guessField(h){
   /* Header aliases, order matters (Dec 27): company/product/plan/
      insurer NAME is not a client name; Comments is notes, never
@@ -1697,7 +1697,7 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.5320b49f.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.0947178c.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 /* First + Middle + Last name columns combine before initials. */
 function impName(r){
@@ -1757,14 +1757,106 @@ function impDedupe(rows){
   });
   return {rows: out, removed};
 }
+
+/* Stage provenance: missing/unrecognized stage still lands With
+   Carrier (the board has no "unknown" stage), but it is a
+   DISCLOSED default — preview counts it and the user confirms
+   or fixes the file. Never a silent invention. Explicit legacy
+   "Pending" / "With Carrier" is a stated stage, not a default. */
+function impStatusInfo(raw){
+  const x = (raw || "").toLowerCase().trim();
+  const known = /prospect|deposit|delivered|declin|not taken|freelook|underwrit|suitab|fund|financ|transfer|onboard|deliver|issued|submit|enroll|pending|with carrier|in force|placed|approved|quote|lead/.test(x);
+  return {status: inferStatus(raw), defaulted: !known};
+}
+/* Dedupe normalization (Dec 28 evening stress): company/product
+   case, punctuation, corporate suffixes, and app-date format
+   ("2026-11-01" vs "11/01/2026") used to defeat the landed key
+   and double-import / double-count FYC. */
+function impNormText(v){
+  return String(v || "").toLowerCase().replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ").trim()
+    .replace(/\s+(inc|llc|corp|corporation|company|co|ltd|lp|llp)$/, "");
+}
+function impStem(who){
+  return impNormText(String(who || "").replace(/^\d{1,5}\.?\s+/, "").replace(/\s+\d{1,5}$/, ""));
+}
+function impCanonDate(raw){
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  let y, mo, d, m;
+  if ((m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/))) { mo = +m[1]; d = +m[2]; y = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[ -]([A-Za-z]{3,9})[ -](\d{4})/))) {
+    d = +m[1]; mo = MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1; y = +m[3];
+  } else if ((m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/))) {
+    mo = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1; d = +m[2]; y = +m[3];
+  } else if (/^\d{5}$/.test(s) && +s >= 20000 && +s <= 80000) {
+    const dt = new Date(Date.UTC(1899, 11, 30) + (+s) * 86400000);
+    return dt.toISOString().slice(0, 10);
+  } else return impNormText(s);
+  if (!mo || mo > 12 || !d || d > 31) return impNormText(s);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d)
+    return impNormText(s);
+  return dt.toISOString().slice(0, 10);
+}
+function impStateCodeOf(v){
+  if (v && typeof v === "object") return String(v.code || "").toUpperCase();
+  const s = String(v || "").trim();
+  if (/^[A-Za-z]{2}$/.test(s)) return s.toUpperCase();
+  const i = STATES.findIndex(x => x.toLowerCase() === s.toLowerCase());
+  return i >= 0 ? s.slice(0, 2).toUpperCase() : impNormText(s);
+}
+/* Re-import against the board: label numbers are row-position
+   artifacts, so match on label STEM + landed fields, not the
+   exact who. A same-stem board case with no distinguishing
+   fields (sparse/manual) blocks; a same-stem case whose
+   company/product/FYC/size conflict is a genuinely different
+   case and imports. */
+function impBoardByStem(){
+  const map = new Map();
+  (S.cases || []).forEach(c => {
+    const stem = impStem(c.who);
+    if (!stem) return;
+    if (!map.has(stem)) map.set(stem, []);
+    map.get(stem).push(c);
+  });
+  return map;
+}
+function impBoardDupe(boardByStem, e, pp){
+  const list = boardByStem.get(impStem(e.who)) || [];
+  for (const c of list) {
+    const pairs = [
+      [impNormText(pp.company), impNormText(c.company)],
+      [impNormText(pp.name), impNormText(c.product)],
+      [impNormText(pp.type), impNormText(c.type)],
+    ];
+    let matches = 0, conflicts = 0;
+    pairs.forEach(([a, b]) => { if (a && b) { if (a === b) matches++; else conflicts++; } });
+    [[e.fyc, c.fyc], [e.size, c.size]].forEach(([a, b]) => {
+      if (a && b) { if (Math.abs(a - b) < 0.005) matches++; else conflicts++; }
+    });
+    const sparse = !impNormText(c.company) && !impNormText(c.product) &&
+      !impNormText(c.type) && !c.fyc && !c.size;
+    if (sparse) return true;
+    if (!conflicts && matches >= 2) return true;
+  }
+  return false;
+}
+function impBoardSig(){
+  return (S.cases || []).map(c => [c.who, c.type, c.company, c.product,
+    c.status, c.fyc, c.size, c.share, c.state].join("\u0002")).join("\u0001");
+}
+
 /* One plan for preview + import so the preview count is the
    import count: rows with no product info, or a label already
    on the board / earlier in this batch, are counted as skipped
    in both places. */
 function impPlan(){
-  if (impPlanCache && impPlanCache.data === impData && impPlanCache.fields === impFields && impPlanCache.board === S.cases.map(c => c.who).join("\u0001")) return impPlanCache.plan;
+  if (impPlanCache && impPlanCache.data === impData && impPlanCache.fields === impFields && impPlanCache.board === impBoardSig()) return impPlanCache.plan;
   const seen = new Set(S.cases.map(c => c.who));
   const seenLanded = new Set();
+  const boardByStem = impBoardByStem();
   let importable = 0, skipped = 0;
   const entries = impData.map((r, ri) => {
     const who = impLabelFor(r, ri), pp = impParts(r);
@@ -1772,21 +1864,24 @@ function impPlan(){
     const sizeInfo = bvParseMoneyInfo(impCell(r, "size"), {delimiter: impDelimiter});
     const e = {r, ri, who, pp, skip: "", fyc: fycInfo.value, size: sizeInfo.value,
       moneyFlags: [...new Set([...fycInfo.flags, ...sizeInfo.flags])],
-      share: shareInfo(r), age: impAge(r), status: inferStatus(impCell(r, "status")),
+      share: shareInfo(r), age: impAge(r), status: impStatusInfo(impCell(r, "status")).status,
+      statusDefaulted: impStatusInfo(impCell(r, "status")).defaulted,
       commissionTiming: impCommissionTiming(r), advanceReceived: impAdvanceReceived(r),
       state: impFiltered(impCell(r, "state"), 30)};
-    const landedKey = [impName(r).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim(),
-      impCell(r, "label").toLowerCase(), pp.type, pp.company, pp.name, e.status,
-      e.fyc, e.size, e.share.share, e.state, e.commissionTiming,
-      e.advanceReceived, impCell(r, "appdate"), impCell(r, "age")].join("\u0001");
+    const landedKey = [impStem(who),
+      impNormText(impCell(r, "label")), impNormText(pp.type),
+      impNormText(pp.company), impNormText(pp.name), e.status,
+      e.fyc, e.size, e.share.share, impStateCodeOf(e.state), e.commissionTiming,
+      e.advanceReceived, impCanonDate(impCell(r, "appdate")),
+      impCell(r, "appdate") ? "" : impCell(r, "age").replace(/[^0-9]/g, "")].join("\u0001");
     if (!pp.type && !pp.company && !pp.name) e.skip = "no product info";
-    else if (seen.has(who)) e.skip = "label already on the board";
+    else if (seen.has(who) || impBoardDupe(boardByStem, e, pp)) e.skip = "label already on the board";
     else if (seenLanded.has(landedKey)) e.skip = "duplicate of another row in this import";
     if (e.skip) skipped++; else { seen.add(who); seenLanded.add(landedKey); importable++; }
     return e;
   });
   const plan = {entries, importable, skipped};
-  impPlanCache = {data: impData, fields: impFields, board: S.cases.map(c => c.who).join("\u0001"), plan};
+  impPlanCache = {data: impData, fields: impFields, board: impBoardSig(), plan};
   return plan;
 }
 function typeName(x){
@@ -1827,6 +1922,7 @@ function previewImport(){
   const raw = document.getElementById("csvText").value;
   if (raw.length > 2000000){ botMsg("That paste is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches."); return; }
   const parsed = bvParseDelimited(raw);
+  if (parsed.error){ botMsg("That file has an unterminated quoted field — a quote opens and never closes, so the rest of the file would be swallowed. Fix the quote and paste again; nothing was imported."); return; }
   const rows = parsed.rows;
   if (rows.length < 2){ botMsg("That CSV needs a header row plus at least one case row."); return; }
   if (rows.length > 5001){ botMsg("That's " + (rows.length - 1) + " rows — BookView imports up to 5,000 rows at a time. Split it and import in batches."); return; }
@@ -1855,8 +1951,10 @@ function previewImport(){
     const label = {formula: "a spreadsheet formula BookView can't evaluate (imports as $0 — paste values instead)", clamped: "an amount over $1B, capped at $1B", unrecognized: "an amount BookView couldn't read (imports as $0)"};
     html += '<p class="dim" style="margin:8px 0 0">' + moneyFlagged.length + ' row' + (moneyFlagged.length === 1 ? "" : "s") + ' had ' + kinds.map(k => label[k] || k).join("; ") + '.</p>';
   }
+  const statusDefaulted = plan.entries.filter(e => !e.skip && e.statusDefaulted).length;
+  if (statusDefaulted) html += '<p class="dim" style="margin:8px 0 0">' + statusDefaulted + ' row' + (statusDefaulted === 1 ? "" : "s") + ' had no recognizable stage \u2014 they will import as With Carrier. Cancel and fix the file if that is wrong.</p>';
   const shareAdjusted = plan.entries.filter(e => e.share.adjusted).length;
-  if (shareAdjusted) html += '<p class="dim" style="margin:8px 0 0">' + shareAdjusted + ' row' + (shareAdjusted === 1 ? "" : "s") + ' had a share BookView adjusted \u2014 unrecognized counts as 100%, negative as 0%, over 100% capped at 100%.</p>';
+  if (shareAdjusted) html += '<p class="dim" style="margin:8px 0 0">' + shareAdjusted + ' row' + (shareAdjusted === 1 ? "" : "s") + ' had a share BookView adjusted \u2014 missing or unrecognized counts as 100%, negative as 0%, over 100% capped at 100%.</p>';
   document.getElementById("importPreview").innerHTML = html;
   document.getElementById("importGo").textContent = "Import " + plan.importable + " case" + (plan.importable === 1 ? "" : "s");
   document.getElementById("importStep1").style.display = "none";
