@@ -1,0 +1,551 @@
+/* BookView app — CSV import/license form/orb. Classic script, load order in index.html; globals shared. */
+/* ============ v4.0 — CSV import, first run, license form ============ */
+const STATES = ["Alabama","Alaska","Arizona","Arkansas","California","Colorado","Connecticut","Delaware","Florida","Georgia","Hawaii","Idaho","Illinois","Indiana","Iowa","Kansas","Kentucky","Louisiana","Maine","Maryland","Massachusetts","Michigan","Minnesota","Mississippi","Missouri","Montana","Nebraska","Nevada","New Hampshire","New Jersey","New Mexico","New York","North Carolina","North Dakota","Ohio","Oklahoma","Oregon","Pennsylvania","Rhode Island","South Carolina","South Dakota","Tennessee","Texas","Utah","Vermont","Virginia","Washington","West Virginia","Wisconsin","Wyoming"];
+const MONTHS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+
+const SAMPLE_CSV = "Client Name,SSN,Status,Product,State,FYC,Premium/Investment Amount,Agent Share,Notes\n" +
+"Daniel R Kim,000-12-3456,Awaiting Funds,Summit Peak Life: Annuity,Florida,4100,212000,0.4,Funds coming from account 778899 - rollover\n" +
+"Maria L Torres,000-23-4567,Underwriting,Cedarbrook Mutual: Life,CA,2900,40000,0.5,APS pending at clinic\n" +
+"James P O'Neil,000-34-5678,Pending,Pinecrest Life: Life,Texas,1350,20000,1,New money\n" +
+"Kavita S Nair,000-45-6789,Deposited,Stonebridge Capital,AZ,2100,225000,1,Transfer in from Beacon Harbor\n" +
+"Tom W Becker,000-56-7890,Delivered,Willow Dental: Dental,Nevada,95,1200,1,\n" +
+"Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,FL,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
+
+function parseCSV(text){ return bvParseDelimited(text).rows; }
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.js */
+function guessField(h){
+  /* Header aliases, order matters (Dec 27): company/product/plan/
+     insurer NAME is not a client name; Comments is notes, never
+     FYC; Commission Amount is FYC, not case size; Client Age is
+     age; Agent Split / Share of FYC / Split % is share; Death
+     Benefit is size; Date Submitted is the app date. */
+  const raw = String(h || "").toLowerCase().trim();
+  const x = " " + raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ") + " ";
+  if (PII_COL.test(h)) return "pii";
+  /* Identifier columns are never a name: "Client ID" used to map
+     to name and a partial identifier became the case label. */
+  if (/\b(client|customer|member|case|policy|account|insured|applicant)\s*(id|no|number|num|ref)\b/.test(x) || raw === "id") return "pii";
+  /* Money-adjacent columns that are not case size / not timing:
+     an advance AMOUNT is not the premium, a paid DATE is not the
+     app date and not a yes/no received flag. Not imported. */
+  if (/\badvance\s*(amount|amt|\$)\b/.test(x) || /\b(commission\s*)?paid\s*date\b/.test(x) || /\bdate\s*paid\b/.test(x)) return "skip";
+  if (/\b(notes?|comments?|remarks?|description|details?)\b/.test(x)) return "notes";
+  if (/\b(beneficiary|spouse)\b/.test(x)) return "pii";
+  if (/\b(advance received|advance paid|commission paid|paid advance)\b/.test(x)) return "advanceReceived";
+  if (/\b(commission timing|payout timing|pay timing|advance commission|commission advance|paid on delivery|delivery commission)\b/.test(x)) return "commissionTiming";
+  if (/\b(split|share)\b/.test(x) || /\bcommission\s*(%|percent|rate)\b/.test(x) || /\bagent\s*%/.test(x)) return "share";
+  if (/\b(fyc|commission|comm)\b/.test(x)) return "fyc";
+  if (/\b(death benefit|face amount|face|coverage amount|benefit amount|insured amount|sum assured|case size|policy size|premium|investment|amount|size)\b/.test(x) && !/\b(mode|frequency)\b/.test(x)) return "size";
+  if (/\b(age|days)\b/.test(x)) return "age";
+  if (raw === "app" || /\b(date submitted|submitted date|submission date|application date|app date|date applied|submit date|date)\b/.test(x)) return "appdate";
+  if (/\b(state|submitted in|issue state|resident state)\b/.test(x)) return "state";
+  if (/\b(product type|plan type|policy type|coverage type|case type|type|line of business)\b/.test(x)) return "type";
+  if (/\b(carrier|company|insurer|provider)\b/.test(x)) return "company";
+  if (/\b(product|plan)\b/.test(x)) return "product";
+  if (/\b(first name|fname|given name)\b/.test(x) || raw === "first") return "firstname";
+  if (/\b(middle name|middle initial|mname)\b/.test(x) || raw === "middle") return "middlename";
+  if (/\b(last name|lname|surname|family name)\b/.test(x) || raw === "last") return "lastname";
+  if (/\b(label|case ref|reference)\b/.test(x)) return "label";
+  if (/\b(status|stage|step|pipeline)\b/.test(x)) return "status";
+  if (/\b(applicant|customer|insured|client|prospect|policyholder|member|owner|name)\b/.test(x)) return "name";
+  return "skip";
+}
+let impHeaders = [], impData = [], impFields = [], impDelimiter = ",", impDupRemoved = 0, impDupCols = [];
+let impPlanCache = null, impFilterCache = new Map();
+function impFiltered(v, cap){
+  const key = cap + "\u0001" + v;
+  if (!impFilterCache.has(key)) impFilterCache.set(key, bvFilterStored(v, cap));
+  return impFilterCache.get(key);
+}
+function openImport(){ document.getElementById("importBack").classList.add("open"); document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
+function closeImport(){ document.getElementById("importBack").classList.remove("open"); }
+function backImport(){ document.getElementById("importStep1").style.display = "block"; document.getElementById("importStep2").style.display = "none"; }
+function downloadTemplate(format){
+  const csv = "Client Name,Status,Type,Company,Product,State,FYC,Premium/Investment Amount,Agent Share,Commission Timing,Advance Received,App Date,Notes\n" +
+    "Example Client,Awaiting Funds,Annuity,Harborlight Mutual,Index Annuity,FL,2500,100000,1,Delivery,,2026-11-01,\n";
+  const a = document.createElement("a");
+  if(format==="xlsx"){
+    const rows=[["Client Name","Status","Type","Company","Product","State","FYC","Premium/Investment Amount","Agent Share","Commission Timing","Advance Received","App Date","Notes"],["Example Client","Awaiting Funds","Annuity","Harborlight Mutual","Index Annuity","FL",2500,100000,1,"Delivery","","2026-11-01",""]];
+    const bytes=BVExcel.writeWorkbook([{name:"Cases",rows,types:["","","","","","","currency","currency","number","","","date",""]},{name:"Instructions",rows:[["BookView import"],["Use labels only. Names become first-name-and-initials; identifiers are stripped on your device."],["One header row. Dates YYYY-MM-DD. FYC and Premium are currency. Agent Share 1 = 100%. Commission Timing: Advance or Delivery. Advance Received: Yes or No."]]}]);
+    a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})); a.download="bookview-template.xlsx";
+  }else{
+  a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  a.download = "bookview-template.csv";
+  }
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+/* Export (Stage 2 product build, Dec 5 2026): the whole book as CSV,
+   in the same de-identified format as the import template above —
+   labels only, because labels are all BookView ever stores. Runs
+   entirely on the device, from the board already loaded. */
+function downloadBook(format){
+  if (!S.cases.length){ botText("Your board is empty — there's nothing to download yet. Import a CSV, load the sample book, or tell Vera to add a case first."); return; }
+  const csvEsc = bvCsvCell;
+  const lines = ["Client Name,Status,Type,Company,Product,State,FYC,Premium/Investment Amount,Agent Share,Commission Timing,Advance Received,App Date,Notes"];
+  S.cases.slice().sort((a, b) => a.id - b.id).forEach(c => {
+    lines.push([c.who, statusOf(c), c.type || "", c.company || "", c.product || "", normCaseState(c.state), c.fyc || 0, c.size || 0, shareFractionOf(c), commissionTimingOf(c) === "advance" ? "Advance" : commissionTimingOf(c) === "delivery" ? "Delivery" : "", advanceReceivedOf(c) === true ? "Yes" : advanceReceivedOf(c) === false ? "No" : "", appDateOf(c), c.detail || ""].map(csvEsc).join(","));
+  });
+  const a = document.createElement("a");
+  if(format==="xlsx"){
+    /* Header must match the 13 data columns below — it was 11,
+       so reimporting BookView's own Excel export read Advance as
+       App Date and Yes as Notes and lost commission timing. */
+    const rows=[["Client Name","Status","Type","Company","Product","State","FYC","Premium/Investment Amount","Agent Share","Commission Timing","Advance Received","App Date","Notes"]];
+    S.cases.slice().sort((a,b)=>a.id-b.id).forEach(c=>rows.push([c.who,statusOf(c),c.type||"",c.company||"",c.product||"",normCaseState(c.state),c.fyc||0,c.size||0,shareFractionOf(c),commissionTimingOf(c)==="advance"?"Advance":commissionTimingOf(c)==="delivery"?"Delivery":"",advanceReceivedOf(c)===true?"Yes":advanceReceivedOf(c)===false?"No":"",appDateOf(c),c.detail||""]));
+    const stuck=S.cases.filter(c=>typeof isStuck==="function"&&isStuck(c));
+    const summary=[["Metric","Value"],["Cases",S.cases.length],["Stuck cases",stuck.length],["My FYC stuck",Math.round(stuck.reduce((sum,c)=>sum+myFyc(c),0)*100)/100],...commissionPhaseSummary().flatMap(ph=>[[ph.name+" pending my FYC",ph.total],[ph.name+" advance at submission",ph.advance],[ph.name+" advance received",ph.advanceReceived],[ph.name+" paid on delivery",ph.delivery],[ph.name+" timing not set",ph.unknown]])];
+    const bytes=BVExcel.writeWorkbook([{name:"Cases",rows,types:["","","","","","","currency","currency","number","","","date",""]},{name:"Summary",rows:summary,types:["","number"]}]);
+    a.href=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})); a.download="bookview-my-book.xlsx";
+  }else{
+  a.href = URL.createObjectURL(new Blob([lines.join("\n")], {type: "text/csv"}));
+  a.download = "bookview-my-book.csv";
+  }
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function sampleCSV(){ document.getElementById("csvText").value = SAMPLE_CSV; previewImport(); }
+let bvExcelWorkbook=null;
+function chooseExcelSheet(i){
+  const sheet=bvExcelWorkbook&&bvExcelWorkbook.sheets[i]; if(!sheet)return;
+  document.getElementById("csvText").value=BVExcel.rowsToTSV(sheet.rows);
+  document.querySelectorAll("[data-excel-sheet]").forEach((b,j)=>b.setAttribute("aria-pressed",j===i?"true":"false"));
+  previewImport();
+}
+/* Sheet auto-pick: the Cases-like sheet, not merely the largest.
+   Summary/Instructions sheets beat a small Cases sheet on row
+   count, and a hidden data sheet must never be the default.
+   Score: visible only, name hint, recognized import headers. */
+function impSheetScore(s){
+  if(s.state==="hidden"||s.state==="veryHidden")return -1e9;
+  let score=0; const name=String(s.name||"").toLowerCase();
+  if(/\b(cases?|clients?|pipeline|book|policies|applications?)\b/.test(name))score+=100;
+  if(/\b(summary|instructions?|readme|cover|dashboard|totals?)\b/.test(name))score-=100;
+  const header=(s.rows&&s.rows[0])||[];
+  const fields=header.map(guessField);
+  score+=fields.filter(f=>f!=="skip"&&f!=="pii"&&f!=="notes").length*10;
+  if(fields.includes("name")||fields.includes("label")||fields.includes("firstname"))score+=25;
+  if(fields.includes("fyc"))score+=25;
+  score+=Math.min(s.rowCount||0,500)/100;
+  return score;
+}
+async function fileCSV(ev){
+  const f=ev.target.files[0]; if(!f)return;
+  const picker=document.getElementById("excelSheetPicker"); picker.style.display="none"; picker.innerHTML=""; bvExcelWorkbook=null;
+  if(/\.(xlsx|xlsm)$/i.test(f.name)){
+    if(f.size>5000000){botText("That Excel file is over 5 MB — BookView imports up to 5 MB / 5,000 rows at a time. Split it and import in batches.");return;}
+    try{
+      bvExcelWorkbook=await BVExcel.parse(await f.arrayBuffer());
+      const visible=bvExcelWorkbook.sheets.map((s,i)=>({s,i})).filter(x=>x.s.state!=="veryHidden");
+      picker.style.display="block";
+      picker.innerHTML='<p class="dim" style="margin:0 0 8px">Choose a sheet. Header mapping and privacy stripping happen in preview, on your device.</p>'+visible.map(x=>'<button class="btn ghost" data-excel-sheet="'+x.i+'" aria-pressed="false" onclick="chooseExcelSheet('+x.i+')">'+esc(x.s.name)+' · '+x.s.rowCount+' rows</button>').join(" ")+(bvExcelWorkbook.warnings.length?'<p class="dim">'+esc(bvExcelWorkbook.warnings.join(" "))+'</p>':"");
+      const best=visible.slice().sort((a,b)=>impSheetScore(b.s)-impSheetScore(a.s))[0];
+      if(best)chooseExcelSheet(best.i);
+    }catch(e){botText(e&&e.message?e.message:"That Excel file could not be read.");}
+    return;
+  }
+  if(f.size>2000000){botText("That file is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches.");return;}
+  const r=new FileReader(); r.onload=()=>{document.getElementById("csvText").value=r.result;previewImport();}; r.readAsText(f);
+}
+function inferStatus(raw){
+  const x = (raw || "").toLowerCase().trim();
+  if (/prospect/.test(x)) return "Prospect";
+  if (/deposit/.test(x)) return "Deposited";
+  if (/delivered/.test(x)) return "Delivered";
+  if (/declin|not taken|freelook/.test(x)) return "Declined";
+  if (/underwrit|suitab/.test(x)) return "Underwriting";
+  if (/fund|financ|transfer|onboard/.test(x)) return "Awaiting Funds";
+  if (/deliver/.test(x)) return "Delivery Pending";
+  if (/submit|enroll/.test(x)) return "Submitted";
+  if (/issued/.test(x)) return "Delivered";
+  /* Legacy "Pending" imports (and anything unrecognized) land
+     With Carrier, the adopted name for that stage. */
+  return "With Carrier";
+}
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.js.
+   Import labels are now number-first ("101. Jane M D"), matching
+   demo + product format; the old app copy emitted "JMD 101". */
+function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
+/* First + Middle + Last name columns combine before initials. */
+function impName(r){
+  const parts = [impCell(r, "firstname"), impCell(r, "middlename"), impCell(r, "lastname")].filter(Boolean);
+  return parts.length ? parts.join(" ") : impCell(r, "name");
+}
+function impLabelFor(r, ri){ return bvCapField(bvImpLabel(impCell(r, "label"), impName(r), ri + 1), 60); }
+function impMoney(r, field){ return bvParseMoney(impCell(r, field), {delimiter: impDelimiter}); }
+function shareInfo(r){ return bvParseShare(impCell(r, "share"), {delimiter: impDelimiter}); }
+function impCommissionTiming(r){
+  const v = impCell(r, "commissionTiming").toLowerCase();
+  /* Negation first: "Not advance — paid on delivery" is delivery,
+     "no advance" / "advance: no" is not advance. "As earned"
+     (paid as premium is earned) is the non-advance side. */
+  const negAdvance = /\b(not|no|never|non)[- ]?(an?\s+)?(advance|upfront)\b/.test(v) || /\badvance\s*[:=]\s*(no|n|false)\b/.test(v);
+  if (/as[- ]earned|earned basis/.test(v)) return "delivery";
+  if (!negAdvance && /advance|submission|submitted|upfront/.test(v)) return "advance";
+  if (/deliver|deposit|placed|in force|as earned/.test(v)) return "delivery";
+  if (negAdvance) return "delivery";
+  /* An Advance Received answer implies advance timing — it used
+     to be silently dropped when timing was blank. */
+  if (impAdvanceReceived(r) !== null) return "advance";
+  return "unknown";
+}
+function impAdvanceReceived(r){
+  const v = impCell(r, "advanceReceived").toLowerCase().trim();
+  if (/^(yes|y|true|1|received|paid)$/.test(v)) return true;
+  if (/^(no|n|false|0|not received|unpaid)$/.test(v)) return false;
+  return null;
+}
+
+/* Age (explicit column, else days since app date) clamped 0..120. */
+function impAge(r){
+  const m = impCell(r, "age").match(/-?\d[\d,]*(?:\.\d+)?(?:e[+-]?\d+)?/i);
+  let age = m ? Math.round(parseFloat(m[0].replace(/,/g, ""))) : NaN;
+  if (isNaN(age)) { const ad = impCell(r, "appdate"); const d = ad ? new Date(ad) : null; age = d && !isNaN(d) ? Math.round((Date.now() - d.getTime()) / 86400000) : 0; }
+  return Math.max(0, Math.min(3650, age || 0)) /* age = days in pipeline, cap 10y */;
+}
+/* Exact duplicate rows (every cell identical, trimmed) import once. */
+function impDedupe(rows){
+  const seen = new Set(), out = []; let removed = 0;
+  rows.forEach(r => {
+    const key = r.map(c => String(c || "").trim()).join("\u0001").replace(/(\u0001)+$/, "");
+    if (seen.has(key)) removed++; else { seen.add(key); out.push(r); }
+  });
+  return {rows: out, removed};
+}
+
+/* Stage provenance: missing/unrecognized stage still lands With
+   Carrier (the board has no "unknown" stage), but it is a
+   DISCLOSED default — preview counts it and the user confirms
+   or fixes the file. Never a silent invention. Explicit legacy
+   "Pending" / "With Carrier" is a stated stage, not a default. */
+function impStatusInfo(raw){
+  const x = (raw || "").toLowerCase().trim();
+  const known = /prospect|deposit|delivered|declin|not taken|freelook|underwrit|suitab|fund|financ|transfer|onboard|deliver|issued|submit|enroll|pending|with carrier|in force|placed|approved|quote|lead/.test(x);
+  return {status: inferStatus(raw), defaulted: !known};
+}
+/* Dedupe normalization (Dec 28 evening stress): company/product
+   case, punctuation, corporate suffixes, and app-date format
+   ("2026-11-01" vs "11/01/2026") used to defeat the landed key
+   and double-import / double-count FYC. */
+function impNormText(v){
+  return String(v || "").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+    .replace(/\s+(inc|llc|corp|corporation|company|co|ltd|lp|llp)$/, "");
+}
+function impStem(who){
+  return impNormText(String(who || "").replace(/^\d{1,5}\.?\s+/, "").replace(/\s+\d{1,5}$/, ""));
+}
+function impCanonDate(raw){
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  let y, mo, d, m;
+  if ((m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/))) { mo = +m[1]; d = +m[2]; y = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[ -]([A-Za-z]{3,9})[ -](\d{4})/))) {
+    d = +m[1]; mo = MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1; y = +m[3];
+  } else if ((m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/))) {
+    mo = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1; d = +m[2]; y = +m[3];
+  } else if (/^\d{5}$/.test(s) && +s >= 20000 && +s <= 80000) {
+    const dt = new Date(Date.UTC(1899, 11, 30) + (+s) * 86400000);
+    return dt.toISOString().slice(0, 10);
+  } else return impNormText(s);
+  if (!mo || mo > 12 || !d || d > 31) return impNormText(s);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d)
+    return impNormText(s);
+  return dt.toISOString().slice(0, 10);
+}
+function impStateCodeOf(v){
+  if (v && typeof v === "object") return String(v.code || "").toUpperCase();
+  const s = String(v || "").trim();
+  if (/^[A-Za-z]{2}$/.test(s)) return s.toUpperCase();
+  const i = STATES.findIndex(x => x.toLowerCase() === s.toLowerCase());
+  return i >= 0 ? s.slice(0, 2).toUpperCase() : impNormText(s);
+}
+/* Re-import against the board: label numbers are row-position
+   artifacts, so match on label STEM + landed fields, not the
+   exact who. A same-stem board case with no distinguishing
+   fields (sparse/manual) blocks; a same-stem case whose
+   company/product/FYC/size conflict is a genuinely different
+   case and imports. */
+function impBoardByStem(){
+  const map = new Map();
+  (S.cases || []).forEach(c => {
+    const stem = impStem(c.who);
+    if (!stem) return;
+    if (!map.has(stem)) map.set(stem, []);
+    map.get(stem).push(c);
+  });
+  return map;
+}
+function impBoardDupe(boardByStem, e, pp){
+  const list = boardByStem.get(impStem(e.who)) || [];
+  for (const c of list) {
+    const pairs = [
+      [impNormText(pp.company), impNormText(c.company)],
+      [impNormText(pp.name), impNormText(c.product)],
+      [impNormText(pp.type), impNormText(c.type)],
+    ];
+    let matches = 0, conflicts = 0;
+    pairs.forEach(([a, b]) => { if (a && b) { if (a === b) matches++; else conflicts++; } });
+    [[e.fyc, c.fyc], [e.size, c.size]].forEach(([a, b]) => {
+      if (a && b) { if (Math.abs(a - b) < 0.005) matches++; else conflicts++; }
+    });
+    const sparse = !impNormText(c.company) && !impNormText(c.product) &&
+      !impNormText(c.type) && !c.fyc && !c.size;
+    if (sparse) return true;
+    if (!conflicts && matches >= 2) return true;
+  }
+  return false;
+}
+/* Original full name, normalized, for IN-MEMORY duplicate
+   comparison only (Dec 30 stress): "John Smith" and "John Stone"
+   both label "John S" and, with identical fields, the landed key
+   used to skip Stone as a duplicate of Smith. The full name is
+   compared here and nowhere else — it is never stored, logged,
+   previewed, or put on the plan entry; only the initials label
+   lands. "Smith, John" and "John Smith" are the same key. */
+function impNameKey(r){
+  let raw = impName(r).trim();
+  const comma = raw.indexOf(",");
+  if (comma > 0) raw = raw.slice(comma + 1) + " " + raw.slice(0, comma);
+  return raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+function impBoardSig(){
+  return (S.cases || []).map(c => [c.who, c.type, c.company, c.product,
+    c.status, c.fyc, c.size, c.share, c.state].join("\u0002")).join("\u0001");
+}
+
+/* One plan for preview + import so the preview count is the
+   import count: rows with no product info, or a label already
+   on the board / earlier in this batch, are counted as skipped
+   in both places. */
+/* Duplicate mapped columns: first wins, but never silently.
+   Gross-vs-net FYC prefers the gross column (FYC is stored
+   gross; share is applied on top, so a net column read as gross
+   would shrink my FYC twice). Losers become "skip" and are
+   named in the preview. PII/notes/skip may repeat freely. */
+function impResolveFields(headers){
+  const fields = headers.map(guessField), warnings = [], seen = {};
+  fields.forEach((f, i) => {
+    if (f === "skip" || f === "pii" || f === "notes") return;
+    if (!(f in seen)) { seen[f] = i; return; }
+    const first = seen[f];
+    let keep = first, drop = i;
+    if (f === "fyc") {
+      const gross = j => /\b(gross|total)\b/i.test(headers[j]);
+      const net = j => /\b(net|my|agent)\b/i.test(headers[j]);
+      if (gross(i) && net(first)) { keep = i; drop = first; }
+    }
+    fields[drop] = "skip"; seen[f] = keep;
+    warnings.push('"' + headers[drop] + '" duplicates "' + headers[keep] + '" — only "' + headers[keep] + '" imports');
+  });
+  return {fields, warnings};
+}
+function impPlan(){
+  if (impPlanCache && impPlanCache.data === impData && impPlanCache.fields === impFields &&
+      impPlanCache.board === impBoardSig()) return impPlanCache.plan;
+  const seen = new Set(S.cases.map(c => c.who));
+  const seenLanded = new Set();
+  const boardByStem = impBoardByStem();
+  let importable = 0, skipped = 0;
+  const entries = impData.map((r, ri) => {
+    const who = impLabelFor(r, ri), pp = impParts(r);
+    const fycInfo = bvParseMoneyInfo(impCell(r, "fyc"), {delimiter: impDelimiter});
+    const sizeInfo = bvParseMoneyInfo(impCell(r, "size"), {delimiter: impDelimiter});
+    const e = {r, ri, who, pp, skip: "", fyc: fycInfo.value, size: sizeInfo.value,
+      moneyFlags: [...new Set([...fycInfo.flags, ...sizeInfo.flags])],
+      share: shareInfo(r), age: impAge(r), status: impStatusInfo(impCell(r, "status")).status,
+      statusDefaulted: impStatusInfo(impCell(r, "status")).defaulted,
+      commissionTiming: impCommissionTiming(r), advanceReceived: impAdvanceReceived(r),
+      state: importStateOf(impCell(r, "state"))};
+    /* Near-duplicates: rows that differ only in stripped columns
+       (notes/SSN) or name casing land as the same case and used
+       to double-import and double-count FYC. Dedupe on everything
+       that actually lands; an explicit differing label keeps
+       rows distinct. */
+    const landedKey = [(impNameKey(r) || impStem(who)),
+      impNormText(impCell(r, "label")), impNormText(pp.type),
+      impNormText(pp.company), impNormText(pp.name), e.status,
+      e.fyc, e.size, e.share.share, impStateCodeOf(e.state), e.commissionTiming,
+      e.advanceReceived, impCanonDate(impCell(r, "appdate")),
+      impCell(r, "appdate") ? "" : impCell(r, "age").replace(/[^0-9]/g, "")].join("\u0001");
+    if (!pp.type && !pp.company && !pp.name) e.skip = "no product info";
+    else if (seen.has(who) || impBoardDupe(boardByStem, e, pp)) e.skip = "label already on the board";
+    else if (seenLanded.has(landedKey)) e.skip = "duplicate of another row in this import";
+    if (e.skip) skipped++; else { seen.add(who); seenLanded.add(landedKey); importable++; }
+    return e;
+  });
+  const plan = {entries, importable, skipped};
+  impPlanCache = {data: impData, fields: impFields, board: impBoardSig(), plan};
+  return plan;
+}
+function typeName(x){
+  if (/annuit/i.test(x)) return "Annuity";
+  if (/life|svul/i.test(x)) return "Life";
+  if (/securit/i.test(x)) return "Securities";
+  if (/dental|vision/i.test(x)) return "Dental / Vision";
+  if (/medicare|med supp/i.test(x)) return "Medicare";
+  if (/long[- ]term care|\bltc\b/i.test(x)) return "Long-Term Care";
+  if (/group/i.test(x)) return "Group Benefits";
+  if (/health|medical|aca/i.test(x)) return "Health";
+  if (/disab/i.test(x)) return "Disability";
+  if (/plan/i.test(x)) return "Financial Plan";
+  if (/401|advisor/i.test(x)) return "Advisory";
+  return x;
+}
+function splitFused(raw){
+  const s = (raw || "").trim();
+  if (!s) return {type: "", company: "", name: ""};
+  const m = s.match(/^([^:]+):\s*(.+)$/);
+  if (m) {
+    const left = m[1].trim(), right = m[2].trim();
+    return {type: typeName(right), company: left === "Other" ? "" : left, name: ""};
+  }
+  const advMap = {fidelity: "Fidelity", vanguard: "Vanguard", blackrock: "BlackRock", schwab: "Schwab"};
+  const advHit = Object.keys(advMap).find(k => s.toLowerCase().startsWith(k));
+  if (advHit) return {type: "Advisory", company: advMap[advHit], name: ""};
+  if (/financial plan/i.test(s)) return {type: "Financial Plan", company: "", name: ""};
+  return {type: typeName(s), company: "", name: ""};
+}
+function impParts(r){
+  let type = impCell(r, "type"), company = impCell(r, "company"), name = impCell(r, "product");
+  if (!type && !company) { const parts = splitFused(name); type = parts.type; company = parts.company; name = parts.name; }
+  /* Every stored free-text field is PII-filtered + capped
+     (identifiers fail closed to "" via bvFilterStored). */
+  return {type: impFiltered(type, 60), company: impFiltered(company, 120), name: impFiltered(name, 120)};
+}
+function shareOf(r){ return shareInfo(r).share; }
+function previewImport(){
+  const raw = document.getElementById("csvText").value;
+  if (raw.length > 2000000){ botText("That paste is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches."); return; }
+  const parsed = bvParseDelimited(raw);
+  if (parsed.error){ botText("That file has an unterminated quoted field — a quote opens and never closes, so the rest of the file would be swallowed. Fix the quote and paste again; nothing was imported."); return; }
+  const rows = parsed.rows;
+  if (rows.length < 2){ botText("I couldn't read cases from that. Paste comma-, tab- (Excel), or semicolon-separated data with a header row first, plus at least one case row."); return; }
+  if (rows.length > 5001){ botText("That's " + (rows.length - 1) + " rows — BookView imports up to 5,000 rows at a time. Split it and import in batches."); return; }
+  const colCount = Math.max.apply(null, rows.map(r => r.length));
+  if (colCount > 64){ botText("That's " + colCount + " columns — BookView imports up to 64 columns at a time. Remove the extra columns and try again."); return; }
+  if (!rows[0].some(h => guessField(h) !== "skip")){ botText("I couldn't recognize any columns in that header row. Include headers like Client Name, Status, Company, Product, FYC — comma, tab, or semicolon separated."); return; }
+  impDelimiter = parsed.delimiter;
+  impHeaders = rows[0];
+  const deduped = impDedupe(rows.slice(1));
+  impData = deduped.rows; impDupRemoved = deduped.removed;
+  const resolved = impResolveFields(impHeaders);
+  impFields = resolved.fields; impDupCols = resolved.warnings;
+  impPlanCache = null; impFilterCache = new Map();
+  const plan = impPlan();
+  const fieldName = {pii:"Identifier \u2014 always stripped", notes:"Notes \u2014 stripped (can carry account details)", name:"Name \u2192 initials label", firstname:"First name \u2192 initials label", middlename:"Middle name \u2192 initials label", lastname:"Last name \u2192 initials label", label:"Case label", type:"Type", company:"Company", product:"Product \u2014 split into type, company, name", status:"Status", fyc:"FYC", size:"Case size", share:"My share", commissionTiming:"Commission timing — Advance or Delivery", advanceReceived:"Advance received — Yes or No", appdate:"App date", age:"Age (days)", state: "State \u2014 saved as its code (FL, CA\u2026)", skip: "Not imported"};
+  let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
+    '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + esc(h) + '</td><td>' + esc(fieldName[impFields[i]]) + '</td></tr>').join("") + '</table>';
+  html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes are not shown or saved:</p>';
+  html += plan.entries.slice(0, 5).map(e => { const st = e.state; return '<div class="improw">' + esc(e.who) + ' \u00B7 ' + esc([e.pp.type, e.pp.company, e.pp.name, st.code].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(e.status) + ' \u00B7 FYC ' + money(Math.round(e.fyc * e.share.share * 100) / 100) + (e.skip ? ' \u00B7 <span class="dim">skipped \u2014 ' + esc(e.skip) + '</span>' : '') + (st.invalid ? ' \u00B7 <span class="dim">state not recognized \u2014 left blank</span>' : '') + '</div>'; }).join("");
+  const badStates = plan.entries.filter(e => e.state.invalid).length;
+  if (badStates) html += '<p class="dim" style="margin:8px 0 0">' + badStates + ' row' + (badStates === 1 ? "" : "s") + ' ha' + (badStates === 1 ? "s" : "ve") + ' a state BookView doesn\u2019t recognize \u2014 those cases import with the state left blank.</p>';
+  if (impDupRemoved) html += '<p class="dim" style="margin:8px 0 0">' + impDupRemoved + ' exact duplicate row' + (impDupRemoved === 1 ? "" : "s") + ' removed \u2014 each case imports once.</p>';
+  if (plan.skipped) html += '<p class="dim" style="margin:8px 0 0">' + plan.skipped + ' row' + (plan.skipped === 1 ? "" : "s") + ' will be skipped (no product info, or the label is already on the board).</p>';
+  impDupCols.forEach(w => { html += '<p class="dim" style="margin:8px 0 0">Duplicate column: ' + esc(w) + '.</p>'; });
+  const moneyFlagged = plan.entries.filter(e => e.moneyFlags && e.moneyFlags.length);
+  if (moneyFlagged.length) {
+    const kinds = [...new Set(moneyFlagged.flatMap(e => e.moneyFlags))];
+    const label = {formula: "a spreadsheet formula BookView can't evaluate (imports as $0 — paste values instead)", clamped: "an amount over $1B, capped at $1B", unrecognized: "an amount BookView couldn't read (imports as $0)"};
+    html += '<p class="dim" style="margin:8px 0 0">' + moneyFlagged.length + ' row' + (moneyFlagged.length === 1 ? "" : "s") + ' had ' + kinds.map(k => label[k] || k).join("; ") + '.</p>';
+  }
+  const statusDefaulted = plan.entries.filter(e => !e.skip && e.statusDefaulted).length;
+  if (statusDefaulted) html += '<p class="dim" style="margin:8px 0 0">' + statusDefaulted + ' row' + (statusDefaulted === 1 ? "" : "s") + ' had no recognizable stage \u2014 they will import as With Carrier. Cancel and fix the file if that is wrong.</p>';
+  const shareAdjusted = plan.entries.filter(e => e.share.adjusted).length;
+  if (shareAdjusted) html += '<p class="dim" style="margin:8px 0 0">' + shareAdjusted + ' row' + (shareAdjusted === 1 ? "" : "s") + ' had a share BookView adjusted \u2014 missing or unrecognized counts as 100%, negative as 0%, over 100% capped at 100%.</p>';
+  document.getElementById("importPreview").innerHTML = html;
+  document.getElementById("importGo").textContent = "Import " + plan.importable + " case" + (plan.importable === 1 ? "" : "s");
+  document.getElementById("importStep1").style.display = "none";
+  document.getElementById("importStep2").style.display = "block";
+}
+function doImport(){
+  const plan = impPlan();
+  let added = 0, badStates = 0;
+  plan.entries.forEach(e => {
+    if (e.skip) return;
+    const ri = e.ri;
+    const st = e.state;
+    if (st.invalid) badStates++;
+    S.cases.push({id: Date.now() + ri, who: bvCapField(e.who, 60), type: e.pp.type, company: e.pp.company, product: e.pp.name, state: st.code, status: e.status, detail: "",
+      age: e.age, fyc: e.fyc, credits: 0,
+      size: e.size, share: e.share.share, commissionTiming: e.commissionTiming,
+      advanceReceived: e.commissionTiming === "advance" ? e.advanceReceived : null, splits: [],
+      docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
+    added++;
+  });
+  const skipped = plan.skipped; impPlanCache = null; impFilterCache = new Map();
+  save(); renderKPIs(); renderFilters(); renderCases(); renderTasks(); renderCalendar();
+  closeImport();
+  botText("Imported " + added + " case" + (added === 1 ? "" : "s") + " onto your board" + (badStates ? " \u2014 " + badStates + " row" + (badStates === 1 ? "" : "s") + " had an unrecognized state, left blank" : "") + (impDupRemoved ? " \u2014 " + impDupRemoved + " exact duplicate row" + (impDupRemoved === 1 ? "" : "s") + " removed" : "") + (skipped ? " \u2014 " + skipped + " row" + (skipped === 1 ? "" : "s") + " skipped (no product info, or the label was already on the board)" : "") + ". Anything that looked like a client identifier \u2014 and every free-text note \u2014 was stripped on your device before anything was saved.");
+}
+function addLicenseForm(){
+  const st = document.getElementById("lfState").value.trim();
+  const exp = document.getElementById("lfExp").value || null;
+  const ce = document.getElementById("lfCE").value;
+  const resident = document.getElementById("lfResident").value;
+  const lines = licPickedLines("lfLine");
+  const perpetual = /^(fl|florida)$/i.test(st) && !exp;
+  if (!st || (!exp && !perpetual)) { botText("To add a license, I need the state and its renewal date (Florida can skip the date — it's perpetual while appointed)."); return; }
+  if (S.licenses.find(l => l.state.toLowerCase() === st.toLowerCase())) { botText("You're already tracking " + st + "."); return; }
+  S.licenses.push(licNormLicense({state: st, expires: exp, perpetual, ce, resident, lines, appts: {}}));
+  document.getElementById("lfState").value = ""; document.getElementById("lfExp").value = "";
+  licClearLinePicker("lfLine");
+  save(); renderLicenses(); renderCalendar();
+  botText("Added — " + st + " is on your Licenses tab" + (perpetual
+    ? ", tracked through its appointments and CE."
+    : ", renewal " + fmtDate(exp) + ", and it's on the calendar."));
+}
+
+function drawOrb(ctx, S, t){
+  ctx.clearRect(0, 0, S, S);
+  const cx = S / 2, cy = S / 2, R = S * 0.38, u = S / 76;
+  const fract = x => x - Math.floor(x);
+  // soft core glow, deeper at the core so the sphere reads on light backgrounds
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.18);
+  glow.addColorStop(0, "rgba(88,110,255,0.34)");
+  glow.addColorStop(0.5, "rgba(86,110,240,0.16)");
+  glow.addColorStop(0.85, "rgba(86,110,240,0.05)");
+  glow.addColorStop(1, "rgba(86,110,240,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, R * 1.18, 0, 7); ctx.fill();
+  // micro dust: a deterministic starfield in slow orbit
+  const N = 250, GA = 2.39996;
+  const rot = t * 0.045;
+  for (let i = 0; i < N; i++){
+    const h1 = fract(Math.sin(i * 12.9898) * 43758.5453);
+    const h2 = fract(Math.sin(i * 78.233) * 12543.123);
+    const h3 = fract(Math.sin(i * 37.719) * 9876.543);
+    const fr = Math.sqrt((i + 0.5) / N) * (0.30 + 0.70 * h1);
+    const a = i * GA + rot * (0.55 + 0.45 * h2) + Math.sin(t * 0.10 + h3 * 6.283) * 0.05;
+    const breathe = 1 + 0.03 * Math.sin(t * 0.32 + h2 * 6.283);
+    const r = R * fr * breathe;
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.94;
+    const tw = 0.55 + 0.45 * Math.sin(t * (0.22 + h3 * 0.35) + h1 * 6.283);
+    const depth = 1 - fr * 0.5;
+    const rad = Math.max(0.35, (0.45 + h2 * 0.85) * u * depth);
+    ctx.fillStyle = "rgba(" + Math.round(92 + 88 * h3) + "," + Math.round(128 + 72 * h2) + ",255," + (0.35 + 0.6 * tw * depth).toFixed(3) + ")";
+    ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill();
+  }
+  // a few brighter anchor stars, very slow pulse
+  for (let k = 0; k < 7; k++){
+    const h1 = fract(Math.sin(k * 51.31) * 24634.63), h2 = fract(Math.sin(k * 17.17) * 31231.7);
+    const a = k * 2.39996 + rot * 0.8, r = R * (0.25 + 0.6 * h1);
+    const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.94;
+    const pulse = 0.6 + 0.4 * Math.sin(t * 0.4 + h2 * 6.283);
+    ctx.fillStyle = "rgba(215,230,255," + (0.9 * pulse).toFixed(3) + ")";
+    ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, 1.25 * u), 0, 7); ctx.fill();
+  }
+}
+(function initOrbs(){
+  const list = [];
+  document.querySelectorAll("canvas.va-orb").forEach(cv => list.push({ctx: cv.getContext("2d"), S: cv.width}));
+  if (!list.length) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){ list.forEach(o => drawOrb(o.ctx, o.S, 0.8)); return; }
+  const loop = ts => { const t = ts / 1000; list.forEach(o => drawOrb(o.ctx, o.S, t)); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+})();
+
