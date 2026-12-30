@@ -781,14 +781,14 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Case details"></div>
 </div>
 
-<script src="app/bookview-pii.0947178c.js"></script>
+<script src="app/bookview-pii.6c20dea1.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.0947178c.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.6c20dea1.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -882,7 +882,9 @@ function save(){
 }
 function resetDemo(){ try{ localStorage.removeItem(DEMO_KEY); localStorage.removeItem("bookviewV8"); }catch(e){} location.reload(); }
 
-const money = n => "$" + n.toLocaleString();
+const money = n => { const v = Number(n) || 0; return "$" + (v % 1
+  ? v.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})
+  : v.toLocaleString("en-US")); }; /* cents shown when present; whole dollars stay clean */
 const openTasks = c => c.tasks.filter(t => !t.done);
 function fmtDate(iso){ const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("en-US",{month:"short", day:"numeric", year:"numeric"}); }
 function daysUntil(iso){ const p = iso.split("-").map(Number); const a = new Date(p[0], p[1] - 1, p[2]); const n = new Date(); const b = new Date(n.getFullYear(), n.getMonth(), n.getDate()); return Math.round((a - b) / DAY); }
@@ -936,11 +938,19 @@ function statusOf(c){
   if (/submit|enroll|application taken|new business/.test(x)) return "Submitted";
   return "With Carrier";
 }
-const myFyc = c => Math.round((isFinite(c.fyc) ? c.fyc : 0) * Math.max(0, Math.min(1, c.share == null || !isFinite(c.share) ? 1 : c.share)));
+/* Stored share 50 means 50%, not 100% (bvShareFraction in
+   bookview-pii; inline fallback for extracted-segment tests).
+   myFyc keeps exact cents — totals must not round per case
+   (3 x $100.50 = $301.50, not 3 x $101 = $303). */
+const shareFractionOf = c => typeof bvShareFraction === "function"
+  ? bvShareFraction(c && c.share)
+  : (() => { const n = c && c.share != null && isFinite(c.share) ? Number(c.share) : 1;
+      return Math.max(0, Math.min(1, n > 1 ? n / 100 : n)); })();
+const myFyc = c => Math.round((isFinite(c.fyc) ? c.fyc : 0) * shareFractionOf(c) * 100) / 100;
 const BV_PHASES=[{name:"Intake",stages:["Prospect"]},{name:"Processing",stages:["Submitted","With Carrier","Underwriting"]},{name:"Closing",stages:["Awaiting Funds","Deposited","Delivery Pending","Delivered","Declined"]}];
 const commissionTimingOf=c=>["advance","delivery"].includes(c.commissionTiming)?c.commissionTiming:"unknown";
 const advanceReceivedOf=c=>c.advanceReceived==null?null:!!c.advanceReceived;
-function commissionPhaseSummary(){return BV_PHASES.map(ph=>{const rows=S.cases.filter(c=>ph.stages.includes(statusOf(c)));const pending=rows.filter(c=>INFLIGHT.includes(statusOf(c)));const earned=rows.filter(c=>DONE.includes(statusOf(c)));const sum=list=>list.reduce((a,c)=>a+myFyc(c),0);const advance=pending.filter(c=>commissionTimingOf(c)==="advance");return{name:ph.name,pending,earned,total:sum(pending),earnedTotal:sum(earned),advance:sum(advance),advanceReceived:sum(advance.filter(c=>advanceReceivedOf(c)===true)),advanceExpected:sum(advance.filter(c=>advanceReceivedOf(c)!==true)),delivery:sum(pending.filter(c=>commissionTimingOf(c)==="delivery")),unknown:sum(pending.filter(c=>commissionTimingOf(c)==="unknown"))};});}
+function commissionPhaseSummary(){return BV_PHASES.map(ph=>{const rows=S.cases.filter(c=>ph.stages.includes(statusOf(c)));const pending=rows.filter(c=>INFLIGHT.includes(statusOf(c)));const earned=rows.filter(c=>DONE.includes(statusOf(c)));const sum=list=>Math.round(list.reduce((a,c)=>a+myFyc(c),0)*100)/100;const advance=pending.filter(c=>commissionTimingOf(c)==="advance");return{name:ph.name,pending,earned,total:sum(pending),earnedTotal:sum(earned),advance:sum(advance),advanceReceived:sum(advance.filter(c=>advanceReceivedOf(c)===true)),advanceExpected:sum(advance.filter(c=>advanceReceivedOf(c)!==true)),delivery:sum(pending.filter(c=>commissionTimingOf(c)==="delivery")),unknown:sum(pending.filter(c=>commissionTimingOf(c)==="unknown"))};});}
 function appDateOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function quarterOf(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return "Q" + (Math.floor(d.getMonth() / 3) + 1) + " " + d.getFullYear(); }
 function qKey(c){ const d = new Date(); d.setDate(d.getDate() - (c.age || 0)); return d.getFullYear() * 10 + Math.floor(d.getMonth() / 3) + 1; }
@@ -989,7 +999,7 @@ function renderCases(){
       '<td data-label="Product">' + linePill(c.type) + (c.company ? '<span class="pname">' + esc(c.company) + '</span>' : '') + '</td>' +
       '<td data-label="Stage" class="stagec">' + esc(c.detail || statusOf(c)) + '</td>' +
       '<td data-label="Age" class="age ' + (c.age>7 && INFLIGHT.includes(statusOf(c)) ? "hot" : "") + '">' + esc(c.age) + 'd</td>' +
-      '<td data-label="FYC" class="money">' + money(myFyc(c)) + (c.share != null && c.share < 1 && c.fyc ? ' <span class="dim">of ' + money(c.fyc) + '</span>' : '') + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td>' +
+      '<td data-label="FYC" class="money">' + money(myFyc(c)) + (shareFractionOf(c) < 1 && c.fyc ? ' <span class="dim">of ' + money(c.fyc) + '</span>' : '') + (c.recurring ? '<span class="dim">/yr</span>' : '') + '</td>' +
       '<td>' + flagOf(c) + '</td></tr>';
   };
   const listRow = c => {
@@ -1106,7 +1116,7 @@ function renderSheet(){
     c.product ? ["Product", c.product] : null,
     ["App date", fmtDate(appDateOf(c)) + " \u00B7 " + c.age + " days in flight"],
     c.size ? ["Case size", money(c.size)] : null,
-    ["FYC", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round((c.share == null ? 1 : c.share) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
+    ["FYC", money(c.fyc || 0) + " gross \u00B7 my share " + Math.round(shareFractionOf(c) * 100) + "% \u2192 " + money(myFyc(c)) + " mine"],
     ["Commission timing", commissionTimingOf(c)==="advance" ? "Advance at submission — " + (advanceReceivedOf(c)===true?"received":"not marked received") : commissionTimingOf(c)==="delivery" ? "Paid on delivery/deposit" : "Timing not set"],
     splits ? ["Split with", splits] : null,
     c.exam ? ["Medical exam", fmtDate(c.exam)] : null,
@@ -1309,7 +1319,7 @@ function findDayEvents(name){
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.0947178c.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.6c20dea1.js): shorten full names to
      labels first, then strip identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1632,7 +1642,7 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.0947178c.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.6c20dea1.js */
 function guessField(h){
   /* Header aliases, order matters (Dec 27): company/product/plan/
      insurer NAME is not a client name; Comments is notes, never
@@ -1697,7 +1707,7 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.0947178c.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.6c20dea1.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 /* First + Middle + Last name columns combine before initials. */
 function impName(r){
@@ -1773,8 +1783,9 @@ function impStatusInfo(raw){
    ("2026-11-01" vs "11/01/2026") used to defeat the landed key
    and double-import / double-count FYC. */
 function impNormText(v){
-  return String(v || "").toLowerCase().replace(/&/g, " and ")
-    .replace(/[^a-z0-9]+/g, " ").trim()
+  return String(v || "").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim()
     .replace(/\s+(inc|llc|corp|corporation|company|co|ltd|lp|llp)$/, "");
 }
 function impStem(who){
@@ -1843,6 +1854,20 @@ function impBoardDupe(boardByStem, e, pp){
   }
   return false;
 }
+/* Original full name, normalized, for IN-MEMORY duplicate
+   comparison only (Dec 30 stress): "John Smith" and "John Stone"
+   both label "John S" and, with identical fields, the landed key
+   used to skip Stone as a duplicate of Smith. The full name is
+   compared here and nowhere else — it is never stored, logged,
+   previewed, or put on the plan entry; only the initials label
+   lands. "Smith, John" and "John Smith" are the same key. */
+function impNameKey(r){
+  let raw = impName(r).trim();
+  const comma = raw.indexOf(",");
+  if (comma > 0) raw = raw.slice(comma + 1) + " " + raw.slice(0, comma);
+  return raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
 function impBoardSig(){
   return (S.cases || []).map(c => [c.who, c.type, c.company, c.product,
     c.status, c.fyc, c.size, c.share, c.state].join("\u0002")).join("\u0001");
@@ -1868,7 +1893,7 @@ function impPlan(){
       statusDefaulted: impStatusInfo(impCell(r, "status")).defaulted,
       commissionTiming: impCommissionTiming(r), advanceReceived: impAdvanceReceived(r),
       state: impFiltered(impCell(r, "state"), 30)};
-    const landedKey = [impStem(who),
+    const landedKey = [(impNameKey(r) || impStem(who)),
       impNormText(impCell(r, "label")), impNormText(pp.type),
       impNormText(pp.company), impNormText(pp.name), e.status,
       e.fyc, e.size, e.share.share, impStateCodeOf(e.state), e.commissionTiming,
@@ -1941,7 +1966,7 @@ function previewImport(){
   let html = '<table class="mapt"><tr><th>Your column</th><th>BookView does this</th></tr>' + impHeaders.map((h, i) =>
     '<tr' + ((impFields[i] === "pii" || impFields[i] === "notes") ? ' class="piirow"' : "") + '><td>' + esc(h) + '</td><td>' + esc(fieldName[impFields[i]]) + '</td></tr>').join("") + '</table>';
   html += '<p class="dim" style="margin:12px 0 4px">First rows as they will land \u2014 identifiers and notes never shown; imported cases stay in this tab only and are not saved:</p>';
-  html += plan.entries.slice(0, 5).map(e => { return '<div class="improw">' + esc(e.who) + ' \u00B7 ' + esc([e.pp.type, e.pp.company, e.pp.name].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(e.status) + ' \u00B7 FYC ' + money(Math.round(e.fyc * e.share.share)) + (e.skip ? ' \u00B7 <span class="dim">skipped \u2014 ' + esc(e.skip) + '</span>' : '') + '</div>'; }).join("");
+  html += plan.entries.slice(0, 5).map(e => { return '<div class="improw">' + esc(e.who) + ' \u00B7 ' + esc([e.pp.type, e.pp.company, e.pp.name].filter(Boolean).join(" \u00B7 ")) + ' \u00B7 ' + esc(e.status) + ' \u00B7 FYC ' + money(Math.round(e.fyc * e.share.share * 100) / 100) + (e.skip ? ' \u00B7 <span class="dim">skipped \u2014 ' + esc(e.skip) + '</span>' : '') + '</div>'; }).join("");
   if (impDupRemoved) html += '<p class="dim" style="margin:8px 0 0">' + impDupRemoved + ' exact duplicate row' + (impDupRemoved === 1 ? "" : "s") + ' removed \u2014 each case imports once.</p>';
   if (plan.skipped) html += '<p class="dim" style="margin:8px 0 0">' + plan.skipped + ' row' + (plan.skipped === 1 ? "" : "s") + ' will be skipped (no product info, or the label is already on the board).</p>';
   impDupCols.forEach(w => { html += '<p class="dim" style="margin:8px 0 0">Duplicate column: ' + esc(w) + '.</p>'; });
