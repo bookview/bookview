@@ -1946,9 +1946,8 @@ function impBoardDupe(boardByStem, e, pp){
    them, and it used to be stripped before dedupe so only one
    imported. The raw number is never stored, logged, previewed,
    or put on the plan entry: only a hash of it is compared here,
-   exactly like impNameKey compares the full name. A value with
-   no digit (a product name under a bare "Policy" header, a
-   placeholder) is not an identity. */
+   exactly like impNameKey compares the full name. A bare product word or placeholder is not an identity;
+   separator refs like TEST-A are (retest BV03). */
 function impPolicyCols(){
   const cols = [];
   (impHeaders || []).forEach((h, i) => {
@@ -1960,8 +1959,14 @@ function impPolicyCols(){
   return cols;
 }
 function impPolicyKey(r, cols){
-  const vals = cols.map(i => String(r[i] || "").toUpperCase().replace(/[^A-Z0-9]/g, ""))
-    .filter(v => v && /\d/.test(v)).sort();
+  /* Identity = a digit-bearing ref, or a separator-bearing
+     alphanumeric ref like TEST-A / TEST-B (retest kit BV03).
+     Placeholders (DEMO-ONLY, N/A, TBD...) and bare product
+     words are not identities. Hash-only, in memory. */
+  const vals = cols.map(i => String(r[i] || "").trim().toUpperCase())
+    .filter(v => v && !/^(DEMO|PLACEHOLDER|UNKNOWN|NONE|TBD|N\/A|NA)([-_/].*)?$/.test(v) &&
+      (/\d/.test(v) || /^[A-Z]{2,}[-_/][A-Z0-9]+$/.test(v)))
+    .map(v => v.replace(/[^A-Z0-9]/g, "")).filter(Boolean).sort();
   if (!vals.length) return "";
   const s = vals.join("\u0001");
   let a = 5381, b = 52711;
