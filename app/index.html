@@ -654,20 +654,20 @@
   <div class="sheet" id="vocabSheet"></div>
 </div>
 
-<script src="bookview-pii.c9a77918.js"></script>
+<script src="bookview-pii.63580be5.js"></script>
 <script src="app-core.1907396a.js"></script>
 
 <script src="app-licenses.d4c020b2.js"></script>
 <script src="app-calendar.25a302ca.js"></script>
-<script src="app-vera.47d80323.js"></script>
+<script src="app-vera.1c160581.js"></script>
 <script src="app-tasks.e8330e2a.js"></script>
 <script src="app-excel.99690f6f.js"></script>
-<script src="app-import.4ceeb066.js"></script>
+<script src="app-import.be65705e.js"></script>
 <script src="config.f0f759a5.js"></script>
 <script src="supabase.992a4d1f.js"></script>
 <script src="bookview-cloud.49ced42c.js"></script>
 <script src="app-modal.dd4487ab.js"></script>
-<script>if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
+<script>/* Atomic shell updates: check for a new worker on every load, bypassing the HTTP cache. The new release only takes over once its whole core shell has installed (see sw.js); the next navigation then serves the matching new HTML + assets. No forced reload: an update activating mid-session must never discard what the agent is typing. */if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){return r.update()}).catch(function(){})})}</script>
 <script>
 (function(){
   function menu(){return document.getElementById('bvDataMenu')}
