@@ -781,14 +781,14 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Case details"></div>
 </div>
 
-<script src="app/bookview-pii.63580be5.js"></script>
+<script src="app/bookview-pii.41e286ec.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.63580be5.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.41e286ec.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -1321,7 +1321,7 @@ function findDayEvents(name){
 }
 function mySharePctFromTextFB(s){s=String(s||"");const m=s.match(/\b(?:my |agent |commission )?(?:share|split)\b[^0-9%]{0,12}(\d+(?:\.\d+)?)\s*(%|percent)/i)||s.match(/(\d+(?:\.\d+)?)\s*(%|percent)\s*(share|split|mine)\b/i);if(m)return parseFloat(m[1]);const e=s.match(/\b(\d+)\s*\/\s*(\d+) split\b/i);return e&&e[1]===e[2]?+e[1]:null;}
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.63580be5.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.41e286ec.js): shorten full names to
      labels first, then strip identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1647,7 +1647,7 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.63580be5.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.41e286ec.js */
 function guessField(h){
   /* Header aliases, order matters (Dec 27): company/product/plan/
      insurer NAME is not a client name; Comments is notes, never
@@ -1670,7 +1670,9 @@ function guessField(h){
   if (/\b(status|stage|step)\b[^a-z]*$/.test(raw)) return "status";
   if (/\b(advance received|advance paid|commission paid|paid advance)\b/.test(x)) return "advanceReceived";
   if (/\b(commission timing|payout timing|pay timing|advance commission|commission advance|paid on delivery|delivery commission)\b/.test(x)) return "commissionTiming";
-  if (/\b(split|share)\b/.test(x) || /\bcommission\s*(%|percent|rate)\b/.test(x) || /\bagent\s*%/.test(x)) return "share";
+  /* Commission Rate/% is not my share (Claude C). */
+  if (/\bcommission\s*(%|percent|percentage|rate)(?![a-z])/.test(x) && !/\b(split|share)\b/.test(x)) return "skip";
+  if (/\b(split|share)\b/.test(x) || /\bagent\s*%/.test(x)) return "share";
   if (/\b(fyc|commission|comm)\b/.test(x)) return "fyc";
   if (/\b(death benefit|face amount|face|coverage amount|benefit amount|insured amount|sum assured|case size|policy size|premium|investment|amount|size)\b/.test(x) && !/\b(mode|frequency)\b/.test(x)) return "size";
   if (/\b(age|days)\b/.test(x)) return "age";
@@ -1679,6 +1681,10 @@ function guessField(h){
   if (/\b(product type|plan type|policy type|coverage type|case type|type|line of business)\b/.test(x)) return "type";
   if (/\b(carrier|company|insurer|provider)\b/.test(x)) return "company";
   if (/\b(product|plan)\b/.test(x)) return "product";
+  /* Producer/agent name is never the client (Claude C). */
+  if (/\b(agent|producer|broker|advisor|adviser|representative|salesperson)\b/.test(x) &&
+      /\b(name|first|last|full)\b/.test(x)) return "skip";
+  if (/^(agent|producer|broker|advisor|adviser|representative)$/.test(raw)) return "skip";
   if (/\b(first name|fname|given name)\b/.test(x) || raw === "first") return "firstname";
   if (/\b(middle name|middle initial|mname)\b/.test(x) || raw === "middle") return "middlename";
   if (/\b(last name|lname|surname|family name)\b/.test(x) || raw === "last") return "lastname";
@@ -1706,21 +1712,23 @@ function sampleCSV(){ document.getElementById("csvText").value = SAMPLE_CSV; pre
 function fileCSV(ev){ const f = ev.target.files[0]; if (!f) return; if (f.size > 2000000){ botText("That file is over 2 MB — BookView imports up to 2 MB / 5,000 rows at a time. Split it and import in batches."); return; } const r = new FileReader(); r.onload = () => { document.getElementById("csvText").value = r.result; previewImport(); }; r.readAsText(f); }
 function inferStatus(raw){
   const x = (raw || "").toLowerCase().trim();
-  if (/\b(not|no|never|non)[- ]?(delivered|deposited|funded|paid|issued|approved|placed|in[- ]force)\b/.test(x)) return "With Carrier"; /* BV-06 */
-  if (/prospect/.test(x)) return "Prospect";
-  if (/deposit/.test(x)) return "Deposited";
-  if (/delivered/.test(x)) return "Delivered";
-  if (/declin|not taken|freelook/.test(x)) return "Declined";
+  /* BV-06: negated outcomes never match positive stage words. */
+  if (/\b(not|no|never|non)[- ]?(delivered|deposited|funded|paid|issued|approved|placed|in[- ]force|lapsed)\b/.test(x) || /\bunpaid\b/.test(x)) return "With Carrier";
+  if (/prospect|lead|quote/.test(x)) return "Prospect";
+  /* In Force/Placed/Paid/Lapsed are not pending (Claude C). */
+  if (/declin|not taken|freelook|withdrawn|lapsed/.test(x)) return "Declined";
+  if (/delivered|in[- ]force|placed/.test(x)) return "Delivered";
+  if (/deposit|funded|paid/.test(x)) return "Deposited";
   if (/underwrit|suitab/.test(x)) return "Underwriting";
   if (/fund|financ|transfer|onboard/.test(x)) return "Awaiting Funds";
-  /* Issued is not delivered: it lands in Delivery Pending. */
-  if (/deliver|issued/.test(x)) return "Delivery Pending";
+  /* Issued/approved is not delivered: Delivery Pending. */
+  if (/deliver|issued|approved/.test(x)) return "Delivery Pending";
   if (/submit|enroll/.test(x)) return "Submitted";
-  /* Legacy "Pending" (and anything unrecognized) lands With Carrier,
-     the adopted name for that stage — never an off-taxonomy status. */
+  /* Legacy "Pending" imports (and anything unrecognized) land
+     With Carrier, the adopted name for that stage. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.63580be5.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.41e286ec.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 /* First + Middle + Last name columns combine before initials. */
 function impName(r){
@@ -1801,8 +1809,7 @@ const IMP_FIELD_PRIORITY = {
     [/date submitted|submitted date|submission date|date applied|submit date/, 90],
     [/^app$/, 50], [/^date$/, 40], [/date/, 30]],
   age: [[/^age$/, 100], [/ age$/, 90], [/days/, 50]],
-  share: [[/^agent share$/, 100], [/share/, 85], [/split/, 75],
-    [/commission (percent|rate)/, 60], [/agent/, 70]],
+  share: [[/^agent share$/, 100], [/share/, 85], [/split/, 75], [/agent/, 70]],
   commissionTiming: [[/commission timing/, 100], [/payout timing|pay timing/, 80],
     [/advance commission|commission advance/, 60], [/paid on delivery|delivery commission/, 50]],
   advanceReceived: [[/advance received/, 100], [/advance paid|commission paid|paid advance/, 80]],
@@ -1832,7 +1839,10 @@ function impResolveFields(headers){
 }
 
 /* Age (explicit column, else days since app date) clamped 0..120. */
-function impAppDate(r){ const raw=impCell(r,"appdate").trim(); const m=raw.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/)||raw.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/); if(!m)return ""; const y=m[1].length===4?+m[1]:+m[3], mo=m[1].length===4?+m[2]:+m[1], d=m[1].length===4?+m[3]:+m[2]; const dt=new Date(Date.UTC(y,mo-1,d)); return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):""; }
+function impAppDate(r){
+  const canon = impCanonDate(impCell(r, "appdate"));
+  return /^\d{4}-\d{2}-\d{2}$/.test(canon) ? canon : "";
+}
 function impAge(r){
   const ad=impAppDate(r); /* BV-04 explicit date wins, local calendar math */
   if(ad){ const p=ad.split("-").map(Number); const a=new Date(p[0],p[1]-1,p[2],12); const t=new Date(); t.setHours(12,0,0,0); return Math.max(0,Math.min(3650,Math.round((t-a)/86400000))); }
@@ -1857,7 +1867,7 @@ function impDedupe(rows){
    "Pending" / "With Carrier" is a stated stage, not a default. */
 function impStatusInfo(raw){
   const x = (raw || "").toLowerCase().trim();
-  const known = /prospect|deposit|delivered|declin|not taken|freelook|underwrit|suitab|fund|financ|transfer|onboard|deliver|issued|submit|enroll|pending|with carrier|in force|placed|approved|quote|lead/.test(x);
+  const known = /prospect|deposit|delivered|declin|not taken|freelook|withdrawn|lapsed|underwrit|suitab|fund|financ|transfer|onboard|deliver|issued|submit|enroll|pending|with carrier|in[- ]force|placed|paid|approved|quote|lead/.test(x);
   return {status: inferStatus(raw), defaulted: !known};
 }
 /* Dedupe normalization (Dec 28 evening stress): company/product
@@ -1878,15 +1888,17 @@ function impCanonDate(raw){
   if (!s) return "";
   let y, mo, d, m;
   if ((m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
-  else if ((m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/))) { mo = +m[1]; d = +m[2]; y = +m[3]; }
-  else if ((m = s.match(/^(\d{1,2})[ -]([A-Za-z]{3,9})[ -](\d{4})/))) {
+  else if ((m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4}|\d{2})(?!\d)/))) { mo = +m[1]; d = +m[2]; y = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})[ -]([A-Za-z]{3,9})[ -](\d{4}|\d{2})(?!\d)/))) {
     d = +m[1]; mo = MONTHS.indexOf(m[2].slice(0, 3).toLowerCase()) + 1; y = +m[3];
-  } else if ((m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4})/))) {
+  } else if ((m = s.match(/^([A-Za-z]{3,9})\.?\s+(\d{1,2}),?\s+(\d{4}|\d{2})(?!\d)/))) {
     mo = MONTHS.indexOf(m[1].slice(0, 3).toLowerCase()) + 1; d = +m[2]; y = +m[3];
   } else if (/^\d{5}$/.test(s) && +s >= 20000 && +s <= 80000) {
     const dt = new Date(Date.UTC(1899, 11, 30) + (+s) * 86400000);
     return dt.toISOString().slice(0, 10);
   } else return impNormText(s);
+  /* "11/1/26": real date, pivot 70. */
+  if (y < 100) y += y <= 69 ? 2000 : 1900;
   if (!mo || mo > 12 || !d || d > 31) return impNormText(s);
   const dt = new Date(Date.UTC(y, mo - 1, d));
   if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d)
@@ -1898,7 +1910,7 @@ function impStateCodeOf(v){
   const s = String(v || "").trim();
   if (/^[A-Za-z]{2}$/.test(s)) return s.toUpperCase();
   const i = STATES.findIndex(x => x.toLowerCase() === s.toLowerCase());
-  return i >= 0 ? s.slice(0, 2).toUpperCase() : impNormText(s);
+  return i >= 0 ? "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split(" ")[i] : impNormText(s);
 }
 /* Re-import against the board: label numbers are row-position
    artifacts, so match on label STEM + landed fields, not the
@@ -1925,14 +1937,33 @@ function impBoardMatchCount(boardByStem, e, pp){
       [impNormText(pp.name), impNormText(c.product)],
       [impNormText(pp.type), impNormText(c.type)],
     ];
-    let matches = 0, conflicts = 0;
-    pairs.forEach(([a, b]) => { if (a && b) { if (a === b) matches++; else conflicts++; } });
+    let matches = 0, conflicts = 0, strong = 0;
+    pairs.forEach(([a, b], i) => { if (a && b) {
+      if (a === b) { matches++; if (i === 1) strong++; } else conflicts++; } });
     [[e.fyc, c.fyc], [e.size, c.size]].forEach(([a, b]) => {
-      if (a && b) { if (Math.abs(a - b) < 0.005) matches++; else conflicts++; }
+      if (a && b) { if (Math.abs(a - b) < 0.005) { matches++; strong++; } else conflicts++; }
     });
+    /* App-date/state/share conflict = different case (Claude C). */
+    const boardDate = typeof (c.appDate || c.app_date) === "string" &&
+      /^\d{4}-\d{2}-\d{2}/.test(c.appDate || c.app_date)
+      ? (c.appDate || c.app_date).slice(0, 10) : "";
+    if (e.appDate && boardDate) {
+      if (e.appDate === boardDate) { matches++; strong++; } else conflicts++;
+    }
+    const eState = impStateCodeOf(e.state), cState = impStateCodeOf(c.state);
+    if (eState && cState && !(e.state && e.state.invalid)) {
+      if (eState === cState) matches++; else conflicts++;
+    }
+    if (c.share != null && e.share && !e.share.adjusted) {
+      const boardShare = typeof bvShareFraction === "function"
+        ? bvShareFraction(c.share)
+        : Math.max(0, Math.min(1, Number(c.share) > 1 ? Number(c.share) / 100 : Number(c.share)));
+      if (Math.abs(e.share.share - boardShare) < 0.005) matches++; else conflicts++;
+    }
     const sparse = !impNormText(c.company) && !impNormText(c.product) &&
       !impNormText(c.type) && !c.fyc && !c.size;
-    if (sparse || (!conflicts && matches >= 2)) count++;
+    /* Company+type alone is not proof of the same case. */
+    if (sparse || (!conflicts && matches >= 2 && strong >= 1)) count++;
   }
   return count;
 }
@@ -1953,7 +1984,7 @@ function impPolicyCols(){
   (impHeaders || []).forEach((h, i) => {
     const x = " " + String(h || "").replace(/([a-z])([A-Z])/g, "$1 $2")
       .toLowerCase().replace(/[^a-z0-9#]+/g, " ").trim() + " ";
-    if (/\b(policy|certificate|contract)\s*(?:(?:no|num|number|id|ref)\b|#)/.test(x) ||
+    if (/\b(policy|certificate|contract|account|case|application|app)\s*(?:(?:no|num|number|id|ref)\b|#)/.test(x) ||
         /^\s*(policy|certificate|contract)\s*$/.test(x)) cols.push(i);
   });
   return cols;
@@ -2053,6 +2084,7 @@ function impPlan(){
     filePolicies.get(m.landedKey).add(m.policyKey);
   });
   const seenLanded = new Map(); /* landedKey -> Set of policy hashes landed */
+  const seenPolicy = new Set(); /* policy hashes landed in this batch */
   const boardAllowed = new Map(); /* landedKey -> excess policies landed */
   entries.forEach((e, idx) => {
     const r = e.r, pp = e.pp;
@@ -2068,8 +2100,10 @@ function impPlan(){
     /* A row with no policy number is not proven distinct from a
        landed row, and vice versa: only two different non-blank
        policy numbers prove two policies. */
-    const landedDupe = !!landedPolicies &&
-      (!policyKey || landedPolicies.has("") || landedPolicies.has(policyKey));
+    const landedDupe = (!!landedPolicies &&
+      (!policyKey || landedPolicies.has("") || landedPolicies.has(policyKey))) ||
+      /* Same policy again = same case, even if status moved. */
+      (!!policyKey && seenPolicy.has(policyKey));
     /* BV-17 order matters: a genuine replay of a landed case is
        skipped by the board-dupe / landed-key checks FIRST, so
        renumbering below can never resurrect it as a new case.
@@ -2100,6 +2134,7 @@ function impPlan(){
       seen.add(who); importable++;
       if (!seenLanded.has(landedKey)) seenLanded.set(landedKey, new Set());
       seenLanded.get(landedKey).add(policyKey);
+      if (policyKey) seenPolicy.add(policyKey);
       if (policyKey && boardMatches > 0)
         boardAllowed.set(landedKey, (boardAllowed.get(landedKey) || 0) + 1);
       const num = impLabelNumber(who); if (num != null) usedNums.add(num);
