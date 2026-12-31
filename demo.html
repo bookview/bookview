@@ -1238,8 +1238,8 @@ function renderCalendar(){
     for (let i = 0; i < cells; i++){
       const d = new Date(start); d.setDate(start.getDate() + i); const iso = isoOf(d);
       const evs = items.filter(e => e.date === iso);
-      const chips = evs.slice(0,3).map(e => '<span class="mchip ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + esc(e.title) + '</span>').join("") +
-        (evs.length > 3 ? '<span class="mmore">+' + (evs.length - 3) + ' more</span>' : '');
+      const chips = evs.slice(0,4).map(e => '<span class="mchip ' + (e.kind ? "k-" + esc(e.kind) : "") + '">' + esc(e.title) + '</span>').join("") +
+        (evs.length > 4 ? '<span class="mmore">+' + (evs.length - 4) + ' more</span>' : '');
       html += '<button type="button" class="mday ' + (d.getMonth() !== mo ? "out" : "") + (iso===todayIso ? " today" : "") + '" aria-label="Open ' + iso + '" onclick="goDay(\'' + iso + '\')">' +
         '<span class="mnum">' + d.getDate() + '</span>' + chips + '</button>';
     }
