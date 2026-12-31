@@ -1,0 +1,41 @@
+name: Unpack staging (temporary)
+"on":
+  push:
+    paths:
+      - .github/workflows/unpack-staging.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip into staging and remove zip and workflow
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          unzip -q -o staging-host.zip -d "$tmp"
+          mkdir -p staging
+          if [ -f "$tmp/app/index.html" ]; then
+            cp -a "$tmp"/. staging/
+          elif [ -f "$tmp/staging/app/index.html" ]; then
+            cp -a "$tmp/staging"/. staging/
+          else
+            found="$(find "$tmp" -path '*/app/index.html' -print -quit)"
+            if [ -z "$found" ]; then
+              echo "app/index.html not found in staging-host.zip" >&2
+              find "$tmp" -maxdepth 3 -type f | head -n 100
+              exit 1
+            fi
+            src="$(dirname "$(dirname "$found")")"
+            cp -a "$src"/. staging/
+          fi
+          test -f staging/app/index.html
+          rm staging-host.zip .github/workflows/unpack-staging.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- staging staging-host.zip .github/workflows/unpack-staging.yml
+          git status --short
+          git commit -m "Unpack staging host into staging/"
+          git push
