@@ -781,14 +781,14 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Case details"></div>
 </div>
 
-<script src="app/bookview-pii.c9a77918.js"></script>
+<script src="app/bookview-pii.63580be5.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.c9a77918.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.63580be5.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -1319,8 +1319,9 @@ function findDayEvents(name){
   if (!evs.length) return label + " is clear — nothing scheduled, nothing due.";
   return label + ":\n" + evs.map(e => "• " + (e.time ? e.time + " — " : "") + e.title).join("\n");
 }
+function mySharePctFromTextFB(s){s=String(s||"");const m=s.match(/\b(?:my |agent |commission )?(?:share|split)\b[^0-9%]{0,12}(\d+(?:\.\d+)?)\s*(%|percent)/i)||s.match(/(\d+(?:\.\d+)?)\s*(%|percent)\s*(share|split|mine)\b/i);if(m)return parseFloat(m[1]);const e=s.match(/\b(\d+)\s*\/\s*(\d+) split\b/i);return e&&e[1]===e[2]?+e[1]:null;}
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.c9a77918.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.63580be5.js): shorten full names to
      labels first, then strip identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1411,12 +1412,15 @@ function handleAI(raw){
     const lm = text.match(/(\d{1,5})\.?\s+([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\b/) || text.match(/([A-Za-z]+)\s+([A-Za-z])\.?\s+([A-Za-z])\.?\s+(\d{1,5})/);
     const nextNum = S.cases.reduce((m, c) => { const mm = String(bvLabel(c.who)).match(/^(\d+)\./); return mm ? Math.max(m, parseInt(mm[1], 10)) : m; }, 0) + 1;
     const who = lm ? bvLabel(lm[0]) : nextNum + ". John M S";
-    const commText = lm ? text.replace(lm[0], " ") : text;
+    const sp=mySharePctFromTextFB(text);
+    if(sp!==null&&(sp<0||sp>100)) { botText("Share must be 0\u2013100% \u2014 nothing was saved."); return; }
+    const share=sp===null?1:sp/100;
+    const commText = (lm ? text.replace(lm[0], " ") : text).replace(/\d+(\.\d+)?\s*(%|percent)/gi," ").replace(/\b\d+\s*\/\s*\d+ split\b/gi," ");
     const comm = (commText.match(/\$?\s?([\d,]{3,})/) || [null,"1,500"])[1].replace(/,/g,"");
     const bits = [type, company, name].filter(Boolean).join(" \u00B7 ");
-    draftCard("<b>New case:</b> " + esc(who) + " \u00B7 " + esc(bits) + " \u00B7 status: With Carrier \u00B7 FYC " + money(parseInt(comm,10)),
+    draftCard("<b>New case:</b> " + esc(who) + " \u00B7 " + esc(bits) + " \u00B7 status: With Carrier \u00B7 FYC (gross) " + money(parseInt(comm,10)) + (sp !== null ? " \u00B7 my share " + sp + "% \u2192 " + money(myFyc({fyc: parseInt(comm,10), share})) + " mine" : ""),
       () => {
-        S.cases.push({id: Date.now(), who, type, company, product: name, status: "With Carrier", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share: 1, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
+        S.cases.push({id: Date.now(), who, type, company, product: name, status: "With Carrier", detail: "Application taken", age: 0, fyc: parseInt(comm,10), credits: 0, size: 0, share, splits: [], docs: false, funding: "", waitingOn: "", stuck: false, tasks: []});
         save(); renderKPIs(); renderCases(); renderTasks();
         botMsg("Saved. " + esc(who) + " is on the board \u2014 I\u2019ll start aging it from today. Add its first task any time: \u201Cadd a task to " + esc(who) + "\u201D.");
       });
@@ -1643,7 +1647,7 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.c9a77918.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.63580be5.js */
 function guessField(h){
   /* Header aliases, order matters (Dec 27): company/product/plan/
      insurer NAME is not a client name; Comments is notes, never
@@ -1653,10 +1657,17 @@ function guessField(h){
   const raw = String(h || "").toLowerCase().trim();
   const x = " " + raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ") + " ";
   if (PII_COL.test(h)) return "pii";
-  if (/\b(client|customer|member|case|policy|account|insured|applicant)\s*(id|no|number|num|ref)\b/.test(x) || raw === "id") return "pii";
+  if (/\b(client|customer|member|case|policy|account|insured|applicant|contract|certificate)\s*(id|no|number|num|ref)\b/.test(x) || raw === "id") return "pii";
   if (/\badvance\s*(amount|amt|\$)\b/.test(x) || /\b(commission\s*)?paid\s*date\b/.test(x) || /\bdate\s*paid\b/.test(x)) return "skip";
   if (/\b(notes?|comments?|remarks?|description|details?)\b/.test(x)) return "notes";
   if (/\b(beneficiary|spouse)\b/.test(x)) return "pii";
+  /* A header ENDING in status/stage/step is a status column,
+     whatever qualifier precedes it: "Carrier Status" used to map
+     to company (value "Delivered" became the company, stage
+     defaulted With Carrier), "Commission Status" to FYC,
+     "Premium Status" to size. "Status Date" still ends in date
+     and stays appdate; "Status Notes" already returned notes. */
+  if (/\b(status|stage|step)\b[^a-z]*$/.test(raw)) return "status";
   if (/\b(advance received|advance paid|commission paid|paid advance)\b/.test(x)) return "advanceReceived";
   if (/\b(commission timing|payout timing|pay timing|advance commission|commission advance|paid on delivery|delivery commission)\b/.test(x)) return "commissionTiming";
   if (/\b(split|share)\b/.test(x) || /\bcommission\s*(%|percent|rate)\b/.test(x) || /\bagent\s*%/.test(x)) return "share";
@@ -1709,7 +1720,7 @@ function inferStatus(raw){
      the adopted name for that stage — never an off-taxonomy status. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.c9a77918.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.63580be5.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 /* First + Middle + Last name columns combine before initials. */
 function impName(r){
@@ -1754,20 +1765,68 @@ function impCommissionTiming(r){
   if (impAdvanceReceived(r) !== null) return "advance";
   return "unknown";
 }
+/* Duplicate mapped columns: the most authoritative header wins,
+   NEVER the first one (Dec 30 market-critical). First-wins made
+   the import depend on column order: a file with Status=
+   Delivered plus a workflow Stage=With Carrier imported
+   Delivered, but rearranging the columns imported With Carrier
+   (same flip for Company/Carrier, FYC/Commission Amount,
+   Premium/Face Amount). Priority is a property of the header
+   alone, so any column order imports identically; ties (the
+   same header twice) keep the first. Gross-vs-net FYC still
+   prefers gross (FYC is stored gross; share is applied on top,
+   so a net column read as gross would shrink my FYC twice).
+   Losers become "skip" and are named in the preview.
+   PII/notes/skip may repeat freely. */
+const IMP_FIELD_PRIORITY = {
+  status: [[/^status$/, 100], [/(policy|case|application|client) status$/, 90],
+    [/ status$/, 80], [/^stage$/, 70], [/ stage$/, 60], [/pipeline/, 40],
+    [/next step$/, 30], [/ step$/, 25], [/^step$/, 20]],
+  fyc: [[/\b(gross|total)\b/, 110], [/^fyc$/, 100], [/first year/, 90],
+    [/commission amount$/, 80], [/^commission$/, 70], [/\b(net|my|agent)\b/, 10],
+    [/commission|comm/, 60]],
+  size: [[/premium investment/, 100], [/^premium( amount)?$/, 95], [/investment/, 85],
+    [/case size|policy size/, 70],
+    [/face|death benefit|coverage amount|benefit amount|insured amount|sum assured/, 30],
+    [/amount/, 50], [/size/, 45]],
+  company: [[/^company( name)?$/, 100], [/^carrier( name)?$/, 90],
+    [/^insurer( name)?$/, 80], [/provider/, 60], [/company|carrier|insurer/, 70]],
+  product: [[/^product( name)?$/, 100], [/product/, 90], [/^plan( name)?$/, 80], [/plan/, 70]],
+  type: [[/^type$/, 100], [/ type$/, 80], [/line of business/, 60]],
+  name: [[/^client name$/, 100], [/^name$/, 90], [/ name$/, 80],
+    [/^(client|customer|applicant|insured|policyholder|member|owner|prospect)$/, 70]],
+  label: [[/^case label$/, 100], [/^label$/, 90], [/label/, 85], [/case ref|reference/, 60]],
+  state: [[/^state$/, 100], [/ state$/, 80], [/submitted in/, 60]],
+  appdate: [[/^(app|application) date$/, 100],
+    [/date submitted|submitted date|submission date|date applied|submit date/, 90],
+    [/^app$/, 50], [/^date$/, 40], [/date/, 30]],
+  age: [[/^age$/, 100], [/ age$/, 90], [/days/, 50]],
+  share: [[/^agent share$/, 100], [/share/, 85], [/split/, 75],
+    [/commission (percent|rate)/, 60], [/agent/, 70]],
+  commissionTiming: [[/commission timing/, 100], [/payout timing|pay timing/, 80],
+    [/advance commission|commission advance/, 60], [/paid on delivery|delivery commission/, 50]],
+  advanceReceived: [[/advance received/, 100], [/advance paid|commission paid|paid advance/, 80]],
+  firstname: [[/first name/, 100], [/fname|given name/, 80], [/^first$/, 60]],
+  middlename: [[/middle name|middle initial/, 100], [/mname/, 80], [/^middle$/, 60]],
+  lastname: [[/last name/, 100], [/lname|surname|family name/, 80], [/^last$/, 60]],
+};
+function impFieldPriority(h, f){
+  const x = String(h || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const rules = IMP_FIELD_PRIORITY[f] || [];
+  for (const [re, score] of rules) if (re.test(x)) return score;
+  return 50;
+}
 function impResolveFields(headers){
-  const fields = headers.map(guessField), warnings = [], seen = {};
+  const fields = headers.map(guessField), warnings = [], keep = {};
   fields.forEach((f, i) => {
     if (f === "skip" || f === "pii" || f === "notes") return;
-    if (!(f in seen)) { seen[f] = i; return; }
-    const first = seen[f];
-    let keep = first, drop = i;
-    if (f === "fyc") {
-      const gross = j => /\b(gross|total)\b/i.test(headers[j]);
-      const net = j => /\b(net|my|agent)\b/i.test(headers[j]);
-      if (gross(i) && net(first)) { keep = i; drop = first; }
-    }
-    fields[drop] = "skip"; seen[f] = keep;
-    warnings.push('"' + headers[drop] + '" duplicates "' + headers[keep] + '" — only "' + headers[keep] + '" imports');
+    if (!(f in keep) ||
+        impFieldPriority(headers[i], f) > impFieldPriority(headers[keep[f]], f)) keep[f] = i;
+  });
+  fields.forEach((f, i) => {
+    if (f === "skip" || f === "pii" || f === "notes" || keep[f] === i) return;
+    fields[i] = "skip";
+    warnings.push('"' + headers[i] + '" duplicates "' + headers[keep[f]] + '" — only "' + headers[keep[f]] + '" imports');
   });
   return {fields, warnings};
 }
@@ -1857,8 +1916,9 @@ function impBoardByStem(){
   });
   return map;
 }
-function impBoardDupe(boardByStem, e, pp){
+function impBoardMatchCount(boardByStem, e, pp){
   const list = boardByStem.get(impStem(e.who)) || [];
+  let count = 0;
   for (const c of list) {
     const pairs = [
       [impNormText(pp.company), impNormText(c.company)],
@@ -1872,10 +1932,44 @@ function impBoardDupe(boardByStem, e, pp){
     });
     const sparse = !impNormText(c.company) && !impNormText(c.product) &&
       !impNormText(c.type) && !c.fyc && !c.size;
-    if (sparse) return true;
-    if (!conflicts && matches >= 2) return true;
+    if (sparse || (!conflicts && matches >= 2)) count++;
   }
-  return false;
+  return count;
+}
+function impBoardDupe(boardByStem, e, pp){
+  return impBoardMatchCount(boardByStem, e, pp) > 0;
+}
+/* Policy identity, IN MEMORY ONLY (Dec 30 market-critical): two
+   rows identical in every landed field but carrying different
+   policy/certificate/contract numbers are two policies, not a
+   duplicate — the number is the one thing that distinguishes
+   them, and it used to be stripped before dedupe so only one
+   imported. The raw number is never stored, logged, previewed,
+   or put on the plan entry: only a hash of it is compared here,
+   exactly like impNameKey compares the full name. A value with
+   no digit (a product name under a bare "Policy" header, a
+   placeholder) is not an identity. */
+function impPolicyCols(){
+  const cols = [];
+  (impHeaders || []).forEach((h, i) => {
+    const x = " " + String(h || "").replace(/([a-z])([A-Z])/g, "$1 $2")
+      .toLowerCase().replace(/[^a-z0-9#]+/g, " ").trim() + " ";
+    if (/\b(policy|certificate|contract)\s*(?:(?:no|num|number|id|ref)\b|#)/.test(x) ||
+        /^\s*(policy|certificate|contract)\s*$/.test(x)) cols.push(i);
+  });
+  return cols;
+}
+function impPolicyKey(r, cols){
+  const vals = cols.map(i => String(r[i] || "").toUpperCase().replace(/[^A-Z0-9]/g, ""))
+    .filter(v => v && /\d/.test(v)).sort();
+  if (!vals.length) return "";
+  const s = vals.join("\u0001");
+  let a = 5381, b = 52711;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = ((a * 33) ^ c) >>> 0; b = ((b * 31) + c) >>> 0;
+  }
+  return a.toString(36) + "." + b.toString(36);
 }
 /* Original full name, normalized, for IN-MEMORY duplicate
    comparison only (Dec 30 stress): "John Smith" and "John Stone"
@@ -1901,15 +1995,21 @@ function impBoardSig(){
    on the board / earlier in this batch, are counted as skipped
    in both places. */
 function impPlan(){
-  if (impPlanCache && impPlanCache.data === impData && impPlanCache.fields === impFields && impPlanCache.board === impBoardSig()) return impPlanCache.plan;
+  if (impPlanCache && impPlanCache.data === impData && impPlanCache.fields === impFields &&
+      impPlanCache.headers === impHeaders &&
+      impPlanCache.board === impBoardSig()) return impPlanCache.plan;
   const seen = new Set(S.cases.map(c => c.who));
   const usedNums = new Set(S.cases.map(c => impLabelNumber(c.who)).filter(n => n != null));
-  const seenLanded = new Set();
   const boardByStem = impBoardByStem();
+  const policyCols = impPolicyCols();
   let importable = 0, skipped = 0, renumbered = 0;
+  /* Pass 1: build every entry plus its landed identity. The
+     policy hash lives only in this parallel array — never on
+     the entry, so it cannot reach preview, storage, or logs. */
+  const meta = [];
   const entries = impData.map((r, ri) => {
     const labelInfo = impLabelInfo(r, ri);
-    let who = labelInfo.who;
+    const who = labelInfo.who;
     const pp = impParts(r);
     const fycInfo = bvParseMoneyInfo(impCell(r, "fyc"), {delimiter: impDelimiter});
     const sizeInfo = bvParseMoneyInfo(impCell(r, "size"), {delimiter: impDelimiter});
@@ -1920,18 +2020,60 @@ function impPlan(){
       statusDefaulted: impStatusInfo(impCell(r, "status")).defaulted,
       commissionTiming: impCommissionTiming(r), advanceReceived: impAdvanceReceived(r),
       state: impFiltered(impCell(r, "state"), 30)};
+    /* Near-duplicates: rows that differ only in stripped columns
+       (notes/SSN) or name casing land as the same case and used
+       to double-import and double-count FYC. Dedupe on everything
+       that actually lands; an explicit differing label keeps
+       rows distinct, and so does a differing policy number
+       (impPolicyKey) — two policies for one client are two
+       cases even when every landed field is identical. */
     const landedKey = [(impNameKey(r) || impStem(who)),
       impNormText(impCell(r, "label")), impNormText(pp.type),
       impNormText(pp.company), impNormText(pp.name), e.status,
       e.fyc, e.size, e.share.share, impStateCodeOf(e.state), e.commissionTiming,
       e.advanceReceived, impCanonDate(impCell(r, "appdate")),
       impCell(r, "appdate") ? "" : impCell(r, "age").replace(/[^0-9]/g, "")].join("\u0001");
-    /* BV-17: replay/dupe checks first; only a distinct case whose
-       generated label collides renumbers (mirrors app-import). */
+    meta.push({landedKey, policyKey: impPolicyKey(r, policyCols), labelInfo});
+    return e;
+  });
+  /* Distinct policy numbers per landed identity in this file:
+     the board stores no policy number, so cross-file dedupe is
+     count reconciliation — a file carrying more distinct
+     policies than matching board cases lands exactly the excess,
+     and replaying the same file then lands none (BV-17). */
+  const filePolicies = new Map();
+  meta.forEach(m => {
+    if (!m.policyKey) return;
+    if (!filePolicies.has(m.landedKey)) filePolicies.set(m.landedKey, new Set());
+    filePolicies.get(m.landedKey).add(m.policyKey);
+  });
+  const seenLanded = new Map(); /* landedKey -> Set of policy hashes landed */
+  const boardAllowed = new Map(); /* landedKey -> excess policies landed */
+  entries.forEach((e, idx) => {
+    const r = e.r, pp = e.pp;
+    let who = e.who;
+    const {landedKey, policyKey, labelInfo} = meta[idx];
+    const boardMatches = impBoardMatchCount(boardByStem, e, pp);
+    let boardSkip = boardMatches > 0;
+    if (boardSkip && policyKey) {
+      const excess = (filePolicies.get(landedKey) || new Set()).size - boardMatches;
+      if (excess > (boardAllowed.get(landedKey) || 0)) boardSkip = false;
+    }
+    const landedPolicies = seenLanded.get(landedKey);
+    /* A row with no policy number is not proven distinct from a
+       landed row, and vice versa: only two different non-blank
+       policy numbers prove two policies. */
+    const landedDupe = !!landedPolicies &&
+      (!policyKey || landedPolicies.has("") || landedPolicies.has(policyKey));
+    /* BV-17 order matters: a genuine replay of a landed case is
+       skipped by the board-dupe / landed-key checks FIRST, so
+       renumbering below can never resurrect it as a new case.
+       Only a distinct case whose generated label merely collides
+       (same initials stem, or an occupied number) renumbers. */
     if (!pp.type && !pp.company && !pp.name) e.skip = "no product info";
     else if (impInactiveStatus(impCell(r, "status"))) e.skip = "inactive status — not imported as active";
-    else if (impBoardDupe(boardByStem, e, pp)) e.skip = "label already on the board";
-    else if (seenLanded.has(landedKey)) e.skip = "duplicate of another row in this import";
+    else if (boardSkip) e.skip = "label already on the board";
+    else if (landedDupe) e.skip = "duplicate of another row in this import";
     else if (seen.has(who) || (impLabelNumber(who) != null && usedNums.has(impLabelNumber(who)))) {
       if (labelInfo.explicit) {
         e.skip = seen.has(who)
@@ -1950,15 +2092,19 @@ function impPlan(){
     }
     if (e.skip) skipped++;
     else {
-      seen.add(who); seenLanded.add(landedKey); importable++;
+      seen.add(who); importable++;
+      if (!seenLanded.has(landedKey)) seenLanded.set(landedKey, new Set());
+      seenLanded.get(landedKey).add(policyKey);
+      if (policyKey && boardMatches > 0)
+        boardAllowed.set(landedKey, (boardAllowed.get(landedKey) || 0) + 1);
       const num = impLabelNumber(who); if (num != null) usedNums.add(num);
     }
-    return e;
   });
   const plan = {entries, importable, skipped, renumbered};
-  impPlanCache = {data: impData, fields: impFields, board: impBoardSig(), plan};
+  impPlanCache = {data: impData, fields: impFields, headers: impHeaders, board: impBoardSig(), plan};
   return plan;
 }
+
 function typeName(x){
   if (/annuit/i.test(x)) return "Annuity";
   if (/life|svul/i.test(x)) return "Life";
