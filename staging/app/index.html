@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://fdpjttnpgeikvmewkkne.supabase.co wss://fdpjttnpgeikvmewkkne.supabase.co wss://api.deepgram.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fdpjttnpgeikvmewkkne.supabase.co" crossorigin>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>BookView</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="shortcut icon" href="../favicon.ico">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>
+/* Appearance (AJ, Dec 21, 2026): System / Light / Dark, saved per agent.
+   Paints before CSS from the last choice on this device; once the cloud
+   layer sets the cache scope (u:<userId>:b:<bookId>), the signed-in
+   agent's own saved choice wins — a new agent defaults to System, never
+   inherits the previous agent's mood. */
+(function(){
+  var pref="system", key="bvTheme:last", scoped=false, chosen=false;
+  function valid(v){return v==="system"||v==="light"||v==="dark"}
+  function read(k){try{var v=localStorage.getItem(k);return valid(v)?v:null}catch(e){return null}}
+  function write(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function resolved(){return pref==="system"
+    ? (window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")
+    : pref}
+  function apply(){
+    var r=resolved(), root=document.documentElement;
+    root.setAttribute("data-theme",r);
+    root.setAttribute("data-theme-pref",pref);
+    var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute("content", r==="dark"?"#000000":"#f5f5f7");
+    var sel=document.getElementById("bvThemeSelect");
+    if(sel&&sel.value!==pref) sel.value=pref;
+  }
+  pref=read(key)||"system";
+  window.bvThemeSet=function(v){
+    if(!valid(v)) return;
+    pref=v; chosen=!scoped; write(key,v);
+    if(scoped) write(scoped,v);
+    apply();
+  };
+  window.bvThemeScope=function(scope){
+    var m=String(scope||"").match(/^u:([^:]+):/);
+    scoped=m?("bvTheme:u:"+m[1]):null;
+    if(!scoped) return;
+    var saved=read(scoped);
+    if(saved) pref=saved;
+    else if(chosen) write(scoped,pref);
+    else pref="system";
+    chosen=false;
+    write(key,pref);
+    apply();
+  };
+  window.bvThemePref=function(){return pref};
+  if(window.matchMedia){
+    var mq=matchMedia("(prefers-color-scheme: dark)");
+    var onChange=function(){if(pref==="system")apply()};
+    if(mq.addEventListener) mq.addEventListener("change",onChange);
+    else if(mq.addListener) mq.addListener(onChange);
+  }
+  document.addEventListener("DOMContentLoaded",apply);
+  apply();
+})();
+</script>
+
+
+<link rel="stylesheet" href="app.d9ec26ed.css">
+</head>
+<body>
+<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.49ced42c.js. -->
+<div id="authGate">
+  <div class="gate-main">
+    <div class="gate-card">
+    <div id="gateLoading">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p>Loading your board…</p>
+    </div>
+    <div id="gateSignIn" style="display:none">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p class="gate-h">Your whole pipeline. One screen.</p>
+      <p class="gate-sub">Sign in with the account your invitation was sent to — Google, or a sign-in link emailed to any inbox.</p>
+      <button class="gbtn" onclick="bvSignIn()">Continue with Google</button>
+      <div class="gate-or"><span>or</span></div>
+      <div id="otpStepEmail">
+        <input id="otpEmail" class="gate-input" type="email" maxlength="254" placeholder="you@youragency.com" autocomplete="email" aria-label="Email address" onkeydown="if(event.key==='Enter')bvEmailOtpSend()">
+        <button class="gbtn no-g" onclick="bvEmailOtpSend()">Email me a sign-in link</button>
+        <p class="gate-err" id="otpEmailErr" style="display:none"></p>
+      </div>
+      <div id="otpStepCode" style="display:none">
+        <p class="gate-sub" id="otpCodeMsg">Check your inbox — tap the link in the email to finish signing in. It expires in an hour.</p>
+        <p class="gate-note">Got a 6-digit code in the email instead? Enter it here:</p>
+        <input id="otpCode" class="gate-input code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-label="6-digit sign-in code" onkeydown="if(event.key==='Enter')bvEmailOtpVerify()">
+        <button class="gbtn no-g" onclick="bvEmailOtpVerify()">Verify code</button>
+        <p class="gate-err" id="otpCodeErr" style="display:none"></p>
+        <p class="gate-note">Wrong inbox? <a href="#" onclick="bvOtpBack();return false">Use a different email</a></p>
+      </div>
+      <p class="gate-note">BookView is built not to store client identifiers — cases are labels only.</p>
+      <p class="gate-note">Need help signing in? <a href="mailto:support@bookview.llc">support@bookview.llc</a></p>
+    </div>
+    <div id="gateInvite" style="display:none">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p><b>BookView is invite-only.</b><br>This account isn't on the invitation list, so there's no board for it yet. If you were invited under a different email, sign out and sign in with exactly that address — plus-tags and aliases count as different emails — otherwise, join the founding list at <a href="https://bookview.llc">bookview.llc</a>. Think this is a mistake? Email us at <a href="mailto:support@bookview.llc">support@bookview.llc</a>.</p>
+      <button class="gbtn ghost" onclick="bvSignOut()">Sign out</button>
+    </div>
+    <div id="gateError" style="display:none">
+      <img class="gate-mark" src="logo-mark.png" width="748" height="420" alt="">
+      <div class="gate-logo">Book<span>View</span></div>
+      <p>Something went wrong loading your board. Refresh to try again — your data is saved in the cloud, not in this tab.</p>
+      <button class="gbtn ghost" onclick="location.reload()">Refresh</button>
+    </div>
+    </div>
+  </div>
+  <div class="gate-visual" aria-hidden="true">
+    <div class="gv-glow"></div>
+    <div class="gv-glow two"></div>
+    <div class="gv-film">
+      <video id="gateFilm" autoplay muted loop playsinline preload="metadata" poster="../assets/hero-poster-v3.jpg" aria-label="BookView in action: Vera's overnight triage, one ask from Alex, and the week's deliveries">
+        <source src="../assets/hero-loop-v3.webm" type="video/webm">
+        <source src="../assets/hero-loop-v3.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="gv-chip done">&#10003; Delivered</div>
+    <div class="gv-chip stuck">Stuck &middot; 9 days</div>
+    <div class="gv-chip fyc">$4,250 FYC</div>
+    <div class="gv-tag">Your whole pipeline. One screen.</div>
+  </div>
+</div>
+<script>
+  // Gate film: the hero loop runs in the sign-in panel too (AJ, Dec 5).
+  // Same 'ended' restart guard as the landing. Honors prefers-reduced-
+  // motion like the Vera orb (the app's pattern): poster only, no motion.
+  // Pauses whenever the panel is off screen (e.g. gate hidden after
+  // sign-in) so the signed-in app never pays for a hidden decode.
+  (function () {
+    var v = document.getElementById('gateFilm');
+    if (!v) return;
+    function play() { try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      v.removeAttribute('autoplay');
+      try { v.pause(); } catch (e) {}
+      return;
+    }
+    v.addEventListener('ended', function () {
+      try { v.currentTime = 0; } catch (e) {}
+      play();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) play();
+          else { try { v.pause(); } catch (e) {} }
+        });
+      }).observe(v);
+    }
+  })();
+</script>
+
+<div class="wrap">
+  <header>
+    <a class="logo" href="#dashboard" aria-label="BookView — go to Dashboard" onclick="showTab('dash');return false"><span class="bv-word">BookView</span></a>
+    <div class="hright"><label class="theme-toggle" title="Appearance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg><select id="bvThemeSelect" aria-label="Appearance" onpointerdown="this.dataset.ptr=1" onchange="bvThemeSet(this.value);if(this.dataset.ptr){delete this.dataset.ptr;this.blur()}"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><button id="tab-support" onclick="window.bvHelpTab&&bvHelpTab()" aria-label="Help and support"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.5 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 8.5-8.5 8.38 8.38 0 0 1 8.5 8.5z"/></svg>Help<span class="sup-tab-badge" id="bvSupportTabBadge" style="display:none"></span></button><button id="tab-signout" onclick="bvSignOut()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Sign out</button></div>
+    
+  </header>
+
+  <div class="seg">
+    <div class="seg-inner seg3">
+      <button id="tab-dash" class="active" onclick="showTab('dash')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Dashboard</button>
+      <button id="tab-tasks" onclick="showTab('tasks')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 5.2 7.9 8.6 4.6M3.5 12.2l1.7 1.7 3.4-3.3M3.5 18.2l1.7 1.7 3.4-3.3M12 6h9M12 12h9M12 18h9"/></svg>Tasks</button>
+      <button id="tab-va" class="va-tab" onclick="openVA()"><span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>Vera</button>
+      <button id="tab-lic" onclick="showTab('lic')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>Licenses</button>
+      <button id="tab-cal" onclick="showTab('cal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Calendar</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <main>
+      <!-- DASHBOARD -->
+      <section id="view-dash">
+        <div class="kpis" id="kpis"></div>
+        <div class="card casescard">
+          <div class="bv-card-head">
+            <h2>Pipeline</h2>
+            <!-- SHARING (Stage 2, migration 0007) — History + Share.
+                 Cloud mode only: bookview-cloud.49ced42c.js fills and reveals
+                 this row once the board loads. It used to sit under
+                 the header as the "Your book" switcher bar; AJ (Dec 8)
+                 retired the switcher — the buttons live here now, on
+                 the Pipeline card's header row, and the book label is
+                 hidden by CSS (the dashboard IS your book). Same ids,
+                 same handlers; stays hidden in demo mode. -->
+            <div id="bvBookBar" style="display:none">
+              <span class="bv-book-ctx" id="bvBookCtx"></span>
+              <span class="bv-book-btns">
+                <button class="btn plain bv-tool" onclick="bvHistoryOpen()" title="History — recover deleted or archived cases" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span>History</span></button>
+                <button class="btn plain bv-tool" onclick="bvShareOpen()" title="Share — invite an editor or viewer" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.5a3.5 3.5 0 0 1 0 6.3M17.5 15.3c1.7.7 2.7 2.2 3 4.7"/></svg><span>Share</span></button>
+              </span>
+            </div>
+          </div>
+          <div class="filters" id="filters"></div>
+          <p class="bv-legend"><span>Next-task date:</span><span><span class="bv-dot urgent"></span>Overdue or today</span><span><span class="bv-dot soon"></span>Due within 2 days</span><span><span class="bv-dot later"></span>Later</span></p>
+          <div class="import-row"><div class="bv-data"><button class="btn plain bv-tool bv-data-btn" id="bvDataBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bvDataMenu" title="Data — import, templates, and exports" onclick="bvDataToggle(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Data</span><svg class="bv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="bv-data-menu" id="bvDataMenu" role="menu" aria-labelledby="bvDataBtn" hidden><button role="menuitem" type="button" onclick="bvDataClose();openImport()"><span>Import cases</span><small>Excel or CSV</small></button><div class="bv-data-sep" role="separator"></div><p>Templates</p><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('csv')"><span>Template</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('xlsx')"><span>Template</span><small>Excel</small></button><div class="bv-data-sep" role="separator"></div><p>Export book</p><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('csv')"><span>Export</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('xlsx')"><span>Export</span><small>Excel</small></button></div></div></div>
+          <table>
+            <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
+            <tbody id="caseRows"></tbody>
+          </table>
+          <div class="bv-seg" id="phaseSeg" role="group" aria-label="Choose a phase">
+            <button type="button" data-phase="0" aria-pressed="true" onclick="setPhonePhase(0)">Intake</button>
+            <button type="button" data-phase="1" aria-pressed="false" onclick="setPhonePhase(1)">Processing</button>
+            <button type="button" data-phase="2" aria-pressed="false" onclick="setPhonePhase(2)">Closing</button>
+          </div>
+          <div class="case-list" id="caseList"></div>
+        </div>
+        <section class="bv-commission" aria-label="Pending commission by phase">
+          <div class="bv-commission-head">
+            <div><h2>Pending commission</h2><p>Your share of FYC, by phase. Advance timing is not the same as money received.</p></div>
+            <div class="bv-commission-legend" aria-label="Commission timing legend">
+              <span><i class="advance"></i>Advance at submission</span>
+              <span><i class="delivery"></i>Paid on delivery</span>
+              <span><i class="unknown"></i>Timing not set</span>
+            </div>
+          </div>
+          <div id="commissionPhases" class="bv-commission-grid"></div>
+          <div class="bv-commission-foot">
+            <div id="production"></div>
+            <div id="renewals"></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- TASKS -->
+      <section id="view-tasks" style="display:none">
+        <div class="card">
+          <h2>Tasks</h2>
+          <div id="pendingTasksHead" class="clear" role="status" aria-live="polite"><span class="pt-num">0</span><span class="pt-label">No pending tasks</span></div>
+          <p class="card-sub">Every task across every case — the same stacks, in one list. Check one off here and it closes on the case, too. Not every task belongs to a case — pick Other or type your own label (initials only, no full names or account numbers).</p>
+          <div class="qa">
+            <input id="qaText" type="text" maxlength="200" placeholder="New task…" aria-label="New task" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <input id="qaCase" type="text" maxlength="120" list="qaCases" placeholder="Case label, Other, or your own label" aria-label="Case label, Other, or custom label for the new task" onkeydown="if(event.key==='Enter')quickAddTask()">
+            <datalist id="qaCases"></datalist>
+            <input id="qaDate" type="date" aria-label="Due date for the new task">
+            <input id="qaTime" type="time" aria-label="Due time for the new task (optional)">
+            <button class="btn" onclick="quickAddTask()">Add</button>
+          </div>
+      <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
+           not in the Vera panel. Behavior in bookview-cloud.49ced42c.js. -->
+      <section class="va-digest" id="vaDigest" hidden aria-label="Attention items">
+        <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
+             expanding on tap. Behavior in bookview-cloud.49ced42c.js. -->
+        <button class="va-digest-toggle" id="vaDigestToggle" type="button"
+          aria-expanded="false" aria-controls="vaDigestBody">
+          <i aria-hidden="true"></i><span id="vaDigestTitle">Attention items</span>
+          <span class="va-digest-date" id="vaDigestDate"></span>
+          <span class="va-digest-chev" aria-hidden="true">▾</span>
+        </button>
+        <div id="vaDigestBody" hidden></div>
+        <div class="va-digest-err" id="vaDigestErr" role="alert"></div>
+      </section>
+          <div id="taskList"></div>
+        </div>
+      </section>
+
+      <!-- LICENSES — tracker (FIX-009) -->
+      <section id="view-lic" style="display:none">
+        <div class="card">
+          <h2>Licenses &amp; appointments</h2>
+          <p class="card-sub">A tracker, not a register — what is current, what is due, and exactly when. Status and dates only — no license numbers stored.</p>
+          <div id="licenses"></div>
+          <div class="lic-actions" role="tablist" aria-label="License actions">
+            <button type="button" role="tab" class="lic-action active" id="licAct-license" aria-selected="true" onclick="licShowAction('license')">Add license</button>
+            <button type="button" role="tab" class="lic-action" id="licAct-appt" aria-selected="false" onclick="licShowAction('appt')">Add appointment</button>
+            <button type="button" role="tab" class="lic-action" id="licAct-ce" aria-selected="false" onclick="licShowAction('ce')">Add continuing education (CE)</button>
+          </div>
+          <div id="licPanel-license">
+          <div class="lic-form">
+            <input id="lfState" type="text" maxlength="60" placeholder="State (e.g. Florida)" aria-label="State">
+            <input id="lfExp" type="date" aria-label="Renewal date">
+            <select id="lfCE" aria-label="Continuing education (CE) status"><option value="CE complete">CE complete</option><option value="CE in progress">CE in progress</option><option value="CE outstanding">CE outstanding</option></select>
+            <select id="lfResident" aria-label="Resident status"><option value="unknown">Resident?</option><option value="resident">Resident</option><option value="nonresident">Nonresident</option></select>
+            <div class="lic-lines-pick"><span class="chip-lbl">Lines of authority</span>
+            <div id="lfLinesPick"></div></div>
+            <button class="btn" onclick="addLicenseForm()">Add license</button>
+          </div>
+          <p class="dim">Florida licenses are perpetual while appointed — leave the date blank and the tracker watches appointments &amp; continuing education (CE) instead.</p>
+          </div>
+          <div id="licPanel-appt" hidden>
+          <div class="lic-form">
+            <select id="afState" aria-label="State" onchange="licSyncCounty()"></select>
+            <input id="afCarrier" type="text" maxlength="120" placeholder="Carrier" aria-label="Carrier">
+            <span id="afCountyWrap" style="display:none"><input id="afCounty" type="text" maxlength="80" placeholder="County (required in Florida)" aria-label="Florida county"></span>
+            <input id="afExp" type="date" aria-label="Appointment expiry (optional)">
+            <div class="lic-lines-pick"><span class="chip-lbl">Appointment lines (optional)</span>
+            <div id="afLinesPick"></div></div>
+            <button class="btn" onclick="licAddAppointmentForm()">Add appointment</button>
+          </div>
+          </div>
+          <div id="licPanel-ce" hidden>
+          <div class="lic-form lic-form-ce">
+            <select id="ceState" aria-label="State license" onchange="licSyncCEForm()"></select>
+            <select id="ceStatus" aria-label="Continuing education (CE) status" onchange="licSyncCEDateLabel()"><option value="CE complete">CE complete</option><option value="CE in progress">CE in progress</option><option value="CE outstanding">CE outstanding</option></select>
+            <input id="ceHours" type="number" min="0" max="999" step="0.5" inputmode="decimal" placeholder="Hours" aria-label="Continuing education hours">
+            <label class="lic-ce-date"><span id="ceDateLabel">Completion date</span><input id="ceDate" type="date" aria-label="Continuing education completion date"></label>
+            <input id="ceProvider" type="text" maxlength="120" placeholder="Provider (e.g. Kaplan)" aria-label="Continuing education provider">
+            <input id="ceCourse" type="text" maxlength="120" placeholder="Course (e.g. Annuity Suitability)" aria-label="Continuing education course">
+            <input id="ceTopic" type="text" maxlength="120" placeholder="Topic (e.g. Annuity)" aria-label="Continuing education topic">
+            <button class="btn" onclick="licSaveCEForm()">Save continuing education</button>
+          </div>
+          <p class="dim" id="ceDateHelp">Hours and completion date are for the continuing education (CE) you finished. Add the provider, course and topic so the record says what was actually completed.</p>
+          </div>
+          <p class="dim">Or just tell Vera: “Add my Florida license”, “I’m appointed with Allianz in Texas for Life”, or “California CE — Kaplan, Annuity, complete.”</p>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section id="view-cal" style="display:none">
+        <div class="card calcard">
+          <div class="cal-tools">
+            <h2 id="calTitle">Calendar</h2>
+            <div class="cal-nav">
+              <button class="navbtn" onclick="shiftCal(-1)" aria-label="Previous">‹</button>
+              <button class="navbtn" onclick="shiftCal(1)" aria-label="Next">›</button>
+              <span class="mini-seg"><button id="cm-day" onclick="goDay(isoOf(new Date()))">Day</button><button id="cm-week" class="active" onclick="setCalMode('week')">Week</button><button id="cm-month" onclick="setCalMode('month')">Month</button></span>
+            </div>
+          </div>
+          <p class="card-sub">Appointments, deadlines, renewals and expiries — the time view of your whole book. Tap any day in Week or Month to see it up close.</p>
+          <div id="calendar"></div>
+        </div>
+      </section>
+
+      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.49ced42c.js) -->
+      <section id="view-support" style="display:none">
+        <div class="card">
+          <h2>Inbox</h2>
+          <div id="supInboxList"></div>
+          <div id="supThreadView" style="display:none">
+            <button class="btn plain" onclick="bvSupportInboxBack()">&larr; Conversations</button>
+            <h3 id="supThreadTitle"></h3>
+            <p class="card-sub" id="supThreadMeta"></p>
+            <div class="sup-msgs" id="supThreadMsgs"></div>
+            <div class="sup-privacy">Don&rsquo;t include client account numbers or full names.</div>
+            <div class="sup-err" id="supReplyErr" role="alert" style="display:none"></div>
+            <label class="saved-reply-label" for="supSavedReply">Saved reply</label>
+            <select id="supSavedReply" class="saved-reply" onchange="bvSavedReply(this)">
+              <option value="">Choose a saved reply…</option>
+              <option value="thanks">Thanks — looking into it</option>
+              <option value="screenshot">Ask for a screenshot</option>
+              <option value="refresh">Refresh / sign in again</option>
+              <option value="labels">Use labels, not client names</option>
+              <option value="import">Import help</option>
+              <option value="vera">Vera draft help</option>
+              <option value="billing">Billing / top-up</option>
+              <option value="fixed">Fixed — please retry</option>
+              <option value="resolved">Resolved / reopen anytime</option>
+            </select>
+            <div class="sup-composer">
+              <input id="supReplyText" type="text" maxlength="8000" placeholder="Message…" aria-label="Support reply message" autocomplete="off" onkeydown="if(event.key==='Enter')bvSupportSendReply()">
+              <button onclick="bvSupportSendReply()" aria-label="Send reply">&uarr;</button>
+            </div>
+            <div class="sup-actions">
+              <button class="sup-quiet-btn" id="supCloseBtn" onclick="bvSupportToggleClose()">Mark resolved</button>
+              <button class="sup-quiet-btn" id="supArchiveBtn" onclick="bvSupportArchive()">Archive conversation</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- AI ASSISTANT -->
+    <aside class="card ai" id="vaPanel">
+      <h2><span class="orb-tile lg"><canvas class="va-orb" width="76" height="76"></canvas></span>Vera<button class="va-x" onclick="closeVA()" aria-label="Close Vera">×</button></h2>
+      
+      <div class="va-credits" id="vaCredits"></div>
+      <!-- Drafts tray (Dec 16, 2026): every Vera draft still
+           waiting on the agent, in one place — confirm or cancel
+           without hunting through the chat. Behavior in
+           bookview-cloud.49ced42c.js; hidden when nothing is waiting. -->
+      <section class="va-drafts" id="vaDrafts" hidden aria-label="Drafts waiting">
+        <button class="va-drafts-toggle" id="vaDraftsToggle" type="button"
+          aria-expanded="false" aria-controls="vaDraftsBody">
+          Drafts<span class="va-drafts-count" id="vaDraftsCount"></span>
+          <span class="va-drafts-chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="va-drafts-body" id="vaDraftsBody" hidden></div>
+      </section>
+      <div class="chat" id="chat"></div>
+      <!-- Vera's notebook (Batch 1): durable notes Vera carries.
+           Behavior in bookview-cloud.49ced42c.js; hidden until the cloud
+           layer confirms the notes table answers. Phase 2 Batch 1
+           (audit #1): sits ABOVE the composer, collapsed by
+           default and height-capped when open, so it can never
+           squeeze the chat or push the composer off the panel. -->
+      <section class="va-nb" id="vaNotebook" hidden aria-label="Notebook">
+        <button class="va-nb-toggle" id="vaNotebookToggle" type="button"
+          aria-expanded="false" aria-controls="vaNotebookBody">
+          Notebook<span class="va-nb-count" id="vaNotebookCount"></span>
+          <span class="va-nb-chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="va-nb-body" id="vaNotebookBody" hidden>
+          <ul class="va-nb-list" id="vaNotebookList"></ul>
+          <div class="va-nb-add" id="vaNotebookAdd">
+            <input id="vaNotebookInput" type="text" maxlength="1000" placeholder="Add a note…"
+              aria-label="Add a notebook note" autocomplete="off">
+            <button id="vaNotebookAddBtn" type="button">Add</button>
+          </div>
+          <div class="va-nb-err" id="vaNotebookErr" role="alert"></div>
+        </div>
+      </section>
+      <div class="voice-bar" id="voiceBar" hidden role="status" aria-live="polite">
+        <span class="voice-dot" aria-hidden="true"></span>
+        <span id="voiceLabel">Listening…</span>
+        <span class="voice-time" id="voiceTime">0:00</span>
+      </div>
+      <div class="ai-input">
+        <textarea id="aiText" rows="1" maxlength="8000" placeholder="Ask Vera" autocomplete="off" aria-label="Ask Vera"></textarea>
+        <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="Voice input" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+        <button class="voice-delete" id="voiceDeleteBtn" type="button" onclick="bvVoiceDelete()" aria-label="Delete dictation" title="Delete dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
+        <span class="voice-spacer" aria-hidden="true"></span>
+        <button class="voice-stop" id="voiceStopBtn" type="button" onclick="bvVoiceStop()" aria-label="Stop dictation" title="Stop dictation"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+        <button id="aiSendBtn" onclick="sendAI()" aria-label="Send">↑</button>
+      </div>
+    </aside>
+  </div>
+
+</div>
+
+<!-- MOBILE TAB BAR (app format) -->
+<nav class="tabbar">
+  <button data-mv="dash" class="active" onclick="showMobile('dash')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>
+    Dashboard</button>
+  <button data-mv="tasks" onclick="showMobile('tasks')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.2 5.2 7.9 8.6 4.6M3.5 12.2l1.7 1.7 3.4-3.3M3.5 18.2l1.7 1.7 3.4-3.3M12 6h9M12 12h9M12 18h9"/></svg>
+    Tasks</button>
+  <button data-mv="ai" onclick="showMobile('ai')">
+    <span class="orb-tile tab"><canvas class="va-orb" width="44" height="44"></canvas></span>
+    Vera</button>
+  <button data-mv="lic" onclick="showMobile('lic')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="11" r="2"/><path d="M6 16.5c.6-1.4 1.4-2 2.5-2s1.9.6 2.5 2M14.5 9.5h4M14.5 13h4"/></svg>
+    Licenses</button>
+  <button data-mv="cal" onclick="showMobile('cal')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+    Calendar</button>
+</nav>
+
+<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.49ced42c.js) -->
+<button id="bvSupportBtn" style="display:none" onclick="bvSupportToggle()" aria-label="Open support chat">
+  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+  Support<span class="sup-badge" id="bvSupportBadge" style="display:none"></span>
+</button>
+<div id="bvSupportPanel" style="display:none" role="dialog" aria-label="Help and support">
+  <div class="sup-head">
+    <div class="sup-id"><div>
+      <div class="sup-title">Help &amp; support</div>
+      <div class="sup-sub">Support answers basic questions first. Complex issues go to a human.</div>
+    </div></div>
+    <div class="sup-head-actions">
+      <button class="sup-inbox-link" id="supInboxLink" style="display:none" onclick="bvSupportShowInbox()">Inbox</button>
+      <button class="sup-x" onclick="bvSupportToggle()" aria-label="Close help and support">&times;</button>
+    </div>
+  </div>
+  <div class="help-seg" role="tablist" aria-label="Help or message support">
+    <button id="helpTabBtn" role="tab" aria-selected="true" class="active" onclick="bvHelpShow('help')">Help</button>
+    <button id="helpChatBtn" role="tab" aria-selected="false" onclick="bvHelpShow('chat')">Message us</button>
+  </div>
+  <div id="bvHelpPane" class="help-pane">
+    <label class="help-search-label" for="bvHelpSearch">Search help</label>
+    <input id="bvHelpSearch" class="help-search" type="search" maxlength="200" aria-label="Search help" placeholder="Import, Vera, licenses, billing…" autocomplete="off" oninput="bvHelpFilter(this.value)">
+    <div class="help-actions">
+      <button onclick="bvHelpAction('import')">Import my book</button>
+      <button onclick="bvHelpAction('vera')">Ask Vera</button>
+      <button onclick="bvHelpAction('lic')">Licenses &amp; CE</button>
+      <button onclick="bvHelpAction('tasks')">Tasks</button>
+    </div>
+    <h3 class="guide-h">Guides</h3>
+    <div id="bvGuideList" class="guide-list"></div>
+    <h3 class="guide-h">Answers</h3>
+    <div id="bvHelpList"></div>
+    <p id="bvHelpNone" class="help-none" style="display:none">No match. Try “import”, “Vera”, or “license” — or message us.</p>
+    <button class="help-message-btn" onclick="bvHelpShow('chat')">Still need help? Message us</button>
+  </div>
+  <div id="bvChatPane" class="help-chat" style="display:none">
+    <div class="sup-msgs" id="bvSupportMsgs"></div>
+    <div class="sup-empty" id="bvSupportEmpty" aria-hidden="true"></div>
+    <div class="sup-privacy">Support replies first on basic questions; a human takes complex ones. Don&rsquo;t include client account numbers or full names.</div>
+    <div class="sup-ai-status" id="bvSupportAiStatus" role="status" aria-live="polite" style="display:none"></div>
+    <div class="sup-err" id="bvSupportErr" role="alert" style="display:none"></div>
+    <div class="voice-bar" id="supVoiceBar" hidden role="status" aria-live="polite">
+      <span class="voice-dot" aria-hidden="true"></span>
+      <span id="supVoiceLabel">Listening…</span>
+      <span class="voice-time" id="supVoiceTime">0:00</span>
+    </div>
+    <div class="sup-composer">
+      <textarea id="bvSupportText" rows="1" maxlength="8000" placeholder="Message Support…" aria-label="Message Support" autocomplete="off" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();bvSupportSend()}"></textarea>
+      <button class="mic-btn" id="supMicBtn" type="button" onclick="toggleMic('support')" aria-label="Voice input for Support" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
+      <button class="voice-delete" id="supVoiceDeleteBtn" type="button" onclick="bvVoiceDelete()" aria-label="Delete dictation" title="Delete dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg></button>
+      <span class="voice-spacer" aria-hidden="true"></span>
+      <button class="voice-stop" id="supVoiceStopBtn" type="button" onclick="bvVoiceStop()" aria-label="Stop dictation" title="Stop dictation"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+      <button id="supSendBtn" onclick="bvSupportSend()" aria-label="Send support message">&uarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT SHEET (v4.0) -->
+<div class="sheet-back" id="importBack">
+  <div class="sheet import-sheet">
+    <button class="sheet-close" onclick="closeImport()" aria-label="Close importer">&times;</button>
+    <h3>Import your book</h3>
+    <p class="dim">Export a case list from any carrier or your CRM and paste it here. BookView maps the status columns it recognizes. Columns that look like client identifiers — names, SSNs, policy numbers, free-text notes — are converted or stripped <b>on your device</b> before anything is saved. Names become first-name-and-initials labels.</p>
+    <div id="importStep1">
+      <textarea id="csvText" rows="8" maxlength="2000000" aria-label="Paste CSV here" placeholder="Paste CSV/TSV here, or choose Excel/CSV — header row first (Carrier, Product, Stage, Commission…)"></textarea>
+      <div id="excelSheetPicker" style="display:none;margin:10px 0"></div>
+      <div class="imp-btns">
+        <button class="btn" onclick="previewImport()">Preview import</button>
+        <button class="btn ghost" onclick="document.getElementById('csvFile').click()">Choose a file…</button>
+        <button class="btn ghost" onclick="sampleCSV()">Try a sample CSV</button>
+        <input type="file" id="csvFile" accept=".csv,.tsv,.txt,.xlsx,.xlsm,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12" style="display:none" onchange="fileCSV(event)">
+      </div>
+    </div>
+    <div id="importStep2" style="display:none">
+      <div id="importPreview"></div>
+      <div class="imp-btns">
+        <button class="btn" id="importGo" onclick="doImport()">Import</button>
+        <button class="btn ghost" onclick="backImport()">Back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.49ced42c.js -->
+<div class="sheet-back" id="bvWelcomeBack">
+  <div class="sheet fr-sheet">
+    <button class="bv-wx" onclick="bvWelcomeClose()" aria-label="Skip the welcome">&times;</button>
+    <div class="fr-logo">Book<span>View</span></div>
+    <div class="bv-wstep" data-step="1">
+      <h3>1 · Your board</h3>
+      <p class="dim">Every case, every carrier, one screen. The five numbers up top — Production, Cases, Pending, Stuck, Renewals — are your whole book at a glance. Cases are labels only (a first name, initials, and a number): BookView is built not to store client identifiers.</p>
+    </div>
+    <div class="bv-wstep" data-step="2" style="display:none">
+      <h3>2 · Meet Vera</h3>
+      <p class="dim">Vera is your assistant — ask her what's stuck, or tell her to add a case, and she drafts the change for your OK before anything is saved.</p>
+    </div>
+    <div class="bv-wstep" data-step="3" style="display:none">
+      <h3>3 · Import your cases</h3>
+      <p class="dim">Already have a book? Bring it in from a CSV — carrier exports work. Identifiers are stripped on your device before anything is saved; cases land as labels only.</p>
+      <p><button class="btn" onclick="bvWelcomeClose();openImport()">Open the importer</button></p>
+    </div>
+    <div class="bv-wdots"><span class="bv-wdot on"></span><span class="bv-wdot"></span><span class="bv-wdot"></span></div>
+    <div class="bv-wbtns">
+      <button class="btn plain" id="bvWelcomeBackBtn" style="visibility:hidden" onclick="bvWelcomeNav(-1)">Back</button>
+      <button class="btn plain" onclick="bvWelcomeClose()">Skip</button>
+      <button class="btn" id="bvWelcomeNextBtn" onclick="bvWelcomeNav(1)">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.49ced42c.js).
+     Owner: invite by email + role, member list, role changes, revoke.
+     Members: the same list, read-only, with their own role marked. -->
+<div class="sheet-back" id="bvShareBack">
+  <div class="sheet">
+    <button class="sheet-close" onclick="bvShareClose()" aria-label="Close sharing panel">&times;</button>
+    <h3>Share this book</h3>
+    <p class="meta" id="bvShareSub">People with their own BookView sign-in, working in this book with you.</p>
+    <div id="bvShareBody"><p class="dim">Loading&hellip;</p></div>
+  </div>
+</div>
+
+<!-- SHARING — History (behavior in bookview-cloud.49ced42c.js).
+     Recoverable only: deleted/archived cases that can be brought back. -->
+<div class="sheet-back" id="bvHistoryBack">
+  <div class="sheet">
+    <button class="sheet-close" onclick="bvHistoryClose()" aria-label="Close history">&times;</button>
+    <h3>History</h3>
+    <p class="meta">Deleted and archived cases you can bring back — newest first.</p>
+    <div id="bvHistoryBody"><p class="dim">Loading&hellip;</p></div>
+  </div>
+</div>
+
+<!-- TASK LABEL EDITOR — accessible replacement for native prompt() -->
+<div class="sheet-back" id="bvLabelBack">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bvLabelTitle">
+    <button class="sheet-close" onclick="closeOtherTaskLabel()" aria-label="Close label editor">&times;</button>
+    <h3 id="bvLabelTitle">Task label</h3>
+    <p class="meta">Initials only — no full names or account numbers.</p>
+    <form class="bv-label-form" onsubmit="return saveOtherTaskLabel(event)">
+      <label for="bvLabelInput">Label</label>
+      <input id="bvLabelInput" type="text" maxlength="60" autocomplete="off">
+      <div class="sheet-actions">
+        <button class="btn" type="submit">Save label</button>
+        <button class="btn plain" type="button" onclick="closeOtherTaskLabel()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CASE SHEET -->
+<div class="sheet-back" id="sheetBack">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<!-- TASK DATE/TIME EDITOR (Dec 23, 2026): due chip is the button -->
+<div class="sheet-back" id="bvTaskBack">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bvTaskTitle">
+    <button class="sheet-close" onclick="closeTaskEditor()" aria-label="Close task editor">&times;</button>
+    <h3 id="bvTaskTitle">Task</h3>
+    <p class="meta" id="bvTaskMeta"></p>
+    <form class="bv-label-form" onsubmit="return saveTaskEditor(event)">
+      <label for="bvTaskName">Task</label>
+      <input id="bvTaskName" type="text" maxlength="200" autocomplete="off">
+      <label>Due</label>
+      <div class="bv-task-presets">
+        <button type="button" onclick="bvTaskPreset(0)">Today</button>
+        <button type="button" onclick="bvTaskPreset(1)">Tomorrow</button>
+        <button type="button" onclick="bvTaskPreset(3)">In 3 days</button>
+        <button type="button" onclick="bvTaskPreset(7)">Next week</button>
+        <button type="button" onclick="bvTaskPreset(null)">No date</button>
+      </div>
+      <div class="bv-task-grid">
+        <div><label for="bvTaskDate">Date</label>
+        <input id="bvTaskDate" type="date"></div>
+        <div><label for="bvTaskTime">Time (optional)</label>
+        <input id="bvTaskTime" type="time"></div>
+      </div>
+      <label for="bvTaskRemind">Calendar reminder</label>
+      <select id="bvTaskRemind">
+        <option value="">No reminder</option>
+        <option value="0">At due time</option>
+        <option value="60">1 hour before</option>
+        <option value="1440">1 day before</option>
+        <option value="10080">1 week before</option>
+      </select>
+      <div class="sheet-actions">
+        <button class="btn" type="submit">Save</button>
+        <button class="btn plain" type="button" onclick="addTaskToCalendarFromEditor()">Add to calendar</button>
+        <button class="btn plain" type="button" onclick="closeTaskEditor()">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="bv-task-toast" id="bvTaskToast" role="status" aria-live="polite"></div>
+
+<!-- MANAGE DROPDOWN OPTIONS (FIX-008) — behavior in the vocab module below -->
+<div class="sheet-back" id="vocabBack">
+  <div class="sheet" id="vocabSheet"></div>
+</div>
+
+<script src="bookview-pii.63580be5.js"></script>
+<script src="app-core.1907396a.js"></script>
+
+<script src="app-licenses.d4c020b2.js"></script>
+<script src="app-calendar.25a302ca.js"></script>
+<script src="app-vera.1c160581.js"></script>
+<script src="app-tasks.e8330e2a.js"></script>
+<script src="app-excel.99690f6f.js"></script>
+<script src="app-import.eb9f04b3.js"></script>
+<script src="config.f0f759a5.js"></script>
+<script src="supabase.992a4d1f.js"></script>
+<script src="bookview-cloud.49ced42c.js"></script>
+<script src="app-modal.dd4487ab.js"></script>
+<script>/* Atomic shell updates: check for a new worker on every load, bypassing the HTTP cache. The new release only takes over once its whole core shell has installed (see sw.js); the next navigation then serves the matching new HTML + assets. No forced reload: an update activating mid-session must never discard what the agent is typing. */if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){return r.update()}).catch(function(){})})}</script>
+<script>
+(function(){
+  function menu(){return document.getElementById('bvDataMenu')}
+  function btn(){return document.getElementById('bvDataBtn')}
+  window.bvDataClose=function(){var m=menu(),b=btn();if(m&&b&&m.contains(document.activeElement))b.focus();if(m)m.hidden=true;if(b)b.setAttribute('aria-expanded','false')};
+  window.bvDataToggle=function(e){if(e)e.stopPropagation();var m=menu(),b=btn();if(!m||!b)return;var open=m.hidden;m.hidden=!open;b.setAttribute('aria-expanded',String(open));if(open){var f=m.querySelector('[role="menuitem"]');if(f)f.focus()}};
+  document.addEventListener('click',function(e){var m=menu();if(m&&!m.hidden&&!e.target.closest('.bv-data'))window.bvDataClose()});
+  document.addEventListener('keydown',function(e){var m=menu(),b=btn();if(!m||m.hidden)return;if(e.key==='Escape'){window.bvDataClose();if(b)b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();var items=[].slice.call(m.querySelectorAll('[role="menuitem"]'));var i=items.indexOf(document.activeElement);var n=e.key==='ArrowDown'?(i+1)%items.length:(i-1+items.length)%items.length;items[n].focus()}});
+})();
+</script>
+</body>
+</html>
