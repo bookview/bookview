@@ -781,14 +781,14 @@
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Case details"></div>
 </div>
 
-<script src="app/bookview-pii.41e286ec.js"></script>
+<script src="app/bookview-pii.3a95578e.js"></script>
 <script>
 /* ============ SAMPLE DATA (case labels only — no client PII, by design) ============ */
 const DAY = 86400000;
 /* Escape every value interpolated into innerHTML (CSV/user-derived
    values included). Internal markup stays literal; data never does. */
 function esc(v){ return String(v == null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
-/* bvLabel: shared module app/bookview-pii.41e286ec.js (loaded above). */
+/* bvLabel: shared module app/bookview-pii.3a95578e.js (loaded above). */
 function inDays(n){ const d = new Date(Date.now() + n*DAY); return d.toISOString().slice(0,10); }
 
 const SEED = {
@@ -1321,7 +1321,7 @@ function findDayEvents(name){
 }
 function mySharePctFromTextFB(s){s=String(s||"");const m=s.match(/\b(?:my |agent |commission )?(?:share|split)\b[^0-9%]{0,12}(\d+(?:\.\d+)?)\s*(%|percent)/i)||s.match(/(\d+(?:\.\d+)?)\s*(%|percent)\s*(share|split|mine)\b/i);if(m)return parseFloat(m[1]);const e=s.match(/\b(\d+)\s*\/\s*(\d+) split\b/i);return e&&e[1]===e[2]?+e[1]:null;}
 function handleAI(raw){
-  /* Shared PII module (app/bookview-pii.41e286ec.js): shorten full names to
+  /* Shared PII module (app/bookview-pii.3a95578e.js): shorten full names to
      labels first, then strip identifiers — same as the app.
      Fail closed if the module did not load. */
   if (typeof bvTextTooLong === "function" && bvTextTooLong(raw.trim())){ botText("That message is too long for Vera (8,000 characters max) — shorten it or split it into parts. Nothing was sent."); return; }
@@ -1647,7 +1647,7 @@ const SAMPLE_CSV = "Client Name,SSN,Status,Product,FYC,Premium/Investment Amount
 "Angela D Ruiz,000-67-8901,Submitted,Harborlight Mutual: Annuity,3300,150000,0.95,HarborFlex VA - bank acct ending 4417";
 
 function parseCSV(text){ return bvParseDelimited(text).rows; }
-const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.41e286ec.js */
+const PII_COL = window.BV_PII_COL; /* shared: app/bookview-pii.3a95578e.js */
 function guessField(h){
   /* Header aliases, order matters (Dec 27): company/product/plan/
      insurer NAME is not a client name; Comments is notes, never
@@ -1728,7 +1728,7 @@ function inferStatus(raw){
      With Carrier, the adopted name for that stage. */
   return "With Carrier";
 }
-/* deriveLabel/bvImpLabel: shared module app/bookview-pii.41e286ec.js. */
+/* deriveLabel/bvImpLabel: shared module app/bookview-pii.3a95578e.js. */
 function impCell(r, field){ const i = impFields.indexOf(field); return i >= 0 ? String(r[i] || "").trim().slice(0, 500) : ""; }
 /* First + Middle + Last name columns combine before initials. */
 function impName(r){
