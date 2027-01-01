@@ -75,7 +75,7 @@
 <link rel="stylesheet" href="app.cc0676aa.css">
 </head>
 <body>
-<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.2da15ed6.js. -->
+<!-- Stage 2 — auth gate (Google sign-in, invite-only). Driven by bookview-cloud.031319df.js. -->
 <div id="authGate">
   <div class="gate-main">
     <div class="gate-card">
@@ -192,7 +192,7 @@
           <div class="bv-card-head">
             <h2>Pipeline</h2>
             <!-- SHARING (Stage 2, migration 0007) — History + Share.
-                 Cloud mode only: bookview-cloud.2da15ed6.js fills and reveals
+                 Cloud mode only: bookview-cloud.031319df.js fills and reveals
                  this row once the board loads. It used to sit under
                  the header as the "Your book" switcher bar; AJ (Dec 8)
                  retired the switcher — the buttons live here now, on
@@ -209,7 +209,7 @@
           </div>
           <div class="filters" id="filters"></div>
           <p class="bv-legend"><span>Next-task date:</span><span><span class="bv-dot urgent"></span>Overdue or today</span><span><span class="bv-dot soon"></span>Due within 2 days</span><span><span class="bv-dot later"></span>Later</span></p>
-          <div class="import-row"><div class="bv-data"><button class="btn plain bv-tool bv-data-btn" id="bvDataBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bvDataMenu" title="Data — import, templates, and exports" onclick="bvDataToggle(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Data</span><svg class="bv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="bv-data-menu" id="bvDataMenu" role="menu" aria-labelledby="bvDataBtn" hidden><button role="menuitem" type="button" onclick="bvDataClose();openImport()"><span>Import cases</span><small>Excel or CSV</small></button><div class="bv-data-sep" role="separator"></div><p>Templates</p><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('csv')"><span>Template</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('xlsx')"><span>Template</span><small>Excel</small></button><div class="bv-data-sep" role="separator"></div><p>Export book</p><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('csv')"><span>Export</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('xlsx')"><span>Export</span><small>Excel</small></button></div></div></div>
+          <div class="import-row"><div class="bv-data"><button class="btn plain bv-tool bv-data-btn" id="bvDataBtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="bvDataMenu" title="Data — import, templates, and exports" onclick="bvDataToggle(event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7" ry="3"/><path d="M5 5.5v13c0 1.7 3.1 3 7 3s7-1.3 7-3v-13"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg><span>Data</span><svg class="bv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="bv-data-menu" id="bvDataMenu" role="menu" aria-labelledby="bvDataBtn" hidden><button role="menuitem" type="button" onclick="bvDataClose();openImport()"><span>Import cases</span><small>Excel or CSV</small></button><div class="bv-data-sep" role="separator"></div><p>Templates</p><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('csv')"><span>Template</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadTemplate('xlsx')"><span>Template</span><small>Excel</small></button><div class="bv-data-sep" role="separator"></div><p>Export active cases (not a backup)</p><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('csv')"><span>Export</span><small>CSV</small></button><button role="menuitem" type="button" onclick="bvDataClose();downloadBook('xlsx')"><span>Export</span><small>Excel</small></button></div></div></div>
           <table>
             <thead><tr><th>Case</th><th>Product</th><th>Stage</th><th>Age</th><th>FYC</th><th></th></tr></thead>
             <tbody id="caseRows"></tbody>
@@ -253,10 +253,10 @@
             <button class="btn" onclick="quickAddTask()">Add</button>
           </div>
       <!-- Needs-you (AJ Dec 16): patrol attention items live on Tasks,
-           not in the Vera panel. Behavior in bookview-cloud.2da15ed6.js. -->
+           not in the Vera panel. Behavior in bookview-cloud.031319df.js. -->
       <section class="va-digest" id="vaDigest" hidden aria-label="Attention items">
         <!-- Phase 2 Batch 1 (audit #1): collapsed one-line strip,
-             expanding on tap. Behavior in bookview-cloud.2da15ed6.js. -->
+             expanding on tap. Behavior in bookview-cloud.031319df.js. -->
         <button class="va-digest-toggle" id="vaDigestToggle" type="button"
           aria-expanded="false" aria-controls="vaDigestBody">
           <i aria-hidden="true"></i><span id="vaDigestTitle">Attention items</span>
@@ -337,7 +337,7 @@
         </div>
       </section>
 
-      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.2da15ed6.js) -->
+      <!-- SUPPORT INBOX (support accounts only; revealed by bookview-cloud.031319df.js) -->
       <section id="view-support" style="display:none">
         <div class="card">
           <h2>Inbox</h2>
@@ -383,7 +383,7 @@
       <!-- Drafts tray (Dec 16, 2026): every Vera draft still
            waiting on the agent, in one place — confirm or cancel
            without hunting through the chat. Behavior in
-           bookview-cloud.2da15ed6.js; hidden when nothing is waiting. -->
+           bookview-cloud.031319df.js; hidden when nothing is waiting. -->
       <section class="va-drafts" id="vaDrafts" hidden aria-label="Drafts waiting">
         <button class="va-drafts-toggle" id="vaDraftsToggle" type="button"
           aria-expanded="false" aria-controls="vaDraftsBody">
@@ -394,7 +394,7 @@
       </section>
       <div class="chat" id="chat"></div>
       <!-- Vera's notebook (Batch 1): durable notes Vera carries.
-           Behavior in bookview-cloud.2da15ed6.js; hidden until the cloud
+           Behavior in bookview-cloud.031319df.js; hidden until the cloud
            layer confirms the notes table answers. Phase 2 Batch 1
            (audit #1): sits ABOVE the composer, collapsed by
            default and height-capped when open, so it can never
@@ -452,7 +452,7 @@
     Calendar</button>
 </nav>
 
-<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.2da15ed6.js) -->
+<!-- SUPPORT CHAT (Stage 2 — human support; behavior in bookview-cloud.031319df.js) -->
 <button id="bvSupportBtn" style="display:none" onclick="bvSupportToggle()" aria-label="Open support chat">
   <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
   Support<span class="sup-badge" id="bvSupportBadge" style="display:none"></span>
@@ -536,7 +536,7 @@
   </div>
 </div>
 
-<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.2da15ed6.js -->
+<!-- FIRST-RUN WELCOME (Stage 2 product build, Dec 5 2026) — 3 steps, shown once per account; behavior in bookview-cloud.031319df.js -->
 <div class="sheet-back" id="bvWelcomeBack">
   <div class="sheet fr-sheet">
     <button class="bv-wx" onclick="bvWelcomeClose()" aria-label="Skip the welcome">&times;</button>
@@ -563,7 +563,7 @@
   </div>
 </div>
 
-<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.2da15ed6.js).
+<!-- SHARING — members panel (Stage 2, migration 0007; behavior in bookview-cloud.031319df.js).
      Owner: invite by email + role, member list, role changes, revoke.
      Members: the same list, read-only, with their own role marked. -->
 <div class="sheet-back" id="bvShareBack">
@@ -575,7 +575,7 @@
   </div>
 </div>
 
-<!-- SHARING — History (behavior in bookview-cloud.2da15ed6.js).
+<!-- SHARING — History (behavior in bookview-cloud.031319df.js).
      Recoverable only: deleted/archived cases that can be brought back. -->
 <div class="sheet-back" id="bvHistoryBack">
   <div class="sheet">
@@ -654,18 +654,18 @@
   <div class="sheet" id="vocabSheet"></div>
 </div>
 
-<script src="bookview-pii.41e286ec.js"></script>
-<script src="app-core.1907396a.js"></script>
+<script src="bookview-pii.3a95578e.js"></script>
+<script src="app-core.c6920901.js"></script>
 
 <script src="app-licenses.d4c020b2.js"></script>
 <script src="app-calendar.d044c9e6.js"></script>
 <script src="app-vera.1c160581.js"></script>
 <script src="app-tasks.e8330e2a.js"></script>
 <script src="app-excel.99690f6f.js"></script>
-<script src="app-import.879f8a58.js"></script>
+<script src="app-import.85ac1dc8.js"></script>
 <script src="config.f0f759a5.js"></script>
 <script src="supabase.992a4d1f.js"></script>
-<script src="bookview-cloud.2da15ed6.js"></script>
+<script src="bookview-cloud.031319df.js"></script>
 <script src="app-modal.dd4487ab.js"></script>
 <script>/* Atomic shell updates: check for a new worker on every load, bypassing the HTTP cache. The new release only takes over once its whole core shell has installed (see sw.js); the next navigation then serves the matching new HTML + assets. No forced reload: an update activating mid-session must never discard what the agent is typing. */if("serviceWorker" in navigator&&location.protocol==="https:"){addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){return r.update()}).catch(function(){})})}</script>
 <script>
